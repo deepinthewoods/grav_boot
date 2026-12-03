@@ -6,6 +6,7 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -16,7 +17,6 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -51,16 +51,12 @@ import com.niz.Input;
 import com.niz.Main;
 import com.niz.anim.Animations;
 import com.niz.anim.SpriteCacheNiz;
-import com.niz.component.Body;
 import com.niz.component.BooleanInput;
-import com.niz.component.Door;
 import com.niz.component.HealthChangeInfo;
 import com.niz.component.Inventory;
 import com.niz.component.ItemInput;
-import com.badlogic.gdx.utils.LongArray;
-import com.niz.component.OnDoor;
-import com.niz.component.Position;
 import com.niz.component.Race;
+import com.niz.game.events.DoorsAvailable;
 import com.niz.item.Doing;
 import com.niz.item.Item;
 import com.niz.item.ItemDef;
@@ -139,6 +135,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		overworld = engine.getSystem(OverworldSystem.class);
 		this.skin = skin;
 		
+		engine.events.doorsAvailable.add(doorListener);
 		doorTable = new Table();
 		doorButtons = new TextButton[8];
 		for (int i = 0; i < doorButtons.length; i++){
@@ -149,19 +146,8 @@ public class InventoryScreen extends EdgeUI implements Observer{
 				@Override
 				public void clicked(InputEvent event, float x, float y) {
 					((TextButton)event.getListenerActor()).setChecked(true);
-					if (index >= doorIds.size) return;
-					long id = doorIds.get(index);
-					Entity door = engine.getEntity(id);
-					Entity player = engine.getEntity(doorPlayerId);
-					if (door == null || player == null) return;
-					Position pPos = player.getComponent(Position.class);
-					Door doorC = door.getComponent(Door.class);
-					GridPoint2 dPos = doorC.endPoint;
-					Body body = player.getComponent(Body.class);
-					Body dBody = door.getComponent(Body.class);
-					pPos.pos.set(dPos.x + .5f, dPos.y +1);
-					
-					//Gdx.app.log(TAG, "move player" + pPos.pos + dPos);
+					if (availableDoors != null && index < availableDoors.size())
+						engine.commands.useDoor(availableDoors.playerId, availableDoors.doorId(index));
 					super.clicked(event, x, y);
 				}
 			});
@@ -455,23 +441,15 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		//table.getCell(sides[7].table).left();
 	}
 	BooleanInput invToggleComponent = new BooleanInput();
-	private final LongArray doorIds = new LongArray();
-	private long doorPlayerId;
+	private DoorsAvailable availableDoors;
+	private final Listener<DoorsAvailable> doorListener = (signal, doors) -> {
+		if (doors.size() > 1) availableDoors = doors;
+		else if (availableDoors != null && availableDoors.playerId == doors.playerId) availableDoors = null;
+	};
 	private final transient EngineNiz engine;
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		//Gdx.app.log(TAG,  "notify " + event);
-		if (event == Event.ON_DOOR){
-			OnDoor onDoor = (OnDoor) c;
-			if (onDoor == null || onDoor.doors.size <= 1) {
-				if (e.getId() == doorPlayerId) doorIds.clear();
-			} else {
-				doorPlayerId = e.getId();
-				doorIds.clear();
-				doorIds.addAll(onDoor.doors);
-			}
-		}
-		else
 		if (event == Event.BELT_REMOVE_DUPES){
 			Item item = (Item) c;
 			for (int i = 0; i <  InventoryScreen.BELT_SLOTS; i++){
@@ -673,6 +651,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	}
 
 	public void dispose() {
+		engine.events.doorsAvailable.remove(doorListener);
 		engine.getSubject(SubjectKeys.SCREEN).remove(this);
 		engine.getSubject(SubjectKeys.RESIZE).remove(this);
 		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).remove(this);
@@ -689,8 +668,8 @@ public class InventoryScreen extends EdgeUI implements Observer{
 
 	public void draw(ShapeRenderer rend, SpriteBatchN batch, BitmapFont font) {
 
-		if (doorIds.size > 1 && table.getStage() == stage && engine.getEntity(doorPlayerId) != null){
-			int count = Math.min(doorIds.size, doorButtons.length);
+		if (availableDoors != null && table.getStage() == stage){
+			int count = Math.min(availableDoors.size(), doorButtons.length);
 			if (doorTable.getStage() != stage || doorTable.getChildren().size != count){
 				doorTable.clear();
 				for (int i = 0; i < count; i++){

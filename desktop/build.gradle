@@ -20,7 +20,9 @@ task run(dependsOn: classes, type: JavaExec) {
         systemProperty 'golden', 'true'
         systemProperty 'golden.width', project.findProperty('golden.width') ?: '1200'
         systemProperty 'golden.height', project.findProperty('golden.height') ?: '600'
-        ignoreExitValue = false
+        // LwjglApplication forceExit ends with System.exit(-1) even on a clean quit,
+        // racing the bridge's exit(0). A crash shows up as missing screenshots instead.
+        ignoreExitValue = true
         doFirst {
             // A fresh local-files root for each JVM, including preferences and world saves.
             def runs = new File(rootProject.buildDir, 'golden/runs')

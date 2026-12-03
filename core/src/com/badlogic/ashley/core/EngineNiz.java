@@ -775,7 +775,7 @@ public class EngineNiz extends Engine{
 	//*/
 	
     public final GameEvents events = new GameEvents();
-    public final CommandQueue commandQueue = new CommandQueue();
+    public final CommandQueue commandQueue = new CommandQueue(this);
     public final GameCommands commands = commandQueue;
     private final ObjectMap<String, Subject> subjects = new ObjectMap<String, Subject>();
 

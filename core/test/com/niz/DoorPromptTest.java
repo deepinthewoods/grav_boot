@@ -2,69 +2,115 @@ package com.niz;
 
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
-import com.niz.action.ActionList;
-import com.niz.actions.APlayer;
+import com.badlogic.ashley.signals.Listener;
 import com.niz.component.*;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
-import com.niz.observer.SubjectKeys;
+import com.niz.game.commands.CommandSystem;
+import com.niz.game.events.DoorsAvailable;
 import com.niz.system.BucketSystem;
 import com.niz.system.DoorSystem;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class DoorPromptTest {
     private final EngineNiz engine = new EngineNiz(null);
+    private final List<DoorsAvailable> changes = new ArrayList<>();
+    private final Listener<DoorsAvailable> listener = (signal, choices) -> changes.add(choices);
+    private PooledEntity player;
 
-    @Test
-    void overlappingDoorIdsNotifyOncePerChangeAndClearWhenLeaving() {
+    @BeforeEach
+    void setUp() {
+        engine.addSystem(new CommandSystem(engine.commandQueue));
         engine.addSystem(new BucketSystem());
         engine.addSystem(new DoorSystem());
-        PooledEntity player = body();
+        player = body();
         player.add(Player.class);
+        player.add(Physics.class).onGround = true;
         player.add(Buckets.class);
         engine.addEntity(player);
-        PooledEntity first = door(), second = door();
+        engine.events.doorsAvailable.add(listener);
+    }
+
+    @AfterEach
+    void tearDown() {
+        engine.events.doorsAvailable.remove(listener);
+    }
+
+    @Test
+    void overlappingDoorsPublishStableSnapshotsAndClearWhenLeaving() {
+        PooledEntity first = door(20), second = door(30);
         long secondId = second.getId();
-        APlayer action = new APlayer();
-        ActionList list = new ActionList();
-        list.engine = engine;
-        list.e = player;
-        list.addToEnd(action);
-        List<String> changes = new ArrayList<>();
-        Observer listener = (e, event, payload) -> {
-            if (event == Subject.Event.ON_DOOR)
-                changes.add(payload == null ? "left" : ((OnDoor) payload).doors.toString());
+        tick();
+        tick();
+        engine.removeEntity(second);
+        PooledEntity third = door(40);
+        tick();
+        player.getComponent(Position.class).pos.x += 10;
+        tick();
+        tick();
+        assertEquals(3, changes.size());
+        assertEquals(2, changes.get(0).size());
+        assertEquals(first.getId(), changes.get(0).doorId(0));
+        assertEquals(secondId, changes.get(0).doorId(1));
+        assertEquals(third.getId(), changes.get(1).doorId(1));
+        assertEquals(0, changes.get(2).size());
+    }
+
+    @Test
+    void choiceAppliesAtTickStartAndClearsPromptAfterTravel() {
+        PooledEntity first = door(20), second = door(30);
+        tick();
+        engine.commands.useDoor(player.getId(), second.getId());
+        engine.commands.useDoor(player.getId(), first.getId());
+        assertEquals(10f, player.getComponent(Position.class).pos.x);
+        Listener<DoorsAvailable> check = (signal, choices) -> {
+            assertEquals(player.getId(), choices.playerId);
+            assertEquals(0, choices.size());
+            assertEquals(30.5f, player.getComponent(Position.class).pos.x);
+            assertEquals(13f, player.getComponent(Position.class).pos.y);
+            assertFalse(player.getComponent(Physics.class).onGround);
+            assertNull(player.getComponent(OnDoor.class));
         };
-        Subject screen = engine.getSubject(SubjectKeys.SCREEN);
-        screen.add(listener);
+        engine.events.doorsAvailable.add(check);
         try {
-            action.onStart();
-            tick(action);
-            tick(action);
-            engine.removeEntity(second);
-            PooledEntity third = door();
-            tick(action);
-            player.getComponent(Position.class).pos.x += 10;
-            tick(action);
-            tick(action);
-            assertEquals(Arrays.asList("[" + first.getId() + ", " + secondId + "]",
-                    "[" + first.getId() + ", " + third.getId() + "]", "left"), changes);
+            tick();
+            assertEquals(2, changes.size());
+            assertEquals(30.5f, player.getComponent(Position.class).pos.x);
         } finally {
-            action.onEnd();
-            screen.remove(listener);
+            engine.events.doorsAvailable.remove(check);
         }
     }
 
-    private void tick(APlayer action) {
+    @Test
+    void singleDoorAutomaticallyTravelsOnFollowingTick() {
+        door(20);
+        tick();
+        assertEquals(10f, player.getComponent(Position.class).pos.x);
+        tick();
+        assertEquals(20.5f, player.getComponent(Position.class).pos.x);
+        assertNull(player.getComponent(OnDoor.class));
+        assertEquals(0, changes.get(1).size());
+    }
+
+    @Test
+    void removingPlayerClearsPromptAndInvalidatesPendingChoice() {
+        door(20);
+        PooledEntity second = door(30);
+        tick();
+        engine.commands.useDoor(player.getId(), second.getId());
+        engine.removeEntity(player);
+        tick();
+        assertEquals(2, changes.size());
+        assertEquals(0, changes.get(1).size());
+    }
+
+    private void tick() {
         engine.update(1f / 256);
-        action.updateRender(0);
-        action.updateRender(0);
     }
 
     private PooledEntity body() {
@@ -75,9 +121,9 @@ class DoorPromptTest {
         return entity;
     }
 
-    private PooledEntity door() {
+    private PooledEntity door(int x) {
         PooledEntity entity = body();
-        entity.add(Door.class);
+        entity.add(Door.class).endPoint.set(x, 12);
         engine.addEntity(entity);
         return entity;
     }
