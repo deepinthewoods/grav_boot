@@ -18,7 +18,6 @@ public class ShaderSystem extends RenderSystem implements Observer {
 	//ShaderProgram backShader;
 	public ShaderProgram shader;
 
-	public ShaderProgram lShader;
 
 	//public ShaderProgram mapFgShader;
 
@@ -128,23 +127,7 @@ public class ShaderSystem extends RenderSystem implements Observer {
 
 		spriteShader.end();*/
 		
-		lShader = new ShaderProgram(Gdx.files.internal("lighting.vert"), Gdx.files.internal("lightingtoonleft.frag"));
-		//Gdx.app.log(TAG,  "shader \n"+FRAG + "\n\n\n vert  \n\n\n"+VERT);
-		if (!lShader.isCompiled())
-			throw new GdxRuntimeException("Could not compile shader: "+lShader.getLog());
-		//print any warnings
-		if (lShader.getLog().length()!=0)
-			System.out.println(lShader.getLog());
-		//setup default uniforms
-		lShader.begin();
 		AMBIENT_COLOR.set(.1f, .1f, .1f);
-		
-
-		//shader.setUniformi("u_texture", 0);
-		//shader.setUniformi("u_index_texture", 1); //GL_TEXTURE1
-		//lShader.setUniformf("AmbientColor", AMBIENT_COLOR.x, AMBIENT_COLOR.y, AMBIENT_COLOR.z, 1f);
-
-		lShader.end();
 
 		//shader = null;
 		//lShader = null;
@@ -161,13 +144,5 @@ public class ShaderSystem extends RenderSystem implements Observer {
 		VectorInput in =  (VectorInput) c;
 		int resolution = (int) in.v.x;
 		if (shader == null) return;
-		lShader.begin();
-		lShader.setUniformf("Resolution", resolution/2f, resolution/2f);
-		lShader.end();
-		
-		shader.begin();
-		shader.setUniformf("Resolution", resolution/2f, resolution/2f);
-		shader.end();
-		
 	}
 }

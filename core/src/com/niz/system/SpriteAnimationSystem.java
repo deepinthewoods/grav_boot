@@ -64,7 +64,7 @@ private ComponentMapper<Physics> physM = ComponentMapper.getFor(Physics.class);
 protected MapRenderSystem map;
 private SpriteBatchN leftBatch;
 
-private ShaderProgram shader, lShader;
+private ShaderProgram shader;
 
 //private Texture uvTexture;
 //private Texture diffTexture;
@@ -132,7 +132,6 @@ public void addedToEngine(Engine engine) {
 	//spriteShader = shaderSys.spriteShader;
 	//backShader = shaderSys.backShader;
 	shader = shaderSys.charShader;
-	lShader = shaderSys.lShader;
 	coefficientsShader = shaderSys.coeffsShader;
 	positionShader = shaderSys.posShader;
 	//batch.setShader(shader);

@@ -175,7 +175,10 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 		shader.setUniform3fv("LightPos[0]", positions, 0, positions.length);
 		shader.setUniform4fv("LayerLight[0]", layerData, 0, layerData.length);
 		shader.setUniformi("ActiveLights", count);
-		shader.setUniformf("Resolution", Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		float width = Gdx.graphics.getWidth();
+		float height = Gdx.graphics.getHeight();
+		shader.setUniformf("InvResolution", 1f / width, 1f / height);
+		shader.setUniformf("Aspect", width / height);
 		shader.setUniformf("Zoom", zoom);
 		shader.end();
 	}
