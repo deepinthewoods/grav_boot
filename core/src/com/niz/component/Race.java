@@ -1,5 +1,7 @@
 package com.niz.component;
 
+import java.util.Arrays;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool.Poolable;
 import com.niz.action.Action;
@@ -42,6 +44,12 @@ public class Race implements Component, Poolable {
 	
 	@Override
 	public void reset(){
+		Arrays.fill(limbTotals, 0);
+		Arrays.fill(oldLimbTotals, 0);
+		Arrays.fill(raceID, HUMAN);
+		Arrays.fill(enabledLimb, false);
+		enabledLimb[LIMB_BACK_HAND] = enabledLimb[LIMB_FRONT_HAND] = true;
+		physicsID = 0;
 		dirtyLayers = false;
 	}
 

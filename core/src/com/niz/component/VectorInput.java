@@ -14,6 +14,7 @@ public class VectorInput implements Component, Poolable{
 
     @Override
     public void reset() {
-
-    }
+		code = 0;
+		v.setZero();
+	}
 }

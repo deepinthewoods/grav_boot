@@ -30,7 +30,10 @@ public class Physics implements Component, Poolable{
 	}
 	@Override
 	public void reset() {
-		//body = null;
+		bodyTypeID = 1;
+		onGroundTime = 0;
+		onSlope = left = false;
+		apexTime = 0;
 		vel.set(0,0);
 		acc.set(0,0);
 		limit.set(10,10, 10);

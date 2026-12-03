@@ -13,6 +13,6 @@ public class ButtonInput implements Component, Poolable {
 
     @Override
     public void reset() {
-
-    }
+		code = 0;
+	}
 }

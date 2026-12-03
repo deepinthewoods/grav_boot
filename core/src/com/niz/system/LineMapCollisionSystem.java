@@ -36,6 +36,7 @@ public class LineMapCollisionSystem extends EntitySystem {
 	@Override
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
+		collisionComponent = this.engine.createComponent(CollisionComponent.class);
 		entities = engine.getEntitiesFor(Family.all(Physics.class, Position.class, LineBody.class, CollidesWithMap.class, OnMap.class).get());
 		onMapM = ComponentMapper.getFor(OnMap.class);
 	}
@@ -50,7 +51,7 @@ public class LineMapCollisionSystem extends EntitySystem {
 		//dox and doy are called by physics2dstsyem
 		doY();
 	}
-	CollisionComponent collisionComponent = new CollisionComponent();
+	CollisionComponent collisionComponent;
 	
 
 	

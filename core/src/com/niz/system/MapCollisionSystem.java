@@ -43,6 +43,7 @@ public class MapCollisionSystem extends EntitySystem {
 	@Override
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
+		collisionComponent = this.engine.createComponent(CollisionComponent.class);
 		entities = engine.getEntitiesFor(Family.all(Physics.class, Position.class, Body.class, CollidesWithMap.class, OnMap.class).get());
 		onMapM = ComponentMapper.getFor(OnMap.class);
 	}
@@ -58,7 +59,7 @@ public class MapCollisionSystem extends EntitySystem {
 		//dox and doy are called by physics2dstsyem
 		
 	}
-	CollisionComponent collisionComponent = new CollisionComponent();
+	CollisionComponent collisionComponent;
 	private boolean shouldCollide(Entity entity) {
 		// Some slope probes inherit disabled from the preceding contact.
 		if (!filter.shouldCollide(entity, collisionComponent.block, collisionComponent.side)) {

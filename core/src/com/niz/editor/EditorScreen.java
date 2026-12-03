@@ -126,7 +126,7 @@ public class EditorScreen extends EdgeUI{
 		//root = new EditorStackActor("Edit", skin, ed);
 		//root.set(new TestComponent(), 0, "root");
 		
-		TestComponent component = new TestComponent();
+		TestComponent component = engine.createComponent(TestComponent.class);
 		//root.index = 0;
 		//root.set(root.self, 0, "rt");
 		

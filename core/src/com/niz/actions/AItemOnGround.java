@@ -131,21 +131,16 @@ public class AItemOnGround extends Action {
 		map = parent.engine.getSystem(OverworldSystem.class);
 		
 		//Gdx.app.log(TAG+itemID, "Stuck");
-		/*Body body = bodyM.get(parent.e);
-		if (body == null){
-			body = parent.engine.createComponent(Body.class);
-			body.width = .5f;
-			body.height = .5f;
-			parent.e.add(body);
-		}*/
 		Body body = bodyM.get(parent.e);
-		if (body == null ){
-			body = parent.engine.createComponent(Body.class);
-			body.width = .5f;
-			body.height = .5f;
-			parent.e.add(body);
-		}
-		
+        if (body == null) {
+            body = parent.engine.createComponent(Body.class);
+            body.width = body.height = .5f;
+            parent.e.add(body);
+        } else if (lineM.get(parent.e) != null) {
+            // A landed projectile uses the pickup bounds instead of its small flight body.
+            body.width = body.height = .5f;
+        }
+
 		PickUp pick = pickupM.get(parent.e);
 		if (pick == null){
 			pick = parent.engine.createComponent(PickUp.class);

@@ -1,5 +1,11 @@
 package com.niz.system;
 
+import com.niz.item.ItemDef;
+
+import com.badlogic.gdx.utils.IntMap.Values;
+
+import com.niz.component.Inventory;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -8,7 +14,6 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.niz.Factory;
 import com.niz.Input;
 import com.niz.action.ActionList;
 import com.niz.actions.AJumpCharSelect;
@@ -28,12 +33,6 @@ public class SelectedPlayerSystem extends EntitySystem {
 	private WorkerSystem work;
 	private EngineNiz engine;
 	private ImmutableArray<Entity> dragEntities;
-	private Factory factory;
-
-	public SelectedPlayerSystem(Factory factory) {
-
-		this.factory = factory;
-	}
 	@Override
 	public void addedToEngine(Engine engine) {
 		entities = engine.getEntitiesFor(Family.all(SelectedPlayer.class).get());
@@ -65,7 +64,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			Player pl = engine.createComponent(Player.class);
 			e.add(pl);
 			e.add(engine.createComponent(Belt.class));
-			e.add(new Light());
+			e.add(engine.createComponent(Light.class));
 			//Gdx.app.log("sel pl sys", "do" + e.getId());
 			for (int j = 0; j < dragEntities.size(); j++){
 				Entity re = dragEntities.get(j);
@@ -79,7 +78,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			con.pressed[Input.JUMP] = false;
 			//e.remove(Physics.class);
 			SelectedPlayer sel = e.getComponent(SelectedPlayer.class);
-			factory.selected(engine, sel, e);
+			enterSelectedWorld(sel, e);
 			e.remove(SelectedPlayer.class);
 			//e.getComponent(Inventory.class).equipAll(e);
 
@@ -90,4 +89,20 @@ public class SelectedPlayerSystem extends EntitySystem {
 		}
 	}
 
+	private void enterSelectedWorld(SelectedPlayer sel, Entity e) {
+		if (sel.def.isRoomEditor){
+			Inventory inv = e.getComponent(Inventory.class);
+			Values<ItemDef> ie = Inventory.defs.values();
+			while (ie.hasNext){
+				ItemDef item = ie.next();
+				inv.addItem(item, 1000000);
+			}
+			engine.getSystem(OverworldSystem.class).stopNewGameScreen();
+			engine.getSystem(OverworldSystem.class).changeToRoomEditor(sel.def);;
+		} else {
+			engine.getSystem(OverworldSystem.class).stopNewGameScreen();
+			engine.getSystem(OverworldSystem.class).changeZLevel(0);
+			engine.getSystem(InventorySystem.class).equipStartItems(e);
+		}
+	}
 }

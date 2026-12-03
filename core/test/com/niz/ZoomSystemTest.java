@@ -16,7 +16,7 @@ class ZoomSystemTest extends HeadlessTest {
     void pinchChangesTargetImmediatelyAndViewOnTheNextZoomUpdate() {
         ViewState view = new ViewState();
         view.width = 1201;
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         ZoomSystem zoom = new ZoomSystem(view);
         engine.addSystem(zoom);
         PlayerInputSystem input = new PlayerInputSystem();

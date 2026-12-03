@@ -2,10 +2,10 @@ package com.niz.system;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.RenderSystem;
-import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Array;
@@ -14,6 +14,8 @@ import com.niz.action.Action;
 import com.niz.action.ActionList;
 import com.niz.action.ProgressAction;
 import com.niz.component.Position;
+import com.niz.entity.EntityFactory;
+import com.niz.entity.EntityRestorer;
 import com.niz.system.WorkerThread.WorkerRunnable;
 
 public class WorkerSystem extends RenderSystem {
@@ -123,16 +125,7 @@ public class WorkerSystem extends RenderSystem {
 					Array<PooledEntity> arr = entityAddQueue.pop();
 					for (PooledEntity e : arr){
 
-						engine.addEntityNoID(e);
-						String s = "";
-						for (com.badlogic.ashley.core.Component c : e.getComponents()){
-							if (c instanceof Position){
-								s += posM.get(e).pos;
-							}
-							s += c.getClass();
-							
-						}
-						//Gdx.app.log(TAG, "ADDING ENTITIES"+s);
+						EntityRestorer.publish(engine, e);
 					}
 					arr.clear();
 					Data.entityArrayPool.free(arr);
@@ -224,11 +217,7 @@ public class WorkerSystem extends RenderSystem {
 
 	public void addWorker(ProgressAction action) {
 		allPaused = false;
-		PooledEntity e = engine.createEntity();
-		ActionList act = engine.createComponent(ActionList.class);
-		e.add(act);
-		act.addToStart(action);
-		addWorker(e);
+		addWorker(EntityFactory.worker(engine, action));
 	}
 
 	//IntFloatMap progressBars = new IntFloatMap();

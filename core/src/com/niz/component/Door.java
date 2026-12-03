@@ -14,6 +14,7 @@ public Door(){
 
 @Override
 public void reset(){
-    nextZLevel = -1;
-}
+		nextZLevel = -1;
+		endPoint.set(0, 0);
+	}
 }

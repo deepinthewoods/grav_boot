@@ -1,7 +1,6 @@
 package com.niz.actions.mapgen;
 
-import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
@@ -9,14 +8,10 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.BlockDefinition;
 import com.niz.Blocks;
-import com.niz.Factory;
-import com.niz.PlatformerFactory;
+import com.niz.entity.EntityFactory;
 import com.niz.WorldDefinition;
 import com.niz.action.Action;
 import com.niz.component.Map;
-import com.niz.component.MonsterSpawn;
-import com.niz.component.Position;
-import com.niz.system.OverworldSystem;
 import com.niz.system.SpawnSystem;
 
 public class AGenerateEntities extends Action {
@@ -30,7 +25,6 @@ public class AGenerateEntities extends Action {
 	private GridPoint2 pt = new GridPoint2();
 	public int z;
 	public Array<GridPoint2> mobs = new Array<GridPoint2>();
-	private Factory factory;
 
 	@Override
 	public void update(float dt) {
@@ -49,15 +43,7 @@ public class AGenerateEntities extends Action {
 				mobCount++;
 				//Gdx.app.log(TAG, "UPDATE SPAWN ENT");
 
-				MonsterSpawn spawn = parent.engine.createComponent(MonsterSpawn.class);
-				spawn.z = z;
-				//spawn.valid = true;
-				Position pos = parent.engine.createComponent(Position.class);
-				pos.pos.set(pt.x+ .5f, pt.y + .25f);
-				EngineNiz.PooledEntity e = parent.engine.createEntity();
-				e.add(spawn);
-				e.add(pos);
-				parent.engine.addEntity(e);
+				EntityFactory.spawnSpawnMarker(parent.engine, pt.x + .5f, pt.y + .25f, z);
 			}
 			count++;
 		}
@@ -97,7 +83,6 @@ public class AGenerateEntities extends Action {
 	public void onStart() {
 		progress = 0;
 		//Gdx.app.log(TAG, "START GENERATE ENTITIES");
-		factory = parent.engine.factory;
 	}
 
 }

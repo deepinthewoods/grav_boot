@@ -1,5 +1,7 @@
 package com.niz.component;
 
+import java.util.Arrays;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.math.Matrix4;
@@ -34,40 +36,27 @@ public class Map implements Component, Poolable {
 	public boolean duplicateRenderL;
 	public boolean duplicateRenderR;
 	public Matrix4 renderMatrix = new Matrix4();;
-	public Map(int width, int height){
-		
-		this.width = width;
-		this.height = height;
-		/*backgroundRuns = new IntArray[width];
-		for (int i = 0; i < backgroundRuns.length; i++){
-			backgroundRuns[i] = new IntArray();
-		}
-		dirtyRuns = new boolean[width/MapRenderSystem.RENDER_SIZE];*/
-		tiles = new int[width*height];
-		backTiles = new int[width*height];
-		/*for (int i = 0; i < width; i++)
-			for (int j = 0; j < height; j++){
-				//backTiles[i+j*width] = 65;
-				if (j == 0 //|| i % 12 == 0 || 
-						//|| i % 16 == 0
-						 //|| (j == 16 && i%4==1)
-						)
-					tiles[j+i*width] = Blocks.STONE;
-			}*/
-		dirty = new boolean[(width/MapRenderSystem.RENDER_SIZE)*(height/MapRenderSystem.RENDER_SIZE)];
-		for (int i = 0; i < dirty.length; i++){
-			dirty[i] = true;
-			
-		}
-		
-		physicsDirty = new boolean[height];
-		for (int i = 0; i < physicsDirty.length; i++){
-			physicsDirty[i] = true;
-		}
-	}
-	
-	
-	public int get(int x, int y){
+	public Map() {}
+
+    public Map(int width, int height) {
+        size(width, height);
+    }
+
+    public Map size(int width, int height) {
+        if (tiles == null || this.width != width || this.height != height) {
+            this.width = width;
+            this.height = height;
+            tiles = new int[width * height];
+            backTiles = new int[width * height];
+            dirty = new boolean[(width/MapRenderSystem.RENDER_SIZE)*(height/MapRenderSystem.RENDER_SIZE)];
+            physicsDirty = new boolean[height];
+            setDirtyAll();
+            Arrays.fill(physicsDirty, true);
+        }
+        return this;
+    }
+
+    public int get(int x, int y){
 		//x = (x % width + width) % width;
 		//y = (y % height + height) % height;
 		x -= offset.x;
@@ -289,12 +278,22 @@ public class Map implements Component, Poolable {
 	
 	@Override
 	public void reset(){
-		//Gdx.app.log(TAG, "RESET");
-		for (int i = 0; i < OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_HEIGHT; i++){
-			dirtyPath.set(i);;
-		}
-		// Chunk caches are shared LRU entries keyed by (map, index); a recycled Map must re-render.
-		setDirtyAll();
+		offset.setZero();
+        mapEntity = null;
+        mapSystem = null;
+        defs = null;
+        isScrolling = duplicateRenderL = duplicateRenderR = false;
+        free = true;
+        renderMatrix.idt();
+        dirtyDestroyed.clear();
+        dirtyPath.clear();
+        if (tiles != null) {
+            Arrays.fill(tiles, 0);
+            Arrays.fill(backTiles, 0);
+            Arrays.fill(physicsDirty, true);
+            setDirtyAll();
+        }
+        lightTiles = null;
 	}
 
 

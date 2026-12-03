@@ -18,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DoorPromptTest {
-    private final EngineNiz engine = new EngineNiz(null);
+    private final EngineNiz engine = new EngineNiz();
     private final List<DoorsAvailable> changes = new ArrayList<>();
     private final Listener<DoorsAvailable> listener = (signal, choices) -> changes.add(choices);
     private PooledEntity player;

@@ -1,11 +1,11 @@
 package com.niz;
 
+import com.niz.entity.EntityFactory;
+
 import java.util.Random;
 
 import com.badlogic.gdx.files.FileHandle;
-import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.niz.room.Room;
 import com.niz.system.ParallaxBackgroundSystem;
 
 public class WorldDefinition {
@@ -15,7 +15,7 @@ public class WorldDefinition {
 	public int seed;
 	transient public FileHandle folder;
 	public LayerData[] overworldLayers = new LayerData[TOTAL_LAYERS];
-	public boolean[] unlockedStartingCharacters = new boolean[PlatformerFactory.CHAR_SELECT_CHARACTERS];
+	public boolean[] unlockedStartingCharacters = new boolean[EntityFactory.CHAR_SELECT_CHARACTERS];
 
 	transient Random r = new Random();
 	public boolean isRoomEditor = false;

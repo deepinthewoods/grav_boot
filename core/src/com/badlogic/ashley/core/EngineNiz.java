@@ -43,7 +43,6 @@ import com.badlogic.gdx.utils.reflect.ClassReflection;
 import com.niz.game.commands.CommandQueue;
 import com.niz.game.commands.GameCommands;
 import com.niz.game.events.GameEvents;
-import com.niz.Factory;
 
 /**
  * The heart of the Entity framework. It is responsible for keeping track of {@link Entity} and
@@ -65,7 +64,6 @@ public class EngineNiz extends Engine{
 	private static final String TAG = "engine";
 
 	private static SystemComparator comparator = new SystemComparator();
-	public final Factory factory;
 
 	private Array<Entity> entities;
 	private ImmutableArray<Entity> immutableEntities;
@@ -106,12 +104,11 @@ public class EngineNiz extends Engine{
 	
 	public boolean simulating = true;
 
- 	public EngineNiz(Factory factory
-	){
- 		this(factory, 10,100,10,100);
- 	}
+	public EngineNiz() {
+		this(10, 100, 10, 100);
+	}
 	
-	public EngineNiz(Factory factory, int entityPoolInitialSize, int entityPoolMaxSize, int componentPoolInitialSize, int componentPoolMaxSize){
+	public EngineNiz(int entityPoolInitialSize, int entityPoolMaxSize, int componentPoolInitialSize, int componentPoolMaxSize){
 		entityPool = new EntityPool(entityPoolInitialSize, entityPoolMaxSize, this);
 		componentPools = new ComponentPools(componentPoolInitialSize, componentPoolMaxSize);
 		entities = new Array<Entity>(false, 16);
@@ -136,18 +133,17 @@ public class EngineNiz extends Engine{
 		componentOperationsPool = new ComponentOperationPool();
 		componentOperations = new Array<ComponentOperation>();
 		componentOperationHandler = new com.badlogic.ashley.core.Engine.ComponentOperationHandler(this);
-		this.factory = factory;
 	}
 
-	private long obtainEntityId() {
+	private synchronized long obtainEntityId() {
 		return nextEntityId++;
 	}
 	
-	public void setNextEntityId(long id){
-		nextEntityId = id;
+	public synchronized void reserveEntityId(long id){
+		nextEntityId = Math.max(nextEntityId, id + 1);
 	}
 	
-	public long getNextEntityId(){
+	public synchronized long getNextEntityId(){
 		return nextEntityId;
 	}
 
@@ -788,7 +784,12 @@ public class EngineNiz extends Engine{
 		}
 	}
 
-	public void freeEntity(PooledEntity e) {
+	/** Return a detached component whose ownership was retained outside an entity. */
+    public void freeComponent(Component component) {
+        componentPools.free(component);
+    }
+
+    public void freeEntity(PooledEntity e) {
 		entityPool.free(e);
 	}
 

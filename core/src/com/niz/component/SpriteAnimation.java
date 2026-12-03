@@ -1,5 +1,7 @@
 package com.niz.component;
 
+import java.util.Arrays;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
@@ -193,6 +195,24 @@ public String toString(){
 	@Override
 	public void reset() {
 		hasStarted = false;
+        current = lastDrawnHash = prevBitmask = 0;
+        hasMoved = left = wasLeft = false;
+        position.setZero();
+        guideFrameSources = guideSources = layerSources = null;
+        front_arm = back_arm = front_leg = back_leg = torso = neck = head = tail = 0;
+        back_item = front_item = tail_item = head_item = 0;
+        Arrays.fill(angles, 0);
+        Arrays.fill(adjustedLeft, false);
+        Arrays.fill(colors, 0);
+        Arrays.fill(colorFX, 0);
+        Arrays.fill(isAngleFlipLayer, false);
+        Arrays.fill(isAngleFlipGuideLayer, false);
+        Arrays.fill(overriddenAnimationLayers, null);
+        Arrays.fill(overriddenGuideLayers, null);
+        Arrays.fill(overriddenAnimationLayerIDs, 0);
+        Arrays.fill(overriddenGuideLayerIDs, 0);
+        Arrays.fill(itemLayersByLimbIndex, 0);
+        Arrays.fill(guideLayersByLimbIndex, 0);
 		layerIDs.clear();
 		guideIDs.clear();
 		alignWithBodyBottom = true;
@@ -201,6 +221,7 @@ public String toString(){
 		}
 		currentAnim.clear();
 		currentAnim.bitmask = 0;
+		currentAnim.randomStart = false;
 		//while (guides.size > 0)
 			//Pools.free(guides.pop());
 		for (int i = 0; i < time.length; i++){

@@ -10,7 +10,7 @@ public class Position implements Component, Poolable{
 	
 	@Override
 	public void reset() {
-		
+		pos.setZero();
 	}
 	public String toString(){
 		return pos.toString();

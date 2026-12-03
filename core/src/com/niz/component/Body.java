@@ -9,8 +9,7 @@ public class Body implements Component, Poolable{
 	public float height;
 	@Override
 	public void reset() {
-		// TODO Auto-generated method stub
-		
+		width = height = 0;
 	}
 
 }

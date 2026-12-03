@@ -1,5 +1,7 @@
 package com.niz.item;
 
+import com.badlogic.ashley.core.EngineNiz;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
@@ -23,11 +25,9 @@ public class Item implements Poolable, Component{
 	
 	@Override
 	public void reset() {
-		count = 0;
-		id = 0;
+		count = id = hash = 0;
+		durability = destroyBlockBaseAlpha = 1f;
 		modifiers.clear();
-		
-		
 	}
 	
 	public void set(int id, int count, float dur) {
@@ -41,10 +41,10 @@ public class Item implements Poolable, Component{
 	 * removes and returns one of this item. for throwing.
 	 * @return a new item
 	 */
-	public Item separateOne() {
+	public Item separateOne(EngineNiz engine) {
 		count--;
 		if (count < 0	) throw new GdxRuntimeException("count is already 0");
-		Item i = Pools.obtain(Item.class);
+		Item i = engine.createComponent(Item.class);
 		i.count = 1;
 		i.durability = durability;
 		i.id = id;

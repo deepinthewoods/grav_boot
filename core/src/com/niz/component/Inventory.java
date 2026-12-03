@@ -1,5 +1,7 @@
 package com.niz.component;
 
+import java.util.Arrays;
+
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.Component;
@@ -325,8 +327,12 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 
 	@Override
 	public void reset() {
-		// TODO Auto-generated method stub
-		
+		for (Item item : items.values()) Pools.free(item);
+		items.clear();
+		Arrays.fill(primaryItem, 0);
+		Arrays.fill(primaryDoing, 0);
+		activeLimb = 0;
+		dirty = dirtyLimbs = false;
 	}
 
 	public Item getItem(int hash) {

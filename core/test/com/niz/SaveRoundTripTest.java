@@ -1,5 +1,7 @@
 package com.niz;
 
+import com.niz.entity.EntityRestorer;
+
 import java.io.File;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
@@ -27,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SaveRoundTripTest extends HeadlessTest {
     @TempDir File directory;
-    private final EngineNiz engine = new EngineNiz(null);
+    private final EngineNiz engine = new EngineNiz();
     private final EntitySerializationSystem saves = new EntitySerializationSystem();
     private PooledEntity player;
     private Item item;
@@ -117,6 +119,42 @@ class SaveRoundTripTest extends HeadlessTest {
         } finally {
             engine.events.inventoryChanged.remove(listener);
         }
+    }
+
+    @Test
+    void loadsPhaseFourPlayer() {
+        Gdx.files.local("test/fixtures/phase4/player.e").copyTo(saves.worldDef.folder.child("player.e"));
+        EngineNiz destination = new EngineNiz();
+        // Restore into the engine that owns the detached entity.
+        Array<PooledEntity> players = new Array<>();
+        EntitySerializationSystem loader = new EntitySerializationSystem();
+        destination.addSystem(loader);
+        loader.worldDef = saves.worldDef;
+        loader.loadGame(players);
+        assertEquals(1, players.size);
+        PooledEntity restored = players.first();
+        EntityRestorer.publish(destination, restored);
+        assertSame(restored, destination.getEntity(player.getId()));
+        assertTrue(destination.getNextEntityId() > restored.getId());
+        assertEquals(3, restored.getComponent(Player.class).index);
+        assertEquals(-3.5f, restored.getComponent(Position.class).pos.x);
+        assertEquals(7, restored.getComponent(Inventory.class).getItem(73).count);
+        assertEquals(Action.LANE_PATH, restored.getComponent(ActionList.class).getAction(APlayer.class).lanes);
+    }
+
+    @Test
+    void loadsPlayerSavedByPhaseFourDesktop() {
+        if (com.niz.anim.Animations.anim == null) com.niz.anim.Animations.anim = new com.badlogic.gdx.utils.IntMap<>();
+        Gdx.files.local("test/fixtures/phase4/editor-player.e").copyTo(saves.worldDef.folder.child("player.e"));
+        PooledEntity restored = load();
+        assertNotNull(restored.getComponent(com.niz.component.SpriteAnimation.class));
+        assertNotNull(restored.getComponent(com.niz.component.Race.class));
+        assertNotNull(restored.getComponent(com.niz.component.Light.class));
+        assertNotNull(restored.getComponent(ActionList.class).getAction(APlayer.class));
+        assertTrue(restored.getComponent(Inventory.class).items.size > 0);
+        assertNotNull(restored.getComponent(Belt.class));
+        EntityRestorer.publish(engine, restored);
+        assertSame(restored, engine.getEntity(restored.getId()));
     }
 
     private PooledEntity load() {

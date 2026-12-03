@@ -9,8 +9,8 @@ public int index;
 
 @Override
 public void reset() {
-	delay = 0f;
-	
-}
+		delay = 0f;
+		index = 0;
+	}
 
 }

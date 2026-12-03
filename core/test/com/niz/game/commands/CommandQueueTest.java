@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CommandQueueTest {
     @Test
     void queuedCommandsRunInOrderBeforeSimulationAndOnlyOnTheNextTick() {
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         CommandQueue queue = engine.commandQueue;
         StringBuilder order = new StringBuilder();
         engine.addSystem(new CommandSystem(queue));

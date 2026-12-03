@@ -37,7 +37,8 @@ public class SpriteStatic implements Component, KryoSerializable, Poolable {
 	
 	@Override
 	public void reset() {
-		Pools.get(Sprite.class).free(s);
+		// Atlas sprites are shared assets. Standalone sprites belong to the sprite pool.
+		if (s != null && !(s instanceof AtlasSprite)) Pools.get(Sprite.class).free(s);
 		s = null;
 		left = false;
 	}

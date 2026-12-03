@@ -115,10 +115,10 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 
 		Map[] maps = new Map[3];
 		for (int i = 0; i < maps.length; i++){
-			maps[i] = over.mapPool.obtain();
+			maps[i] = over.obtainChunk();
 		}
 		for (int i = 0; i < maps.length; i++){
-			over.mapPool.free(maps[i]);
+			this.engine.freeComponent(maps[i]);
 			maps[i] = null;
 		}
 	}

@@ -1,5 +1,7 @@
 package com.niz.component;
 
+import com.badlogic.gdx.utils.Pool.Poolable;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Array;
@@ -7,7 +9,7 @@ import com.niz.anim.AnimSetDef;
 import com.niz.anim.AnimationCommand;
 import com.niz.editor.Executable;
 
-public class TestComponent implements Component {
+public class TestComponent implements Component, Poolable {
 //public Array<AnimSetDef> animSets = new Array<AnimSetDef>();
 //public String testString = "fobar";
 public int bleh = 5;
@@ -29,5 +31,9 @@ public void _start(){
 	Gdx.app.log("testc", "do something");
 }
 
-
+	@Override
+	public void reset() {
+		bleh = 5;
+		setting1 = setting2 = setting3 = false;
+	}
 }

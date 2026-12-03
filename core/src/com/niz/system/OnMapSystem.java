@@ -38,7 +38,7 @@ public class OnMapSystem extends EntitySystem implements EntityListener {
 		
 		bucketSystem = engine.getSystem(BucketSystem.class);
 		((EngineNiz)engine).events.largeBucketChanged.add(bucketListener);
-        emptyMap = new Map(1, 1);
+        emptyMap = ((EngineNiz)engine).createComponent(Map.class).size(1, 1);
 		engine.addEntityListener(this);
 		this.engine = (EngineNiz) engine;
 		

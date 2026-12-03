@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.entity.EntityRestorer;
+
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
@@ -16,7 +18,6 @@ import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.niz.Data;
 import com.niz.WorldDefinition;
-import com.niz.actions.mapgen.ALoadEntities;
 import com.niz.actions.mapgen.ASaveEntities;
 import com.niz.component.Inventory;
 import com.niz.component.Player;
@@ -60,9 +61,8 @@ public class EntitySerializationSystem extends EntitySystem {
 		try (Input input = new Input(worldDef.folder.child("player.e").read())) {
 			int size = input.readInt();
 			for (int i = 0; i < size; i++) {
-				PooledEntity player = ALoadEntities.readEntity(input, kryo, engine);
+				PooledEntity player = EntityRestorer.read(input, kryo, engine);
 				players.add(player);
-				engine.setNextEntityId(Math.max(engine.getNextEntityId(), player.getId() + 1));
 				Inventory inv = invM.get(player);
 				inv.dirty = inv.dirtyLimbs = true;
 			}

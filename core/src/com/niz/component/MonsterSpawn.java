@@ -2,15 +2,17 @@ package com.niz.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
-import com.niz.PlatformerFactory;
+import com.niz.entity.EntityFactory;
 
 public class MonsterSpawn implements Component, Pool.Poolable {
-    public PlatformerFactory.MobSpawnType type;
+    public EntityFactory.MobSpawnType type;
     public int z;
     public boolean valid = false;
 
     @Override
     public void reset() {
-        valid = false;
-    }
+		type = null;
+		valid = false;
+		z = 0;
+	}
 }

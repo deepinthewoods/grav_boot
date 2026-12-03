@@ -17,6 +17,7 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    inputs.dir("test/fixtures")
     inputs.files(fileTree("src/com/niz/ui") { include "**/*.java" })
     systemProperty "java.io.tmpdir", temporaryDir.absolutePath
 }

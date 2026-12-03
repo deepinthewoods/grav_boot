@@ -1,10 +1,9 @@
 package com.niz.actions.mapgen;
 
+
 import java.util.Comparator;
 import java.util.Random;
 
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
@@ -13,12 +12,9 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntMap;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.Blocks;
-import com.niz.Data;
-import com.badlogic.gdx.files.FileHandle;
-import com.niz.PlatformerFactory;
+import com.niz.entity.EntityFactory;
 import com.niz.action.Action;
 import com.niz.action.ProgressAction;
-import com.niz.anim.Animations;
 import com.niz.component.*;
 import com.niz.room.BlockDistribution;
 import com.niz.room.BlockDistributionArray;
@@ -362,13 +358,7 @@ public class AAgentBuildMap extends ProgressAction {
 				break;
 			case 57://end
 				isFinished = true;
-				PooledEntity en = parent.engine.createEntity();
-				Position ePos = parent.engine.createComponent(Position.class);
-				ePos.pos.set(map.width/2+.5f, map.height/2+1.5f);
-				//Gdx.app.log(TAG, "DONEFIFFNIFNI" + ePos.pos + "  total iterations" + totalIterations);
-				LevelEntrance entrance = parent.engine.createComponent(LevelEntrance.class);
-				en.add(ePos).add(entrance);
-				parent.engine.addEntity(en);;
+				EntityFactory.spawnLevelEntrance(parent.engine, map.width/2+.5f, map.height/2+1.5f);
 				break;
 		}
 		totalIterations++;
@@ -392,32 +382,8 @@ public class AAgentBuildMap extends ProgressAction {
 	}
 
 	private void makeLevelExit(RoomEntry entry) {
-		//if (true) return;
-        //int exitIndex = entry.room.exit.get(0);
-		int exitIndex = 0;
-        GridPoint2 exit = entry.room.exit.get(exitIndex);
-        {
-            Entity e = parent.engine.createEntity();
-            Position pos = parent.engine.createComponent(Position.class);
-            pos.pos.set(entry.offset.x + exit.x + .5f, entry.offset.y + exit.y + 1);
-            e.add(pos);
-            //Gdx.app.log(TAG, "door " + pos);
-            SpriteStatic sprite = parent.engine.createComponent(SpriteStatic.class);
-            sprite.s = Animations.doors[1];
-            e.add(sprite);
-            Body body = parent.engine.createComponent(Body.class);
-            body.width = .5f;
-            body.height = 1f;
-            e.add(body);
-            e.add(parent.engine.createComponent(SpriteIsMapTexture.class));
-            Door door = parent.engine.createComponent(Door.class);
-            door.nextZLevel = z + 1;
-
-            //RoomEntry next = entry.next[exitIndex];
-            //door.endPoint.set(entrance);
-            e.add(door);
-            parent.engine.addEntity(e);
-        }
+		GridPoint2 exit = entry.room.exit.first();
+		EntityFactory.spawnLevelExit(parent.engine, entry.offset.x + exit.x + .5f, entry.offset.y + exit.y + 1, z + 1);
 	}
 
 	private int roomDistance(RoomEntry r1, RoomEntry r2) {
@@ -790,13 +756,9 @@ public class AAgentBuildMap extends ProgressAction {
 					for (BlockDistribution dd : srcDist.val){
 						switch (dd.value){
 							case SPAWN_SMALL:
-								makeSpawnMarker(x+entry.offset.x, y + entry.offset.y, PlatformerFactory.MobSpawnType.SMALL);
-								break;
-							case SPAWN_MEDIUM:
-								makeSpawnMarker(x+entry.offset.x, y + entry.offset.y, PlatformerFactory.MobSpawnType.MEDIUM);
-								break;
-							case SPAWN_MINOR_BOSS:
-								makeSpawnMarker(x+entry.offset.x, y + entry.offset.y, PlatformerFactory.MobSpawnType.MINOR_BOSS);
+                            case SPAWN_MEDIUM:
+                            case SPAWN_MINOR_BOSS:
+                                EntityFactory.spawnRoomMarker(parent.engine, x + entry.offset.x + .5f, y + entry.offset.y);
 								break;
 						}
 					}
@@ -835,16 +797,6 @@ public class AAgentBuildMap extends ProgressAction {
         return false;
     }
 
-    private void makeSpawnMarker(int x, int y, PlatformerFactory.MobSpawnType type) {
-		Entity e = parent.engine.createEntity();
-		Position pos = parent.engine.createComponent(Position.class);
-		pos.pos.set(x + .5f, y);
-		e.add(pos);
-		MonsterSpawn spawn = parent.engine.createComponent(MonsterSpawn.class);
-		spawn.type = type;
-		parent.engine.addEntity(e);
-	}
-
 	private void makeDoor(RoomEntry entry, int exitIndex) {
 		int exDir = Room.getExitBitmask(entry.room, exitIndex);
 		int dx = 0, dy = 0;
@@ -867,48 +819,8 @@ public class AAgentBuildMap extends ProgressAction {
 			entrance.set(nextRoom.offset).add(theEntrance);
 		}
 
-		{
-			Entity e = parent.engine.createEntity();
-			Position pos = parent.engine.createComponent(Position.class);
-			pos.pos.set(entry.offset.x + exit.x + dx + .5f, entry.offset.y + exit.y + dy+1);
-			e.add(pos);
-			//Gdx.app.log(TAG, "door " + pos);
-			SpriteStatic sprite = parent.engine.createComponent(SpriteStatic.class);
-			sprite.s = Animations.doors[0];
-			e.add(sprite);
-			Body body = parent.engine.createComponent(Body.class);
-			body.width = .5f;
-			body.height = 1f;
-			e.add(body);
-			e.add(parent.engine.createComponent(SpriteIsMapTexture.class));
-			Door door = parent.engine.createComponent(Door.class);
-			RoomEntry next = entry.next[exitIndex];
-			door.endPoint.set(entrance);
-			e.add(door);
-			parent.engine.addEntity(e);
-		}
-		{
-			Entity e = parent.engine.createEntity();
-			Position pos = parent.engine.createComponent(Position.class);
-			//Gdx.app.log(TAG, "door " + exitIndex);
-			//exit = entry.next[exitIndex].room.exit.get(exitIndex);
-			pos.pos.set(entrance.x+.5f, entrance.y+1);
-			e.add(pos);
-			SpriteStatic sprite = parent.engine.createComponent(SpriteStatic.class);
-			sprite.s = Animations.doors[1];
-			e.add(sprite);
-			Body body = parent.engine.createComponent(Body.class);
-			body.width = .5f;
-			body.height = 1f;
-			e.add(body);
-			e.add(parent.engine.createComponent(SpriteIsMapTexture.class));
-			//Door door = parent.engine.createComponent(Door.class);
-			RoomEntry next = entry.next[exitIndex];
-			//door.endPoint.setLocal(next.offset);
-			//e.add(door);
-			parent.engine.addEntity(e);
-		}
-		//map.setLocal(entry.offset.x + exit.x + dx, entry.offset.y + exit.y + dy + 1, i);
+		EntityFactory.spawnDoor(parent.engine, entry.offset.x + exit.x + dx + .5f, entry.offset.y + exit.y + dy+1, entrance);
+		EntityFactory.spawnDoorArrival(parent.engine, entrance.x+.5f, entrance.y+1);
 		Pools.free(entrance);
 	}
 	public Action after;
@@ -926,22 +838,8 @@ public class AAgentBuildMap extends ProgressAction {
 	@Override
 	public void onEnd() {
 		if (overworld.worldDef.isRoomEditor){
-			Position ePos = parent.engine.createComponent(Position.class);
-			ePos.pos.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+.5f, OverworldSystem.SCROLLING_MAP_HEIGHT/2+.5f);
-			PooledEntity room = parent.engine.createEntity();
-			FileHandle saved = overworld.worldDef.folder.child(RoomDefinition.FILE_NAME);
-			RoomDefinition rd;
-			if (saved.exists()) {
-				rd = Data.json.fromJson(RoomDefinition.class, saved);
-			} else {
-				rd = parent.engine.createComponent(RoomDefinition.class);
-				rd.min.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
-				rd.max.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
-				rd.min9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
-				rd.max9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
-			}
-			room.add(rd);
-			parent.engine.addEntity(room);
+			EntityFactory.spawnRoomDefinition(parent.engine, overworld.worldDef.folder.child(RoomDefinition.FILE_NAME),
+					OverworldSystem.SCROLLING_MAP_WIDTH/2);
 		}
 		//Gdx.app.log(TAG, "end"+map.offset + " " + bit);
 		parent.engine.removeEntity(parent.e);

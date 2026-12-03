@@ -1,8 +1,10 @@
 package com.niz.component;
 
+import com.badlogic.gdx.utils.Pool.Poolable;
+
 import com.badlogic.ashley.core.Component;
 
-public class MovementData implements Component {
+public class MovementData implements Component, Poolable {
 public float jump_y_force, jump_impulse, jump_y_force_decrement_rate;
 public float run_force;
 public boolean left;
@@ -29,4 +31,14 @@ public void decrementDoubleJump(){
 public void resetDoubleJumps(){
 	doubleJumpsRemaining = numberOFDoubleJumps;
 }
+
+	@Override
+	public void reset() {
+		jump_y_force = jump_impulse = jump_y_force_decrement_rate = 0;
+		run_force = jump_y_force_time = jump_y_force_delay = jump_x_force = 0;
+		walljump_y_impulse = walljump_x_impulse = 0;
+		left = cancelLiftOnRelease = hasWallSlide = recoilJump = false;
+		changeDirectionForceMultiplier = 1f;
+		doubleJumpsRemaining = numberOFDoubleJumps = 0;
+	}
 }

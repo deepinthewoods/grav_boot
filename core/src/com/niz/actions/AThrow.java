@@ -80,7 +80,7 @@ public abstract class AThrow extends LimbAction {
 					invM.get(parent.e).dirty = true;
 					AnimationLayer itemLayer = anim.getLayer(item_layer_index);
 					LayerGuide guide = anim.getGuide(guide_layer);
-					Item newItem = item.separateOne();
+					Item newItem = item.separateOne(parent.engine);
 					item.getDef().doThrow(guide, parent.e, parent.engine, throwAngle, newItem, anim.frameIndices[item_layer_index], pos.pos);
 					anim.disableAnimationOverride(item_layer_index);
 					int animID = Data.hash("throwcooldown"+angleIndex);

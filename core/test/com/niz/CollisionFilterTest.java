@@ -33,7 +33,7 @@ class CollisionFilterTest extends HeadlessTest {
 
     @Test
     void maskedSolidVetoCarriesIntoTheAdjacentSlopeProbe() {
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         MapCollisionSystem collisions = new MapCollisionSystem(new BitmaskedCollisionFilter());
         engine.addSystem(collisions);
         BlockDefinition[] previousDefs = MapSystem.defs;

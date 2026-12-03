@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CharacterSelectionTest extends HeadlessTest {
     @Test
     void rapidTouchEdgesReachSuccessiveSimulationTicksInOrder() {
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         Control control = new Control();
         engine.screenInput.button(Input.JUMP, true);
         engine.screenInput.button(Input.JUMP, false);
@@ -39,7 +39,7 @@ class CharacterSelectionTest extends HeadlessTest {
 
     @Test
     void queuedPaperdollCopiesTheSelectionBeforeTheNextTick() {
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         engine.addSystem(new CommandSystem(engine.commandQueue));
         RaceSystem races = new RaceSystem();
         engine.addSystem(races);
@@ -61,7 +61,7 @@ class CharacterSelectionTest extends HeadlessTest {
 
     @Test
     void bothInitialAndQueuedSelectionsReferToAnAddedSelectedEntity() {
-        EngineNiz engine = new EngineNiz(null);
+        EngineNiz engine = new EngineNiz();
         engine.addSystem(new CommandSystem(engine.commandQueue));
         DragControllerSystem choices = new DragControllerSystem();
         engine.addSystem(choices);

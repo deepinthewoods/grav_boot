@@ -10,7 +10,7 @@ public class BlockLine implements Component, Poolable {
 
 	@Override
 	public void reset() {
-		end.set(-1000, -1000);
+		end.setZero();
 		
 	}
 

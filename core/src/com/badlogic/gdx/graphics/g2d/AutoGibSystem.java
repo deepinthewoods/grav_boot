@@ -1,5 +1,7 @@
 package com.badlogic.gdx.graphics.g2d;
 
+import com.niz.entity.EntityFactory;
+
 import java.util.Random;
 
 import com.badlogic.ashley.core.ComponentMapper;
@@ -10,8 +12,6 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.math.MathUtils;
@@ -24,23 +24,15 @@ import com.niz.Blocks;
 import com.niz.Data;
 import com.niz.Main;
 import com.niz.action.Action;
-import com.niz.action.ActionList;
-import com.niz.actions.AItemFall;
 import com.niz.anim.AnimationContainer;
 import com.niz.anim.AnimationLayer;
 import com.niz.component.AutoGib;
 import com.niz.component.Body;
-import com.niz.component.CollidesWithMap;
-import com.niz.component.Inventory;
 import com.niz.component.Light;
-import com.niz.component.OnMap;
 import com.niz.component.Physics;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
-import com.niz.component.SpriteIsMapTexture;
 import com.niz.component.SpriteStatic;
-import com.niz.item.Item;
-import com.niz.system.LightRenderSystem;
 import com.niz.system.MapRenderSystem;
 import com.niz.system.MapSystem;
 
@@ -309,73 +301,10 @@ public class AutoGibSystem extends EntitySystem {
 		
 			//setRegion(spr, reg);
 			
-			Entity e = engine.createEntity();
-			Body body = engine.createComponent(Body.class);
-			Position pos = engine.createComponent(Position.class);
-			Physics physics = engine.createComponent(Physics.class);
-			physics.vel.set(MathUtils.random(-3f, 3f), MathUtils.random(5f, 15f));
-			body.width = w/32f;
-			body.height = h/32f;
-			pos.pos.set(basePos)
-			.add(w/32f, h/32f)
-			.add(as.getAtlasRegion().offsetX/16f, as.getAtlasRegion().offsetY/16f)
-			//.sub(2.5f-0f/16f, 2f+5f/16f)
-			//.sub(eBody.width, eBody.height);
-			;
-			if (left){
-				//pos.pos.add(as.getAtlasRegion().packedWidth/16f - x/16f-w/16f, y/16f);
-				Gdx.app.log(TAG, "LEFT");
-				spr.setFlip(true, false);
-				pos.pos.add(x/16f, y/16f);
-			} else {
-				
-				pos.pos.add(x/16f, y/16f);
-			}
-			
-			ActionList actionList = engine.createComponent(ActionList.class);
-			if (actionClass != null){
-				actionList.addToStart(Pools.obtain(actionClass));
-				
-			}
-			e.add(pos);
-			e.add(physics);
-			e.add(body);
-			e.add(actionList);
-			physics.limit.set(10,10, 10);
-			//physics.gravity.set(0, -30);
-			SpriteStatic sprite = engine.createComponent(SpriteStatic.class);
-			sprite.s =  spr;
-			if (isMapTexture){
-				e.add(engine.createComponent(SpriteIsMapTexture.class));
-			}
-			
-			e.add(sprite);
-			CollidesWithMap coll = engine.createComponent(CollidesWithMap.class);
-			e.add(coll);
-			OnMap onMap = engine.createComponent(OnMap.class);
-			e.add(onMap);
-			
-			
-			Item item = Pools.obtain(Item.class);
-			item.set(def.particleItemID, w * h, 1f);
-			//body.width += Main.PX * 4;
-			//body.height += Main.PX * 4;
-			//item.id = ;
-			//Gdx.app.log(TAG, "item "+item.id);
-			
-			//item.count = ;
-			item.hash = Inventory.nextHash();
-			e.add(item);
-			
-			
-			/*BlockPart part = engine.createComponent(BlockPart.class);
-			part.id = (b & Map.ID_MASK) >> Map.ID_BITS;
-			part.count = w * h;
-			e.add(part);*/
-			
-						
-			
-			engine.addEntity(e);;
+			if (left) spr.setFlip(true, false);
+            float gibX = basePos.x + w/32f + as.getAtlasRegion().offsetX/16f + x/16f;
+            float gibY = basePos.y + h/32f + as.getAtlasRegion().offsetY/16f + y/16f;
+            EntityFactory.spawnGib(engine, spr, gibX, gibY, w, h, isMapTexture, actionClass, def.particleItemID);
 			//break;
 		}
 		

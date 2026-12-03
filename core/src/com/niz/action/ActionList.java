@@ -82,6 +82,11 @@ public String toString() {
     @Override
     public void reset() {
     	clearWithDelayed();
+        e = null;
+        engine = null;
+        delayedActions = null;
+        lanes = 0;
+        currentTime = 0;
     	
     }
 

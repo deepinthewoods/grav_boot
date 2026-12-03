@@ -127,7 +127,7 @@ public class RaceSystem extends EntitySystem implements EntityListener {
 				//anim.start(anim.current);
 				
 				e.remove(SpriteAnimation.class);
-				SpriteAnimation sp = (SpriteAnimation) new SpriteAnimation().set(Animations.PLAYER);
+				SpriteAnimation sp = engine.createComponent(SpriteAnimation.class);
 				e.add(sp);
 				sp.resume();
 				

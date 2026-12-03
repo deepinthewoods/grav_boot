@@ -11,8 +11,8 @@ public class Control implements Component , Poolable {
 	public Vector2 rotation = new Vector2();
 	@Override
 	public void reset() {
-		// TODO Auto-generated method stub
-		
+		clear();
+		rotation.setZero();
 	}
 	public void clear() {
 		for (int i = 0; i < pressed.length; i++)

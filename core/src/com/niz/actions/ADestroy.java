@@ -1,5 +1,7 @@
 package com.niz.actions;
 
+import com.niz.entity.EntityFactory;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
@@ -289,23 +291,9 @@ public abstract class ADestroy extends LimbAction {
 		anim.switchLayerToAngleFlipped(limb_index);
 		itemID = invM.get(parent.e).getActiveItem(limb).hash;
 		
-		PooledEntity showEntity = parent.engine.createEntity();
-		Position pos = parent.engine.createComponent(Position.class);
-		BlockOutline block = parent.engine.createComponent(BlockOutline.class);
-		pos.pos.set(-1000, -1000);
-		showEntity.add(pos);
-		showEntity.add(block);
-		parent.engine.addEntity(showEntity);
-		showEntityID = showEntity.getId();
-		
-		PooledEntity lineEntity = parent.engine.createEntity();
-		pos = parent.engine.createComponent(Position.class);
-		pos.pos.set(-1000, -1000);
-		BlockLine line = parent.engine.createComponent(BlockLine.class);
-		lineEntity.add(pos);
-		lineEntity.add(line);
-		parent.engine.addEntity(lineEntity);
-		lineEntityID = lineEntity.getId();
+		EntityFactory.BlockPreview preview = EntityFactory.spawnBlockPreview(parent.engine);
+		showEntityID = preview.outline();
+		lineEntityID = preview.line();
 		//Gdx.app.log(TAG, "start " + lineEntityID);
 		
 	}

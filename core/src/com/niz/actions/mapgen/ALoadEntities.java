@@ -1,15 +1,12 @@
 package com.niz.actions.mapgen;
 
-import com.badlogic.ashley.core.Component;
+import com.niz.entity.EntityRestorer;
+
 import com.badlogic.ashley.core.ComponentMapper;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.esotericsoftware.kryo.Kryo;
-import com.esotericsoftware.kryo.Registration;
 import com.esotericsoftware.kryo.io.Input;
 import com.niz.Data;
 import com.niz.WorldDefinition;
@@ -38,7 +35,7 @@ public class ALoadEntities extends ProgressAction {
 		}
 		
 		
-		entities.add(readEntity(input, kryo, parent.engine));
+		entities.add(EntityRestorer.read(input, kryo, parent.engine));
 			
 		
 		
@@ -47,31 +44,6 @@ public class ALoadEntities extends ProgressAction {
 		
 		progress++;
 	}
-
-	public static final PooledEntity readEntity(Input input, Kryo kryo, EngineNiz engine) {
-
-		long eID = input.readLong();
-		int size = input.readInt();
-		//Gdx.app.log(TAG, "read entity"+size);
-		PooledEntity e = engine.createEntity();
-		e.setUUID(eID);
-		for (int i = 0; i < size; i++){
-			try {
-				Registration cl = kryo.readClass(input);
-				
-				Gdx.app.log(TAG,  "reading " + cl.getType());
-				Component c = (Component) kryo.readObject( input, cl.getType());
-				e.add(c);
-				
-			} catch (Exception ex){
-				Gdx.app.log(TAG,  "Exception "+ex.getClass() + ex.toString());
-				throw new GdxRuntimeException("ex");
-			}
-			//Gdx.app.log(TAG, "read component"+c.getClass());
-		}
-		return e;
-	}
-	
 
 	@Override
 	public void onEnd() {

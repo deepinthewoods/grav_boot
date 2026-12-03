@@ -12,8 +12,10 @@ public class Buckets implements Component, Poolable{
 	public long eID;
 	@Override
 	public void reset() {
-		bucketSys.remove(bucket, largeBucket, eID);
-		
+		if (bucketSys != null) bucketSys.remove(bucket, largeBucket, eID);
+		bucketSys = null;
+		eID = 0;
+		bucket = largeBucket = x = y = largeX = largeY = 0;
 	}
 	
 	

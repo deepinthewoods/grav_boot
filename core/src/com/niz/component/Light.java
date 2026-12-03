@@ -1,13 +1,15 @@
 package com.niz.component;
 
+import com.badlogic.gdx.utils.Pool.Poolable;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.BinaryHeap;
+import com.badlogic.gdx.utils.ResettableHeapNode;
 import com.niz.Main;
 
-public class Light extends BinaryHeap.Node implements Component {
+public class Light extends ResettableHeapNode implements Component, Poolable {
 	public static final int CHARACTER_SPRITES_LAYER_LEFT = 0, CHARACTER_SPRITES_LAYER_RIGHT = 1, MAP_BACK_LAYER = 2
 			, MAP_FRONT_LAYER = 3, MAP_LIT_LAYER = 4, MAP_FOREGROUND_LAYER = 5, ITEM_LAYER = 6;
 	public static final int MAX_LAYERS = 7;
@@ -54,4 +56,20 @@ public class Light extends BinaryHeap.Node implements Component {
 
 	public float[] ambientIntensity = {.03f, .03f, .03f, .3f, .03f, .03f, .03f};
 
+	@Override
+	public void reset() {
+		resetHeapNode(1);
+		falloffIndex = height = 0;
+		position.set(.5f, .5f, 0);
+		range = 8;
+		isOn = true;
+		for (int i = 0; i < MAX_LAYERS; i++) {
+			falloff[i].set(.14f, .3f, 5f);
+			yOffset[i] = Main.PX * 2;
+			ambientIntensity[i] = .03f;
+		}
+		falloff[MAP_BACK_LAYER].set(.94f, 9f, 10f);
+		yOffset[MAP_BACK_LAYER] = Main.PX * 16;
+		ambientIntensity[MAP_FRONT_LAYER] = .3f;
+	}
 }

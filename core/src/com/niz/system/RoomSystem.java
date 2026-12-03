@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.entity.EntityFactory;
+
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -48,23 +50,18 @@ public class RoomSystem extends RenderSystem {
 		Entity room = entities.get(0); // Editor commands target the first room.
 		RoomDefinition def = room.getComponent(RoomDefinition.class);
 		if (requestedCorner >= 0 && (handle == null || handle.getComponent(DragBlock.class).type != requestedCorner)) {
-			boolean create = handle == null;
-			if (create) {
-				handle = engine.createEntity();
-				handle.add(engine.createComponent(DragBlock.class));
-				handle.add(engine.createComponent(Position.class));
-			}
 			GridPoint2 corner = switch (requestedCorner) {
 				case DragBlock.MIN -> def.min;
 				case DragBlock.MAX -> def.max;
 				case DragBlock.MIN9 -> def.min9;
 				default -> def.max9;
 			};
-			handle.getComponent(DragBlock.class).type = requestedCorner;
-			handle.getComponent(Position.class).pos.set(corner.x, corner.y);
-			if (create) {
-				engine.addEntity(handle);
-				handleId = handle.getId();
+			if (handle == null) {
+				handleId = EntityFactory.spawnDragHandle(engine, requestedCorner, corner);
+				normalizeBounds(def);
+			} else {
+				handle.getComponent(DragBlock.class).type = requestedCorner;
+				handle.getComponent(Position.class).pos.set(corner.x, corner.y);
 			}
 		}
 		copyDraggedCorner(def, handle);
@@ -82,29 +79,31 @@ public class RoomSystem extends RenderSystem {
 			break;case DragBlock.MIN9:def.min9.set((int)p.x, (int)p.y);
 			break;case DragBlock.MAX9:def.max9.set((int)p.x, (int)p.y);
 			}
-			if (def.min.x > def.max.x){
-				int t = def.min.x;
-				def.min.x = def.max.x;
-				def.max.x = t;
-			}
-			if (def.min.y > def.max.y){
-				int t = def.min.y;
-				def.min.y = def.max.y;
-				def.max.y = t;
-			}
-			if (def.min9.x > def.max9.x){
-				int t = def.min9.x;
-				def.min9.x = def.max9.x;
-				def.max9.x = t;
-			}
-			if (def.min9.y > def.max9.y){
-				int t = def.min9.y;
-				def.min9.y = def.max9.y;
-				def.max9.y = t;
-			}
-		
+			normalizeBounds(def);
 		}
-		
+	}
+
+	private void normalizeBounds(RoomDefinition def) {
+		if (def.min.x > def.max.x){
+			int t = def.min.x;
+			def.min.x = def.max.x;
+			def.max.x = t;
+		}
+		if (def.min.y > def.max.y){
+			int t = def.min.y;
+			def.min.y = def.max.y;
+			def.max.y = t;
+		}
+		if (def.min9.x > def.max9.x){
+			int t = def.min9.x;
+			def.min9.x = def.max9.x;
+			def.max9.x = t;
+		}
+		if (def.min9.y > def.max9.y){
+			int t = def.min9.y;
+			def.min9.y = def.max9.y;
+			def.max9.y = t;
+		}
 	}
 
 	private void publishChanges(Entity room, RoomDefinition def) {

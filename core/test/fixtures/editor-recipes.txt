@@ -1,0 +1,8 @@
+dragger [DragController, Position] pos=(18.0,1.0) limits=16.0,40.0
+room [RoomDefinition] min=(128, 128) max=(129, 129)
+entrance [LevelEntrance, Position] pos=(128.5,129.5)
+spawn [MonsterSpawn, Position] pos=(214.5,147.25)
+gib [ActionList, Body, CollidesWithMap, Item, OnMap, Physics, Position, SpriteIsMapTexture, SpriteStatic] pos=(3.8125,5.875) body=0.3125x0.375 velocity=(-1.4310454,7.173255) actions=AItemFall
+gib [ActionList, Body, CollidesWithMap, Item, OnMap, Physics, Position, SpriteIsMapTexture, SpriteStatic] pos=(3.8125,6.375) body=0.3125x0.125 velocity=(2.7465696,5.300197) actions=AItemFall
+gib [ActionList, Body, CollidesWithMap, Item, OnMap, Physics, Position, SpriteIsMapTexture, SpriteStatic] pos=(4.3125,5.875) body=0.1875x0.375 velocity=(-1.5084214,7.919662) actions=AItemFall
+gib [ActionList, Body, CollidesWithMap, Item, OnMap, Physics, Position, SpriteIsMapTexture, SpriteStatic] pos=(4.3125,6.375) body=0.1875x0.125 velocity=(-0.12797427,11.254553) actions=AItemFall

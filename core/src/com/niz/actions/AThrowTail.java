@@ -115,7 +115,7 @@ public class AThrowTail extends LimbAction {
 					targetDelta = startDelta + .26f * (reverse?-1:1);
 					//Gdx.app.log(TAG, "SHOOOOOT "+delta);
 					LayerGuide guide = anim.getGuide(guide_layer);
-					Item newItem = item.separateOne();
+					Item newItem = item.separateOne(parent.engine);
 					item.getDef().doThrow(guide, parent.e, parent.engine, throwAngle, newItem, anim.frameIndices[item_layer_index], pos.pos);
 					anim.disableAnimationOverride(item_layer_index);
 					

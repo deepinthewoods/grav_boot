@@ -16,20 +16,17 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Bits;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.badlogic.gdx.utils.Pool;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.Blocks;
-import com.niz.Factory;
+import com.niz.entity.EntityFactory;
 import com.niz.LayerData;
 import com.niz.SimplexNoise;
 import com.niz.WorldDefinition;
 import com.niz.action.Action;
-import com.niz.action.ActionList;
 import com.niz.actions.mapgen.ALoadEntities;
 import com.niz.actions.mapgen.ALoadMap;
 import com.niz.actions.mapgen.ASaveEntities;
 import com.niz.actions.mapgen.ASaveMap;
-import com.niz.component.Agent;
 import com.niz.component.Buckets;
 import com.niz.component.CameraControl;
 import com.niz.component.Map;
@@ -55,32 +52,13 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	static ComponentMapper<Player>playerM = ComponentMapper.getFor(Player.class);
 
 	private Bits loaded = new Bits(SCROLLING_MAP_TOTAL_SIZE), shouldLoad = new Bits(SCROLLING_MAP_TOTAL_SIZE), tmpBits = new Bits(SCROLLING_MAP_TOTAL_SIZE), loading = new Bits(SCROLLING_MAP_TOTAL_SIZE), saving = new Bits(SCROLLING_MAP_TOTAL_SIZE);
-	Pool<Map> mapPool = new Pool<Map>(){
-
-		@Override
-		protected Map newObject() {
-			// TODO Auto-generated method stub
-			return new Map(OverworldSystem.SCROLLING_MAP_WIDTH, OverworldSystem.SCROLLING_MAP_HEIGHT);
-		}
-
-		@Override
-		public Map obtain() {
-			
-			Map map = super.obtain();
-			if (!map.free) throw new GdxRuntimeException("map nto free");
-			map.free = false;
-			return map;
-		}
-
-		@Override
-		public void free(Map object) {
-			//if (object.free | true) throw new GdxRuntimeException("map nto free");
-
-			object.free = true;
-			super.free(object);
-		}
-		
-	};
+	Map obtainChunk() {
+        Map map = engine.createComponent(Map.class).size(SCROLLING_MAP_WIDTH, SCROLLING_MAP_HEIGHT);
+        // World chunks need their graph rebuilt. The selection map is used to measure jumps first.
+        for (int i = 0; i < map.width * map.height; i++) map.dirtyPath.set(i);
+        map.free = false;
+        return map;
+    }
 
 	private MapSystem mapSystem;
 
@@ -100,12 +78,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 
 
 	private ImmutableArray<Entity> playerEntities;
-
-	private Factory factory;;
-
-	public OverworldSystem(Factory factory){
-		this.factory = factory;
-	}
 
 	public Map getMapFor(int x, int y) {
 		//x = ((x % SCROLLING_MAP_WIDTH) )
@@ -134,8 +106,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 
 		playerEntities = engine.getEntitiesFor(Family.all(Player.class).get());
 
-		Pools.set(Map.class, mapPool);
-		
 		mapSystem = engine.getSystem(MapSystem.class);
 		mapSystem.overworld = this;
 		this.engine = (EngineNiz) engine;
@@ -209,21 +179,14 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 			startMap(bit, engine);
 		}
 	}
-	private void createSaveMapEntity(Map map, EngineNiz engine, Entity e, int bit) {
-		//Gdx.app.log(TAG,  "CREATE SAVEAGENT");
-		
-		
-		ActionList act = Pools.obtain(ActionList.class);
-		
+	private ASaveMap saveMapAction(Map map, int bit) {
 		ASaveMap abuild = Pools.obtain(ASaveMap.class);
 		abuild.bit = bit;
 		abuild.map = map;
 		abuild.def = worldDef;
 		abuild.z = currentZ;
 		abuild.after = createEntitySaveAction(map, bit);
-		act.addToStart(abuild);
-		
-		e.add(act);
+		return abuild;
 		
 	}
 
@@ -247,9 +210,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 				//shouldSave.add(map);
 				//if (map.mapEntity == null) throw new GdxRuntimeException("null mapE"+map.offset);
 				saving.set(bit);
-				Entity saver = engine.createEntity();
-				createSaveMapEntity(map, engine, saver, bit);
-				workSys.addWorker(saver);
+				workSys.addWorker(EntityFactory.worker(engine, saveMapAction(map, bit)));
 				//engine.addEntity(saver);
 				//if (map.mapEntity == null) throw new GdxRuntimeException("null mapE"+map.offset);
 				//engine.removeEntity(map.mapEntity);
@@ -318,19 +279,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		
 	}
 	
-	private void createMapGenerationAgent(PooledEntity e, EngineNiz engine, Map map, int bit) {
-		factory.createMapGenerationAgent(e, engine, map, bit, currentZ);
-	}
-	
-	private void createMapDeserializationAgent(PooledEntity e, EngineNiz engine, Map map, int bit, FileHandle mapFile) {
-		//Gdx.app.log(TAG,  "CREATE DESERIALIZATIONAGENT");
-		Position pos = engine.createComponent(Position.class);
-		e.add(pos);
-		pos.pos.set(0,0);
-		
-		//e.add(engine.createComponent(SpriteAnimation.class).set(Animations.PLAYER));
-		ActionList act = Pools.obtain(ActionList.class);
-		
+	private ALoadMap loadMapAction(Map map, int bit, FileHandle mapFile) {
 		ALoadMap abuild = new ALoadMap();
 		//abuild.seed = mapSystem.worldDef.seed;
 		abuild.bit = bit;
@@ -338,13 +287,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		abuild.def = worldDef;
 		abuild.z = currentZ;
 		abuild.after = createEntityDeserializationAgent(map, bit, mapFile);
-;
-		//abuild.file = mapFile;
-		//map.e = e;
-		act.addToStart(abuild);
-		
-		e.add(act);
-		e.add(new Agent());
+		return abuild;
 		
 	}
 
@@ -354,16 +297,14 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		
 		FileHandle mapFile = worldDef.folder.child("map"+bit);
 		if (mapFile.exists()){
-			Map map = mapPool.obtain();
+			Map map = obtainChunk();
 			//highest point
 			
 			int y = 0; 
 			//Gdx.app.log(TAG, "start load"+x);
 			map.offset.set(x, y);
 			
-			PooledEntity gen = engine.createEntity();
-			createMapDeserializationAgent(gen, engine, map, bit, mapFile);
-			workSys.addWorker(gen);
+			workSys.addWorker(EntityFactory.mapLoadWorker(engine, loadMapAction(map, bit, mapFile)));
 			
 			
 			
@@ -372,16 +313,14 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		}
 		else {//generate
 			//int x = bit * SCROLLING_MAP_WIDTH;
-			Map map = mapPool.obtain();
+			Map map = obtainChunk();
 			//map = new Map(SCROLLING_MAP_WIDTH, SCROLLING_MAP_HEIGHT);
 			//highest point
 			int y = 0; 
 			//Gdx.app.log(TAG, "start gen"+x);
 			map.offset.set(x, y);
 			
-			PooledEntity gen = engine.createEntity();
-			createMapGenerationAgent(gen, engine, map, bit);
-			workSys.addWorker(gen);
+			workSys.addWorker(EntityFactory.mapGenerationWorker(engine, map, bit, currentZ, worldDef));
 			
 			
 			
@@ -476,11 +415,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		loading.clear(bit);
 		loaded.set(bit);
 		scrollingMaps[bit] = map;
-		Entity mapE = engine.createEntity();
-		map.mapEntity = mapE;
-		mapE.add(map);
-		engine.addEntity(mapE);
-		map.mapSystem = mapSystem;
+		EntityFactory.spawnMapChunk(engine, map, mapSystem);
 		
 		
 		
@@ -498,7 +433,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	}
 	public void onFinishedSave(Map map, int bit) {
 		saving.clear(bit);
-		mapPool.free(map);
+		engine.freeComponent(map);
 		
 	}
 	
@@ -538,7 +473,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		if (newGameScreen) throw new GdxRuntimeException("already on new game screen");
 		newGameScreen = true;
 		if (newGameMap == null){
-			newGameMap = new Map(OverworldSystem.NEW_GAME_MAP_WIDTH, OverworldSystem.NEW_GAME_HEIGHT);
+			newGameMap = engine.createComponent(Map.class).size(NEW_GAME_MAP_WIDTH, NEW_GAME_HEIGHT);
 			for (int x = 0; x < 256; x++){
 				for (int y = 0; y < 256; y++){
 					newGameMap.setBG(x,  y, Blocks.STONE);
@@ -557,11 +492,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		loading.clear(bit);
 		loaded.set(bit);
 		scrollingMaps[bit] = newGameMap;
-		Entity mapE = engine.createEntity();
-		newGameMap.mapEntity = mapE;
-		mapE.add(newGameMap);
-		engine.addEntity(mapE);
-		newGameMap.mapSystem = mapSystem;
+		EntityFactory.spawnMapChunk(engine, newGameMap, mapSystem);
 
 	}
 	public void stopNewGameScreen(){

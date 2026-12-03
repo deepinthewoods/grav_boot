@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PickupTest {
-    private final EngineNiz engine = new EngineNiz(null);
+    private final EngineNiz engine = new EngineNiz();
 
     @Test
     void repeatedPickupsLeaveOnlyTheCollectorAndReturnStackedItemsOnce() {

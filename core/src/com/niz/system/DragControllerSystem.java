@@ -11,7 +11,7 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.niz.Main;
-import com.niz.PlatformerFactory;
+import com.niz.entity.EntityFactory;
 import com.niz.component.DragController;
 import com.niz.component.DragOption;
 import com.niz.component.Position;
@@ -76,16 +76,16 @@ public class DragControllerSystem extends EntitySystem {
 			//Gdx.app.log("t", "moving " + moving + moveTarget.x + " dx " + dx + "  pos " + pos.pos);
 		}
 		//pos.pos.x = Math.max(Math.min(pos.pos.x, drag.max), drag.min);
-		float w = PlatformerFactory.CHAR_SELECT_SPACING * PlatformerFactory.CHAR_SELECT_CHARACTERS;
+		float w = EntityFactory.CHAR_SELECT_SPACING * EntityFactory.CHAR_SELECT_CHARACTERS;
 		if (pos.pos.x < 16) pos.pos.x += w;
 		if (pos.pos.x >= w + 16) pos.pos.x -= w;
 		zoomOutTarget = Gdx.graphics.getWidth() / Main.PPM;
 		zoomOutTarget = 1f/zoomOutTarget;
-		zoomOutTarget *= PlatformerFactory.CHAR_SELECT_SPACING * (PlatformerFactory.CHAR_SELECT_CHARACTERS-1);
+		zoomOutTarget *= EntityFactory.CHAR_SELECT_SPACING * (EntityFactory.CHAR_SELECT_CHARACTERS-1);
 		zoomOutTarget = Math.min(1f,  zoomOutTarget);
 		zoomInTarget = Gdx.graphics.getWidth() / Main.PPM ;
 		zoomInTarget = 1f/zoomInTarget;
-		zoomInTarget *= 16;//PlatformerFactory.CHAR_SELECT_SPACING * 1.5f;
+		zoomInTarget *= 16;//EntityFactory.CHAR_SELECT_SPACING * 1.5f;
 		
 				
 		if (dragging) zoomTarget = zoomOutTarget;

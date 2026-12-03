@@ -1,5 +1,7 @@
 package com.niz;
 
+import com.niz.entity.EntityFactory;
+
 import com.niz.game.commands.WorldMenu;
 import com.niz.game.commands.CommandSystem;
 import com.niz.render.ViewState;
@@ -33,7 +35,6 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.badlogic.gdx.utils.Pools;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.ScalingViewport;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -45,8 +46,6 @@ import com.niz.actions.AStand;
 import com.niz.anim.Animations;
 import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.Control;
-import com.niz.component.DragController;
-import com.niz.component.Pathfind;
 import com.niz.component.PathfinderPreLog;
 import com.niz.component.Physics;
 import com.niz.component.Player;
@@ -87,7 +86,7 @@ public class GameInstance implements Screen, WorldMenu {
 
 	public static boolean pixelScrolling = false;
 	
-	Factory factory;
+	EntityFactory factory;
 	private boolean headless;
 	private boolean isServer = true;
 	private boolean isClient = true;
@@ -120,8 +119,8 @@ public class GameInstance implements Screen, WorldMenu {
 		this.headless = headless;
 		batch = new SpriteBatchN(50);
 		uiCamera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		factory =  new PlatformerFactory();
-		engine = new EngineNiz(factory);
+		engine = new EngineNiz();
+		factory = new EntityFactory(engine);
 		logo = new Texture(Gdx.files.internal("logo.png"));
 		final WorkerSystem workSys = new WorkerSystem();
 		// Equal-priority systems run in registration order on every fixed tick.
@@ -197,15 +196,9 @@ public class GameInstance implements Screen, WorldMenu {
 						public boolean touchDown(int screenX, int screenY, int pointer,	int button) {
 							if (playerEntities.size() == 0) return false;
 							Entity player = playerEntities.get(0);
-							ActionList plact = player.getComponent(ActionList.class);
-							Pathfind pathC = engine.createComponent(Pathfind.class);
-							Vector2 plpos = player.getComponent(Position.class).pos;
 							tmpV.set(screenX, screenY, 0);
 							engine.getSystem(CameraSystem.class).mapDrawCamera.unproject(tmpV);
-							pathC.targetX = (int) tmpV.x / Main.PPM;
-							pathC.targetY = (int) tmpV.y / Main.PPM;
-							
-							player.add(pathC);
+							EntityFactory.requestPath(engine, player, (int) tmpV.x / Main.PPM, (int) tmpV.y / Main.PPM);
 							Gdx.app.log(TAG,  "path");
 							return false;				}
 						@Override
@@ -237,7 +230,7 @@ public class GameInstance implements Screen, WorldMenu {
 					engine.addSystem(new DragControllerSystem());
 
 					engine.addSystem(new PlaceAtStartSystem());
-					engine.addSystem(new SpawnSystem(factory));
+					engine.addSystem(new SpawnSystem());
 
 					engine.addSystem(new OnMapSystem());
 					engine.addSystem(new MapCollisionSystem(new BitmaskedCollisionFilter()));
@@ -252,7 +245,7 @@ public class GameInstance implements Screen, WorldMenu {
 					engine.addSystem(new PickUpCollisionsSystem());
 					engine.addSystem(new HealthSystem());
 					engine.addSystem(new MapSystem());
-					OverworldSystem overworld = new OverworldSystem(factory);
+					OverworldSystem overworld = new OverworldSystem();
 					overworld.setProcessing(false);
 					engine.addSystem(overworld);
 					break;case 10:
@@ -323,7 +316,7 @@ public class GameInstance implements Screen, WorldMenu {
 
 					charScreen.invScreen = invScreen;
 					settingsScreen.invScreen = invScreen;
-					engine.addSystem(new SelectedPlayerSystem(factory));
+					engine.addSystem(new SelectedPlayerSystem());
 
 						break;case 24:
 
@@ -342,18 +335,9 @@ public class GameInstance implements Screen, WorldMenu {
 
 					boolean newGame = true;
 					if (newGame){
-						Entity dragger = engine.createEntity();
-						DragController drag = Pools.obtain(DragController.class);
+						EntityFactory.spawnDragger(engine);
 						
-						dragger.add(drag);
-						Position pos = engine.createComponent(Position.class);
-						pos.pos.set(16 + PlatformerFactory.CHAR_SELECT_SPACING * .5f, 1);
-						dragger.add(pos);
-						drag.min = 16;
-						drag.max = PlatformerFactory.CHAR_SELECT_SPACING * PlatformerFactory.CHAR_SELECT_CHARACTERS + 16;
-						engine.addEntity(dragger);
-						
-						engine.addEntity(factory.createCamera(engine));
+						EntityFactory.spawnCamera(engine);
 						
 						OverworldSystem over = engine.getSystem(OverworldSystem.class);
 						over.setForNewGameScreen();
@@ -633,7 +617,6 @@ public class GameInstance implements Screen, WorldMenu {
 		else {
 			invScreen.setRoomEditor(false);
 		}
-		factory.def = def;
 		engine.getSystem(EntitySerializationSystem.class).worldDef = def;
 		
 		OverworldSystem overworld = engine.getSystem(OverworldSystem.class);
@@ -644,7 +627,7 @@ public class GameInstance implements Screen, WorldMenu {
 		if (parall != null) parall.setProcessing(true);
 		Array<PooledEntity> playerArr = Data.entityArrayPool.obtain();
 		if (restore) {
-			factory.loadPlayer(engine, playerArr);
+			engine.getSystem(EntitySerializationSystem.class).loadGame(playerArr);
 			ImmutableArray<Entity> choices = engine.getEntitiesFor(Family.all(DragOption.class).get());
 			for (int i = choices.size() - 1; i >= 0; i--) engine.removeEntity(choices.get(i));
 			overworld.stopNewGameScreen();
@@ -675,7 +658,7 @@ public class GameInstance implements Screen, WorldMenu {
 		DragControllerSystem drag = engine.getSystem(DragControllerSystem.class);
 		Entity player = drag.getSelectedPlayerEntity();
 		if (player == null) return;
-		SelectedPlayer sel = new SelectedPlayer();
+		SelectedPlayer sel = engine.createComponent(SelectedPlayer.class);
 		sel.def = def;
 		player.add(sel);
 		enterWorld(def, false);

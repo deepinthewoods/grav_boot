@@ -3,24 +3,19 @@ package com.niz.system;
 import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.niz.Factory;
-import com.niz.PlatformerFactory;
+import com.niz.entity.EntityFactory;
 import com.niz.component.MonsterSpawn;
 import com.niz.component.Position;
 
 
 public class SpawnSystem extends EntitySystem {
     public static final String TAG = "Spawn System";
-    private final Factory factory;
     private EngineNiz engine;
     private ImmutableArray<Entity> entities;
     private ComponentMapper<MonsterSpawn> spawnM ;
     private ComponentMapper<Position> posM;
     private boolean markAllValidQ;
 
-    public SpawnSystem(Factory factory){
-        this.factory = factory;
-    }
     @Override
     public void addedToEngine(Engine engine) {
         this.engine = (EngineNiz) engine;
@@ -47,9 +42,7 @@ public class SpawnSystem extends EntitySystem {
     }
 
     private void spawn(MonsterSpawn spawn, Position position) {
-        Entity mob = factory.generateMob(spawn.z, spawn.type, engine);
-        mob.getComponent(Position.class).pos.set(position.pos);
-        engine.addEntity(mob);
+        EntityFactory.spawnMob(engine, position.pos.x, position.pos.y);
        // Gdx.app.log(TAG, "SPAWN");
     }
 
