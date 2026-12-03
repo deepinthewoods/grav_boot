@@ -183,7 +183,7 @@ public class OverworldSystem extends FrameSystem implements EntityListener {
 		}
 	}
 	private ASaveMap saveMapAction(Map map, int bit) {
-		ASaveMap abuild = Pools.obtain(ASaveMap.class);
+		ASaveMap abuild = new ASaveMap();
 		abuild.bit = bit;
 		abuild.map = map;
 		abuild.def = definition();

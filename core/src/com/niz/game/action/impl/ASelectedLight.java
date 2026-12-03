@@ -41,6 +41,7 @@ public class ASelectedLight extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		parent.engine.removeEntity(parent.e);
 		//Gdx.app.log(TAG, "end");
 	}

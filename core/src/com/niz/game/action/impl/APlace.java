@@ -30,7 +30,6 @@ import com.niz.game.component.OnMap;
 import com.niz.game.component.Physics;
 import com.niz.game.component.Player;
 import com.niz.game.component.Position;
-import com.niz.game.component.Race;
 import com.niz.game.component.SpriteAnimation;
 import com.niz.game.item.Item;
 import com.niz.world.map.MapSystem;
@@ -44,7 +43,6 @@ public abstract class APlace extends LimbAction {
 	private static ComponentMapper<OnMap> onMapM = ComponentMapper.getFor(OnMap.class);
 	static ComponentMapper<SpriteAnimation> animM = ComponentMapper.getFor(SpriteAnimation.class);
 	private static ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
-	private static ComponentMapper<Race> raceM = ComponentMapper.getFor(Race.class);
 	private static ComponentMapper<BlockLine> lineBodyM = ComponentMapper.getFor(BlockLine.class);
 	Family playerFamily = Family.all(Player.class).get();
 
@@ -215,15 +213,6 @@ public abstract class APlace extends LimbAction {
 		}
 	}
 
-	@Override
-	public void updateRender(float dt) {
-		//Gdx.app.log(TAG, "updaterender");
-		/*SpriteAnimation anim = animM .get(parent.e);
-		Control control = controlM.get(parent.e);
-		if (!started)
-			updateAim(control, anim);*/
-		update(0f);
-	}
 
 	static RayCaster cast = new RayCaster();
 	static Bresenham2 ray = new Bresenham2();
@@ -231,18 +220,19 @@ public abstract class APlace extends LimbAction {
 	static Vector2 tmpV = new Vector2();
 	@Override
 	public void onEnd() {
-		SpriteAnimation anim = animM .get(parent.e);
+		super.onEnd();
+		if (!hasStarted()) return;
+		parent.engine.removeEntity(showEntityID);
+		parent.engine.removeEntity(lineEntityID);
+		SpriteAnimation anim = animM.get(parent.e);
+		if (anim == null) return;
 		anim.disableAnimationOverride(limb_index);
 		if (guide_layer != -1){
 			anim.disableGuideOverride(guide_layer);
 		}
-		Race race = raceM.get(parent.e);
-		race.limbTotals[limb]--;
 		anim.resetItemLimbAngleFlipped(limb);
 		anim.resetLayerAngleFlipped(limb_index);
 		//Gdx.app.log(TAG, "end "+hashCode());
-		parent.engine.removeEntity(showEntityID);
-		parent.engine.removeEntity(lineEntityID);
 	}
 
 	@Override

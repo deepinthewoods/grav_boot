@@ -1,5 +1,6 @@
 package com.niz.world.persistence;
 
+import com.badlogic.gdx.utils.StreamUtils;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -113,6 +114,11 @@ public class ALoadMap extends ProgressAction {
 	public int z;
 	@Override
 	public void onEnd() {
+        if (!isFinished) {
+            StreamUtils.closeQuietly(stream);
+            super.onEnd();
+            return;
+        }
 		overworld.onFinishedMap(bit, map);
 //		Gdx.app.log(TAG, "end"+isFinished);
 		//Gdx.app.log(TAG, "end"+map.offset + " " + bit);

@@ -109,6 +109,7 @@ public abstract class BuildAction extends Action  {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Vector2 pos = posM.get(parent.e).pos;
 		end.set(pos);
 		setBackgroundSquare();

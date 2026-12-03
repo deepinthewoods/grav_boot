@@ -47,6 +47,10 @@ public class ALoadEntities extends ProgressAction {
 
 	@Override
 	public void onEnd() {
+        if (!hasStarted()) {
+            super.onEnd();
+            return;
+        }
 		input.close();
 		//entities.clear();
 		Data.kryoPool.release(kryo);

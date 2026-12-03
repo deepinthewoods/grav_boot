@@ -17,7 +17,6 @@ import com.niz.game.component.MovementData;
 import com.niz.game.component.OnMap;
 import com.niz.game.component.Physics;
 import com.niz.game.component.Position;
-import com.niz.game.component.Race;
 import com.niz.game.component.SpriteAnimation;
 import com.niz.game.item.Item;
 
@@ -31,7 +30,6 @@ public abstract class ASlash extends LimbAction {
 	private static ComponentMapper<OnMap> onMapM = ComponentMapper.getFor(OnMap.class);
 	private static  ComponentMapper<SpriteAnimation> animM = ComponentMapper.getFor(SpriteAnimation.class);
 	private static ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
-	private static ComponentMapper<Race> raceM = ComponentMapper.getFor(Race.class);
 
 	private static Vector2 tmp = new Vector2();
 	int angleIndex;
@@ -119,13 +117,14 @@ public abstract class ASlash extends LimbAction {
 
 	@Override
 	public void onEnd() {
-		SpriteAnimation anim = animM .get(parent.e);
+		super.onEnd();
+		if (!hasStarted()) return;
+		SpriteAnimation anim = animM.get(parent.e);
+		if (anim == null) return;
 		anim.disableAnimationOverride(limb_index);
 		if (guide_layer != -1){
 			anim.disableGuideOverride(guide_layer);
 		}
-		Race race = raceM.get(parent.e);
-		race.limbTotals[limb]--;
 		anim.resetItemLimbAngleFlipped(limb);
 		anim.resetLayerAngleFlipped(limb_index);
 		//anim.syncAllTimesWithLayer(anim.back_leg);

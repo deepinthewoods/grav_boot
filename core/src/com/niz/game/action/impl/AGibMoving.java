@@ -23,7 +23,6 @@ public class AGibMoving extends Action {
 			isFinished = true;
 			
 			
-			//act.delay(.05f);
 		}//else 
 			//Gdx.app.log(TAG, "upd");
 	}
@@ -31,7 +30,7 @@ public class AGibMoving extends Action {
 	@Override
 	public void onEnd() {
 		/*
-		AGibStatic act = Pools.obtain(AGibStatic.class);
+		AGibStatic act = new AGibStatic();
 		addBeforeMe(act);*/
 		
 		//parent.engine.getSystem(PilesSystem.class)

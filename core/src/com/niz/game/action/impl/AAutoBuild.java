@@ -5,7 +5,6 @@ import java.util.Random;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Control;
 import com.niz.game.component.Physics;
@@ -29,7 +28,7 @@ public class AAutoBuild extends BuildAction {
 			Physics phys = physM.get(parent.e);
 			//if (phys.vel.y > 0) return;
 			//box.b = false;
-			ABuildUnder act = Pools.obtain(ABuildUnder.class);
+			ABuildUnder act = new ABuildUnder();
 			addBeforeMe(act);
 			//act.duration = random.nextFloat() * .3f;
 			act.duration = .154f;
@@ -37,7 +36,7 @@ public class AAutoBuild extends BuildAction {
 		}
 		
 		
-		ABuildBox box = Pools.obtain(ABuildBox.class);
+		ABuildBox box = new ABuildBox();
 		
 		box.h0 = random.nextInt(10)+1;
 		box.h1 = 0;
@@ -103,6 +102,7 @@ public class AAutoBuild extends BuildAction {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		
 		physM.get(parent.e).acc.set(0,0);
 		physM.get(parent.e).vel.set(0,0);

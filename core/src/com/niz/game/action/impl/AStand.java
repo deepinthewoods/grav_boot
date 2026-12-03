@@ -6,7 +6,6 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.util.Data;
 import com.niz.game.Input;
 import com.niz.app.Main;
@@ -68,7 +67,7 @@ public class AStand extends Action {
 		}
 
 		if (!phys.onGround && phys.onGroundTime < parent.engine.tick-FALL_DELAY){
-			addBeforeMe(Pools.obtain(AFall.class));
+			addBeforeMe(new AFall());
 			//Gdx.app.log(TAG, "switch to fall");
 			isFinished = true;
 		} else {
@@ -84,7 +83,7 @@ public class AStand extends Action {
 
 					phys.vel.y = 0f;
 					phys.applyLinearImpulse(0, mov.jump_impulse);
-					addBeforeMe(Pools.obtain(AJump.class));
+					addBeforeMe(new AJump());
 					isFinished = true;
 					//Gdx.app.log(TAG, "switch to jump"+physM.get(parent.e).vel);
 					phys.onGround = false;
@@ -105,13 +104,6 @@ public class AStand extends Action {
 
 
 
-	@Override
-	public void updateRender(float dt) {
-
-		Physics phys = physM.get(parent.e);
-		Control con = controlM.get(parent.e);
-		if (!con.pressed[Input.JUMP])canJump = true;
-	}
 
 
 

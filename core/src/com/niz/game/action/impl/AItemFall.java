@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Body;
 import com.niz.game.component.Control;
@@ -40,7 +39,7 @@ public class AItemFall extends Action {
 		//Gdx.app.log(TAG, "item fall");
 		Physics phys = physM.get(parent.e);
 		if (phys.onGround){
-			AItemOnGround act = Pools.obtain(AItemOnGround.class);
+			AItemOnGround act = new AItemOnGround();
 			addBeforeMe(act);
 			isFinished = true;
 			parent.e.remove(Physics.class);

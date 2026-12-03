@@ -8,7 +8,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.LongArray;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Body;
 import com.niz.game.component.Control;
@@ -52,7 +51,7 @@ public class AItemMaybeOnGround extends Action {
 		Vector2 pos = posM.get(parent.e).pos;
 		if (phys.onGround){
 			
-			AItemOnGround act = Pools.obtain(AItemOnGround.class);
+			AItemOnGround act = new AItemOnGround();
 			addBeforeMe(act);
 			
 			parent.e.remove(Physics.class);
@@ -106,7 +105,7 @@ public class AItemMaybeOnGround extends Action {
 			
 		} else {
 			//parent.e.remove(Physics.class);
-			AItemFall act = Pools.obtain(AItemFall.class);
+			AItemFall act = new AItemFall();
 			addBeforeMe(act);
 			
 			parent.e.remove(PickUp.class);

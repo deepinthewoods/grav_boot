@@ -28,7 +28,6 @@ import com.niz.util.Data;
 import com.niz.game.action.core.ProgressAction;
 import com.niz.game.component.Race;
 import com.niz.game.item.Doing;
-import com.niz.game.system.ProgressBarSystem;
 import com.niz.game.system.WorkerSystem;
 
 public class Animations {
@@ -522,11 +521,6 @@ public class Animations {
 			}
 
 			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-			}
-
-			@Override
 			public void onStart() {
 			}
 			
@@ -625,12 +619,6 @@ public class Animations {
 			}
 
 			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
-			}
-
-			@Override
 			public void onStart() {
 			}
 			
@@ -726,12 +714,6 @@ public class Animations {
 				}
 
 				isFinished = true;
-			}
-
-			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
 			}
 
 			@Override
@@ -839,12 +821,6 @@ public class Animations {
 			}
 
 			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
-			}
-
-			@Override
 			public void onStart() {
 			}
 			
@@ -929,13 +905,6 @@ public class Animations {
 				}
 			}
 
-
-            @Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
-			}
-
 			@Override
 			public void onStart() {
 				c = new AnimationCommand();
@@ -1001,12 +970,6 @@ public class Animations {
 			}
 
 			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
-			}
-
-			@Override
 			public void onStart() {
 				c = new AnimationCommand();
 				c.offset = 321;
@@ -1056,12 +1019,6 @@ public class Animations {
 				//if (prog >= 9) 
 					isFinished = true;
 				
-			}
-
-			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
 			}
 
 			@Override
@@ -1118,11 +1075,6 @@ public class Animations {
 
 				isFinished = true;
 				//Gdx.app.log(TAG, "last anim" + animSet);
-			}
-
-			@Override
-			public void onEnd() {
-				parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
 			}
 
 			@Override

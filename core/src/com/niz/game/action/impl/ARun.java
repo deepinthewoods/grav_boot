@@ -2,7 +2,6 @@ package com.niz.game.action.impl;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Control;
@@ -26,7 +25,7 @@ public class ARun extends Action {
 			if (con.pressed[Input.WALK_RIGHT]){
 				
 				isFinished = true;
-				this.addAfterMe(Pools.obtain(ANotRun.class));
+				this.addAfterMe(new ANotRun());
 				return;
 			}
 			boolean change = phys.vel.x > 0;
@@ -47,7 +46,7 @@ public class ARun extends Action {
 			}
 		} else {
 			isFinished = true;
-			this.addAfterMe(Pools.obtain(ANotRun.class));
+			this.addAfterMe(new ANotRun());
 		}
 		/*if (phys.vel.x > mov.speed_limit_x){
 			phys.setLinearVelocity(mov.speed_limit_x, phys.vel.y);

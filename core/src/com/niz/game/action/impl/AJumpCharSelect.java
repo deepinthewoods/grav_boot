@@ -38,6 +38,7 @@ public class AJumpCharSelect extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Control control = controlM.get(parent.e);
 		if (control != null) control.pressed[Input.JUMP] = false;
 	}

@@ -3,7 +3,6 @@ package com.niz.game.action.impl;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Control;
@@ -34,7 +33,7 @@ public class ANotRun extends Action {
 			}
 			//Gdx.app.log(TAG, "faillllstick " + time);
 			isFinished = true;
-			this.addAfterMe(Pools.obtain(ARun.class));
+			this.addAfterMe(new ARun());
 		} else {
 			Physics phys = physM.get(parent.e);
 			//if (phys == null) return;

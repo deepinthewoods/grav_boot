@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.niz.game.pathfinding.AStar;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.action.impl.APathfindingJumpAndHold;
@@ -83,7 +82,7 @@ public class AFollowJump extends Action {
 			} else {//not fast enough, do runup
 				Gdx.app.log(TAG,  "start runup" + conn.from);
 				runups++;
-				ARunupForJump runup = Pools.obtain(ARunupForJump.class);
+				ARunupForJump runup = new ARunupForJump();
 				runup.conn = conn;
 				addBeforeMe(runup);
 			}
@@ -178,6 +177,7 @@ public class AFollowJump extends Action {
 	
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Control con = controlM.get(parent.e);
 		con.pressed[Input.WALK_LEFT] = false;
 		con.pressed[Input.WALK_RIGHT] = false;

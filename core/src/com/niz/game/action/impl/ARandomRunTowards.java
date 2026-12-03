@@ -144,6 +144,7 @@ public class ARandomRunTowards extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Pools.free(r);
 		r = null;
 	}

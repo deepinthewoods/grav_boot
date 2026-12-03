@@ -20,7 +20,6 @@ import com.niz.game.component.MovementData;
 import com.niz.game.component.OnMap;
 import com.niz.game.component.Physics;
 import com.niz.game.component.Position;
-import com.niz.game.component.Race;
 import com.niz.game.component.SpriteAnimation;
 import com.niz.game.item.Item;
 
@@ -33,7 +32,6 @@ public class AThrowTail extends LimbAction {
 	private static ComponentMapper<Position> posM = ComponentMapper.getFor(Position.class);
 	private static ComponentMapper<OnMap> onMapM = ComponentMapper.getFor(OnMap.class);
 	private static ComponentMapper<SpriteAnimation> animM = ComponentMapper.getFor(SpriteAnimation.class);
-	private static ComponentMapper<Race> raceM = ComponentMapper.getFor(Race.class);
 	private static ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
 
 	float angle;
@@ -169,7 +167,10 @@ public class AThrowTail extends LimbAction {
 	}
 	@Override
 	public void onEnd() {
-		SpriteAnimation anim = animM .get(parent.e);
+		super.onEnd();
+		if (!hasStarted()) return;
+		SpriteAnimation anim = animM.get(parent.e);
+		if (anim == null) return;
 
 		anim.disableAnimationOverride(limb_index);
 		if (guide_layer != -1){
@@ -178,7 +179,6 @@ public class AThrowTail extends LimbAction {
 		//anim.disableAnimationOverride(limb_index);
 		//secondary_limb_index = getSecondaryLimbIndex(anim);
 		//if (secondary_limb_index != -1)anim.disableAnimationOverride(secondary_limb_index);
-		raceM.get(parent.e).limbTotals[limb]--;
 		invM.get(parent.e).dirty = true;
 		//Gdx.app.log(TAG, "END");
 	}

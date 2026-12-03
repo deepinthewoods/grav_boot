@@ -839,6 +839,10 @@ public class AAgentBuildMap extends ProgressAction {
 
 	@Override
 	public void onEnd() {
+        if (!isFinished) {
+            super.onEnd();
+            return;
+        }
 		if (overworld.definition().isRoomEditor){
 			EntityFactory.spawnRoomDefinition(parent.engine, overworld.definition().folder.child(RoomDefinition.FILE_NAME),
 					OverworldSystem.SCROLLING_MAP_WIDTH/2);

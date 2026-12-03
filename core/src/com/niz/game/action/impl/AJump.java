@@ -3,7 +3,6 @@ package com.niz.game.action.impl;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.util.Data;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
@@ -50,7 +49,7 @@ public class AJump extends Action{
 		}
 		
 		if (phys.onGround){
-			this.addBeforeMe(Pools.obtain(AStand.class));
+			this.addBeforeMe(new AStand());
 			isFinished = true;
 			//Gdx.app.log(TAG, "end: on ground");
 		} else if (mov.hasWallSlide){
@@ -72,7 +71,7 @@ public class AJump extends Action{
 					else if (wallL)ws.left = false;
 				} else 
 				{
-					AWallSlide ws = Pools.obtain(AWallSlide.class);
+					AWallSlide ws = new AWallSlide();
 					this.addAfterMe(ws);
 					if (wallR)ws.left = true;
 					else if (wallL)ws.left = false;
@@ -98,12 +97,12 @@ public class AJump extends Action{
 			if (con.pressed[Input.JUMP] == false){
 				
 				if (mov.recoilJump){
-					this.addAfterMe(Pools.obtain(AFallRecoil.class));
+					this.addAfterMe(new AFallRecoil());
 					isFinished = true;
 					if (mov.cancelLiftOnRelease) phys.vel.y = Math.min(0, phys.vel.y);
 					Inventory inv = invM.get(parent.e);
 				} else {//normal fall
-					this.addAfterMe(Pools.obtain(AFall.class));
+					this.addAfterMe(new AFall());
 					isFinished = true;
 					if (mov.cancelLiftOnRelease) phys.vel.y = Math.min(0, phys.vel.y);
 					Inventory inv = invM.get(parent.e);

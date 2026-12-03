@@ -10,7 +10,6 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.impl.ASelectedLight;
 import com.niz.world.WorldDefinition;
 import com.niz.game.action.core.Action;
@@ -194,7 +193,7 @@ public final class EntityFactory {
         PooledEntity entity = character(engine);
         CharacterRecipe.appearance(entity, charSelectRaces[index], charSelectInventories[index]);
         entity.getComponent(Position.class).pos.set(index*CHAR_SELECT_SPACING + 16 + CHAR_SELECT_SPACING / 2, 2);
-        entity.getComponent(ActionList.class).addToStart(AJumpCharSelect.class);
+        entity.getComponent(ActionList.class).addToStart(new AJumpCharSelect());
         DragOption drag = entity.add(DragOption.class);
         drag.spacing = CHAR_SELECT_CHARACTERS * CHAR_SELECT_SPACING;
         drag.selected = index == 0;
@@ -214,7 +213,7 @@ public final class EntityFactory {
         PooledEntity entity = character(engine);
         CharacterRecipe.appearance(entity, pathfindingRaces[index], pathfindingInventories[index]);
         entity.getComponent(Position.class).pos.set(1.5f, AStar.PATHFINDING_INITIAL_Y_OFFSET+4);
-        APathfindingPreRun run = Pools.obtain(APathfindingPreRun.class);
+        APathfindingPreRun run = new APathfindingPreRun();
         run.index = index | type;
         entity.getComponent(ActionList.class).addToStart(run);
         entity.add(PathfinderPreLog.class);
@@ -226,8 +225,8 @@ public final class EntityFactory {
     public static long spawnMob(EngineNiz engine, float x, float y) {
         PooledEntity entity = character(engine);
         ActionList actions = entity.getComponent(ActionList.class);
-        actions.addToStart(AFollowPath.class);
-        actions.addToStart(AEnemy.class);
+        actions.addToStart(new AFollowPath());
+        actions.addToStart(new AEnemy());
         entity.add(Race.class);
         entity.getComponent(Position.class).pos.set(x, y);
         return publish(engine, entity);

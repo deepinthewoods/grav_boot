@@ -74,6 +74,10 @@ public class ASaveEntities extends ProgressAction {
 
 	@Override
 	public void onEnd() {
+        if (!hasStarted()) {
+            super.onEnd();
+            return;
+        }
 		output.close();
 		for (int i = 0; i < entities.size; i++){
 			parent.engine.freeEntity(entities.get(i));

@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.util.Data;
 import com.niz.game.Input;
 import com.niz.app.Main;
@@ -42,7 +41,7 @@ public class AFall extends Action {
 		Physics phys = physM.get(parent.e);
 		Control con = controlM.get(parent.e);
 		if (phys.onGround){
-			AStand stand = Pools.obtain(AStand.class);
+			AStand stand = new AStand();
 			addAfterMe(stand);
 			if (held && parent.engine.tick - heldTime < EARLY_JUMP_THRESHOLD){
 				stand.earlyJump = true;
@@ -68,7 +67,7 @@ public class AFall extends Action {
 						else if (wallL)ws.left = false;
 					} else 
 					{
-						AWallSlide ws = Pools.obtain(AWallSlide.class);
+						AWallSlide ws = new AWallSlide();
 						this.addAfterMe(ws);
 						if (wallR)ws.left = true;
 						else if (wallL)ws.left = false;
@@ -79,7 +78,7 @@ public class AFall extends Action {
 			if (con.pressed[Input.JUMP]){
 				if (next instanceof AWallSlide){//wall jump
 					AWallSlide wallSlide = (AWallSlide) next;
-					AJump jump = Pools.obtain(AJump.class);
+					AJump jump = new AJump();
 					addAfterMe(jump);
 					MovementData mov = moveM.get(parent.e);
 					
@@ -97,7 +96,7 @@ public class AFall extends Action {
 					//if (parent.containsAction(AAutoRun.class))parent.actions.get(AAutoRun.class).flip();
 				} else if (move.hasDoubleJump()){//double jump
 					
-					addAfterMe(Pools.obtain(AJump.class));
+					addAfterMe(new AJump());
 					MovementData mov = moveM.get(parent.e);
 					//l or r
 					physM.get(parent.e).vel.y = 0;

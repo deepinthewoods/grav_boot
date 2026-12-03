@@ -1,5 +1,6 @@
 package com.niz.world.persistence;
 
+import com.badlogic.gdx.utils.StreamUtils;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
@@ -106,6 +107,11 @@ public class ASaveMap extends ProgressAction {
 	public int z;
 	@Override
 	public void onEnd() {
+        if (!isFinished) {
+            StreamUtils.closeQuietly(stream);
+            super.onEnd();
+            return;
+        }
 		overworld.onFinishedSave(map, bit);
 		//Gdx.app.log(TAG, "end"+isFinished);
 		((ProgressAction)after).progressBarIndex = progressBarIndex;

@@ -33,15 +33,8 @@ final class GameLoop {
 		ActionSystem actionSys = engine.getSystem(ActionSystem.class);
 		if (actionSys != null && playerEntities.size() > 0){
 			actionSys.updateRender(delta);
-			Entity player = playerEntities.get(0);
-			Control con = player.getComponent(Control.class);
-			ActionList act = player.getComponent(ActionList.class);
-			Physics phys = player.getComponent(Physics.class);
-			engine.loop.paused = phys.onGround && act.containsAction(AStand.class)
-					&& act.containsAction(ANotRun.class) && !con.pressed[Input.JUMP]
-					&& !con.pressed[Input.WALK_LEFT] && !con.pressed[Input.WALK_RIGHT]
-					&& !engine.loop.unPause;
-			engine.loop.unPause = false;
+			// LineBatchSystem draws the idle indicator from the state at frame start.
+			updatePauseIndicator();
 		}
 		if (deltaTime > .1f) deltaTime = .1f;
 
@@ -54,5 +47,17 @@ final class GameLoop {
 			engine.update(timeStep);
 		}
 		engine.render(deltaTime);
+	}
+
+	private void updatePauseIndicator() {
+		Entity player = playerEntities.get(0);
+		Control con = player.getComponent(Control.class);
+		ActionList act = player.getComponent(ActionList.class);
+		Physics phys = player.getComponent(Physics.class);
+		engine.loop.paused = phys.onGround && act.containsAction(AStand.class)
+				&& act.containsAction(ANotRun.class) && !con.pressed[Input.JUMP]
+				&& !con.pressed[Input.WALK_LEFT] && !con.pressed[Input.WALK_RIGHT]
+				&& !engine.loop.unPause;
+		engine.loop.unPause = false;
 	}
 }

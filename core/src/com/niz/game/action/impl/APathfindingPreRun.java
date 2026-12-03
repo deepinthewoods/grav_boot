@@ -3,7 +3,6 @@ package com.niz.game.action.impl;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.niz.game.pathfinding.AStar;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.Control;
@@ -41,16 +40,16 @@ public class APathfindingPreRun extends Action {
 			con.pressed[Input.WALK_LEFT] = false;
 			con.pressed[Input.WALK_RIGHT] = true;
 			if (pos.pos.x > AStar.PATHFINDING_X_START + .5f){
-				APathfindingJumpAndHold pathfindingJumpAndHold = Pools.obtain(APathfindingJumpAndHold.class);
+				APathfindingJumpAndHold pathfindingJumpAndHold = new APathfindingJumpAndHold();
 				pathfindingJumpAndHold.index = index;
 				addAfterMe(pathfindingJumpAndHold);
 				isFinished = true;
-				APathfindingLogBlocks log = Pools.obtain(APathfindingLogBlocks.class);
+				APathfindingLogBlocks log = new APathfindingLogBlocks();
 				log.index = index;
 				
 				addAfterMe(log);
 				if (stand){
-					AStopRunning stop = Pools.obtain(AStopRunning.class);
+					AStopRunning stop = new AStopRunning();
 					addAfterMe(stop);
 				}
 			}
@@ -63,11 +62,11 @@ public class APathfindingPreRun extends Action {
 			//con.pressed[Input.JUMP] = true;
 			if (pos.pos.y < AStar.PATHFINDING_INITIAL_Y_OFFSET+ 1.5f){
 				//Gdx.app.log(TAG,  "apex" + pos.pos);
-				APathfindingJumpAndHold pathfindingJumpAndHold = Pools.obtain(APathfindingJumpAndHold.class);
+				APathfindingJumpAndHold pathfindingJumpAndHold = new APathfindingJumpAndHold();
 				pathfindingJumpAndHold.index = index;
 				addBeforeMe(pathfindingJumpAndHold);
 				isFinished = true;
-				APathfindingLogBlocks log = Pools.obtain(APathfindingLogBlocks.class);
+				APathfindingLogBlocks log = new APathfindingLogBlocks();
 				log.index = index;
 				addBeforeMe(log);
 				con.pressed[Input.JUMP] = false;
@@ -80,6 +79,7 @@ public class APathfindingPreRun extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!isFinished) return;
 		OverworldSystem map = parent.engine.getSystem(OverworldSystem.class);
 		for (int i = 0; i < AStar.PATHFINDING_X_START+1; i++){
 			int x = i;
@@ -90,7 +90,7 @@ public class APathfindingPreRun extends Action {
 		int ind = index & AStar.INDEX_MASK;
 		//Gdx.app.log(TAG, "FDJSKAJLSDFKLSJDFKLDFJSSDFJLDFSJKLSDFJsdfaaaaaaaaaaaaaaaaaaaaaaaaaaaaaKL" + typeIndex + " " + ind);
 		if (typeIndex ==  APathfindingJumpAndHold.DELAYED_REVERSE_JUMP && ind == 0){
-			APathFindingDestroyMap dest = Pools.obtain(APathFindingDestroyMap.class);
+			APathFindingDestroyMap dest = new APathFindingDestroyMap();
 			addBeforeMe(dest);
 		}
 	}

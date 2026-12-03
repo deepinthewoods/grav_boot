@@ -171,6 +171,7 @@ public class AFollowWallJump extends Action {
 	
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Control con = controlM.get(parent.e);
 		con.pressed[Input.WALK_LEFT] = false;
 		con.pressed[Input.WALK_RIGHT] = false;

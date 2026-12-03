@@ -2,7 +2,6 @@ package com.niz.game.action.impl.path;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.Action;
 import com.niz.game.component.PathResult;
 
@@ -23,7 +22,7 @@ public class AWaitForPath extends Action{
 				Gdx.app.log(TAG,  "NO PATH");
 			} else {
 				Gdx.app.log(TAG,  "FOUND" + path);
-				AFollowPath follower = Pools.obtain(AFollowPath.class);
+				AFollowPath follower = new AFollowPath();
 				follower.path = path;
 				addBeforeMe(follower);
 			}

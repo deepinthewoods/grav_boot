@@ -1,15 +1,17 @@
 package com.niz.game.action.core;
 
-import com.badlogic.gdx.utils.BinaryHeap;
-import com.badlogic.gdx.utils.Pools;
-import com.badlogic.gdx.utils.Pool.Poolable;
+import com.badlogic.gdx.utils.GdxRuntimeException;
+import com.badlogic.gdx.utils.reflect.ClassReflection;
+import com.badlogic.gdx.utils.reflect.ReflectionException;
+
 
 
 /**
- * Created by niz on 07/06/2014.
+ * onStart runs once, immediately before the first unblocked update. onEnd runs exactly once
+ * when the action finishes or is removed, including cancellation before that update.
+ * The action is still linked during onEnd so it can schedule a successor.
  */
-public abstract class Action extends BinaryHeap.Node implements Poolable{
-    public static final int LANE_DELAY = 1;
+public abstract class Action {
 	public static final int LANE_BUILD = 2, LANE_BACK_ARM = 4, LANE_FRONT_ARM = 8, LANE_TAIL = 16
 			, LANE_NECK = 32;
 	public static final int LANE_PATH = 64;
@@ -23,8 +25,17 @@ public abstract class Action extends BinaryHeap.Node implements Poolable{
 	protected transient Action prev;
 	boolean first = true;
     
-    public Action() {
-        super(1f);
+    transient boolean ending;
+
+    protected final boolean hasStarted() { return !first; }
+
+    /** For data-selected action types. Statically known actions use their constructors. */
+    public static <T extends Action> T create(Class<T> type) {
+        try {
+            return ClassReflection.newInstance(type);
+        } catch (ReflectionException ex) {
+            throw new GdxRuntimeException("Cannot create action " + type.getName(), ex);
+        }
     }
 
 
@@ -43,34 +54,14 @@ public abstract class Action extends BinaryHeap.Node implements Poolable{
         return a;
     }
     
-    public void addAfterMe(Class<Action> cl) {
-		addAfterMe(Pools.obtain(cl));
-	}
-
-    public void addBeforeMe(Class<Action> cl) {
-    	addBeforeMe(Pools.obtain(cl));
-	}
-
-    public void delay(float f){
-        if (f == 0) return;
-        //delayed = true;
-        lanes |= LANE_DELAY;
-        //removeSelf();
-        float value = parent.currentTime+f;
-        parent.delayedActions.add(this, value);
-        //Gdx.app.log(TAG, "delay"+delayedActions.size);
-        //Gdx.app.log(TAG, "delay"+ticks);
+    public void addAfterMe(Class<? extends Action> type) {
+        addAfterMe(create(type));
     }
 
-    public void unDelay(){
-
-        lanes &= ~LANE_DELAY;
-
+    public void addBeforeMe(Class<? extends Action> type) {
+        addBeforeMe(create(type));
     }
-    
-    
-    
-	  
+
     /** Returns the previous node of this node */
     public Action getPrev() { return prev; }
     /** Returns the next node of this node */
@@ -82,20 +73,14 @@ public abstract class Action extends BinaryHeap.Node implements Poolable{
     public void setNext(Action newNext) { next = newNext; }
 
 
-	@Override
-	public void reset() {
-		first  = true;
-		
-	}
+    public void reset() {
+        isBlocking = isFinished = wasBlocked = ending = false;
+        lanes = 0;
+        parent = null;
+        prev = next = null;
+        first = true;
+    }
 
-
-	public void updateRender(float dt) {
-
-		
-	}
-
-
-	
-	  
-	  
+    /** Presentation only. Called for actions already started by a fixed tick. */
+    public void updateRender(float dt) {}
 }

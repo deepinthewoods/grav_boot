@@ -2,7 +2,6 @@ package com.niz.game.action.impl.path;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.world.blocks.BlockDefinition;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
@@ -38,7 +37,7 @@ public class ARunupForJump extends Action {
 			BlockDefinition def = map.defs[id];
 			if (!def.isSolid){
 				hasReachedTurn = true;
-				addBeforeMe(Pools.obtain(AStopRunning.class));
+				addBeforeMe(new AStopRunning());
 			}
 			
 			if (conn.isLeft){
@@ -47,7 +46,7 @@ public class ARunupForJump extends Action {
 				con.pressed[Input.WALK_RIGHT] = true;
 				if (pos.x > conn.from.x + .5f + 3){
 					hasReachedTurn = true;
-					addBeforeMe(Pools.obtain(AStopRunning.class));
+					addBeforeMe(new AStopRunning());
 				}
 			} else {
 				//run left
@@ -55,7 +54,7 @@ public class ARunupForJump extends Action {
 				con.pressed[Input.WALK_RIGHT] = false;
 				if (pos.x < conn.from.x + .5f - 3){
 					hasReachedTurn = true;
-					addBeforeMe(Pools.obtain(AStopRunning.class));
+					addBeforeMe(new AStopRunning());
 				}
 			}
 			

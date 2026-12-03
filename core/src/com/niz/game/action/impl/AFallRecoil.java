@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.util.Data;
 import com.niz.game.Input;
 import com.niz.app.Main;
@@ -41,7 +40,7 @@ public class AFallRecoil extends Action{
 		
 		
 		
-		AStand stand = Pools.obtain(AStand.class);
+		AStand stand = new AStand();
 		addAfterMe(stand);
 		if (held && parent.engine.tick - heldTime < EARLY_JUMP_THRESHOLD){
 			stand.earlyJump = true;

@@ -2,7 +2,6 @@ package com.niz.game.action.impl;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.action.core.LimbAction;
@@ -44,21 +43,14 @@ public class AUseInventory extends Action {
 				//item = inv.getActiveItem();
 				Race race = raceM.get(parent.e);
 				Doing doing = inv.getActiveDoing(inv.activeLimb);
-				LimbAction a = Pools.obtain(race.limbThrowActions[doing.doingTypeIndex][doing.limbIndex]);
-				//Gdx.app.log(TAG, "p "+ doing.doingTypeIndex+doing.limbIndex);
-				int limb = doing.limbIndex;
-				a.limb = limb;
-				
-				if (race.limbTotals[limb] < 1){
-					on = true;	
-					a.lanes = a.getLanes();
-					
-					//a.started = false;
-					this.addBeforeMe(a);
-					//Gdx.app.log(TAG, "start "+limbTotals[limb]);
-					race.limbTotals[limb]++;
-					
-				} else Pools.free(a);;
+                int limb = doing.limbIndex;
+                if (race.limbTotals[limb] < 1) {
+                    LimbAction a = Action.create(Race.limbThrowActions[doing.doingTypeIndex][limb]);
+                    a.reserve(race, limb);
+                    a.lanes = a.getLanes();
+                    addBeforeMe(a);
+                    on = true;
+                }
 				
 			}
 			
@@ -82,9 +74,4 @@ public class AUseInventory extends Action {
 	public void onStart() {
 	}
 
-	@Override
-	public void updateRender(float dt) {
-//		super.updateRender(dt);
-		update(0f);
-	}
 }

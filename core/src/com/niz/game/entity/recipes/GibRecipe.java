@@ -3,7 +3,6 @@ package com.niz.game.entity.recipes;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.*;
 import com.niz.game.component.*;
 import com.niz.game.item.Item;
@@ -21,7 +20,7 @@ public final class GibRecipe {
         body.width = w/32f;
         body.height = h/32f;
         ActionList actions = entity.add(ActionList.class);
-        if (action != null) actions.addToStart(Pools.obtain(action));
+        if (action != null) actions.addToStart(action);
         if (mapTexture) entity.add(SpriteIsMapTexture.class);
         entity.add(SpriteStatic.class).s = sprite;
         entity.add(CollidesWithMap.class);

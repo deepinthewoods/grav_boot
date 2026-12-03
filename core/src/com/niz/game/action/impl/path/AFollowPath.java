@@ -6,7 +6,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ai.pfa.Connection;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.Input;
 import com.niz.game.action.core.Action;
 import com.niz.game.action.impl.AStopRunning;
@@ -65,17 +64,17 @@ public class AFollowPath extends Action {
 				if (con.pressed[Input.WALK_RIGHT]){
 					//Gdx.app.log(TAG, "INIT JUMP " + from.x + " , " + from.y + "  " + pos + conn);
 					if (jconn.isWallJump){
-						AFollowWallJump act = Pools.obtain(AFollowWallJump.class);
+						AFollowWallJump act = new AFollowWallJump();
 						act.conn = jconn;
 						addBeforeMe(act);
 					} else {
-						AFollowJump act = Pools.obtain(AFollowJump.class);
+						AFollowJump act = new AFollowJump();
 						act.conn = jconn;
 						addBeforeMe(act);
 					}
 
 					if (jconn.stand){
-						AStopRunning stop = Pools.obtain(AStopRunning.class);
+						AStopRunning stop = new AStopRunning();
 						addBeforeMe(stop);
 					}
 					currentIndex++;
@@ -90,16 +89,16 @@ public class AFollowPath extends Action {
 					if (con.pressed[Input.WALK_RIGHT]){
 						//Gdx.app.log(TAG, "INIT JUMP " + from.x + " , " + from.y + "  " + pos + conn);
 						if (jconn.isWallJump){
-							AFollowWallJump act = Pools.obtain(AFollowWallJump.class);
+							AFollowWallJump act = new AFollowWallJump();
 							act.conn = jconn;
 							addBeforeMe(act);
 						} else {
-							AFollowJump act = Pools.obtain(AFollowJump.class);
+							AFollowJump act = new AFollowJump();
 							act.conn = jconn;
 							addBeforeMe(act);
 						}
 						if (jconn.stand){
-							AStopRunning stop = Pools.obtain(AStopRunning.class);
+							AStopRunning stop = new AStopRunning();
 							addBeforeMe(stop);
 						}
 						currentIndex++;
@@ -124,7 +123,7 @@ public class AFollowPath extends Action {
 		} else if (conn instanceof FallPathConnection){
 			float toX = Math.abs(to.x + .5f - pos.x), toY = Math.abs(to.y + .5f - pos.y );
 			FallPathConnection jconn = (FallPathConnection) conn;
-			AFollowFall act = Pools.obtain(AFollowFall.class);
+			AFollowFall act = new AFollowFall();
 			act.conn = jconn;
 			addBeforeMe(act);
 			currentIndex++;
@@ -156,11 +155,13 @@ public class AFollowPath extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Control con = controlM.get(parent.e);
 		con.pressed[Input.WALK_LEFT] = false;
 		con.pressed[Input.WALK_RIGHT] = false;
 		//Gdx.app.log(TAG, "END ");
-		AFinishPath finish = Pools.obtain(AFinishPath.class);
+		if (!isFinished) return;
+		AFinishPath finish = new AFinishPath();
 		addAfterMe(finish);
 		finish.x = path.path.get(path.path.getCount() - 1).getToNode().x; 
 		finish.y = path.path.get(path.path.getCount() - 1).getToNode().y; 

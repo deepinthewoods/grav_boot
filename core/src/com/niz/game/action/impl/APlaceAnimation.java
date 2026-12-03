@@ -34,6 +34,7 @@ public class APlaceAnimation extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!isFinished) return;
 		MapSystem map = parent.engine.getSystem(MapSystem.class);
 		Map mapc = map.getMapFor(target.x, target.y);
 		if (mapc != null)

@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.badlogic.gdx.utils.Pools;
 import com.niz.game.action.core.Action;
 import com.niz.render.anim.Animations;
 import com.niz.render.anim.LayerGuide;
@@ -74,7 +73,7 @@ public class AProjectile extends Action {
 				
 				parent.e.remove(Physics.class);
 				isFinished = true;
-				AItemOnGround act = Pools.obtain(AItemOnGround.class);
+				AItemOnGround act = new AItemOnGround();
 				
 				addBeforeMe(act);
 				Gdx.app.log(TAG, "stuck in wall "+parent.e.getId());

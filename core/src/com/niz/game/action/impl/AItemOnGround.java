@@ -96,14 +96,14 @@ public class AItemOnGround extends Action {
 					count = 0;
 				}
 				isFinished = true;
-				AItemMaybeOnGround act = Pools.obtain(AItemMaybeOnGround.class);
+				AItemMaybeOnGround act = new AItemMaybeOnGround();
 				Physics phys = parent.engine.createComponent(Physics.class);			
 				parent.e.add(phys);
 				addBeforeMe(act);
 			}
 			else{
 				isFinished = true;
-				AItemMaybeOnGround act = Pools.obtain(AItemMaybeOnGround.class);
+				AItemMaybeOnGround act = new AItemMaybeOnGround();
 				Physics phys = parent.engine.createComponent(Physics.class);			
 				parent.e.add(phys);
 				addBeforeMe(act);
@@ -115,6 +115,7 @@ public class AItemOnGround extends Action {
 
 	@Override
 	public void onEnd() {
+		if (!hasStarted()) return;
 		Body body = bodyM.get(parent.e);
 		LineBody line = lineM.get(parent.e);
 		if (line != null){

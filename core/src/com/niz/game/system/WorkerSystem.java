@@ -33,8 +33,9 @@ public class WorkerSystem extends FrameSystem {
 	public void update(float deltaTime) {
 		allPaused = current == null && queue.size == 0;
 		if (current != null) {
+			// Loading and I/O advance one work unit, independent of simulation time.
 			ActionList act = actM.get(current);
-			act.update(1f);
+			act.update(0f);
 			if (act.actions.isEmpty()) {
 				engine.freeEntity((PooledEntity) current);
 				current = null;
@@ -76,7 +77,7 @@ public class WorkerSystem extends FrameSystem {
 			ActionList act = actM.get(w);
 			//Gdx.app.log(TAG,  "finishing queued workers");
 			while (!act.actions.isEmpty()){
-				act.update(1f);
+				act.update(0f);
 			}
 		}
 	}
