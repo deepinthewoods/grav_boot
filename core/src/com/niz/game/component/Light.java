@@ -52,7 +52,10 @@ public class Light extends ResettableHeapNode implements Component, Poolable {
 			}
 	;
 
-	public float[] yOffset = {Main.PX*2, Main.PX*2, Main.PX*16, Main.PX*2, Main.PX*2, Main.PX*2, Main.PX*2};
+	// Every layer uses a 2px light height. The back layer used to declare 16px, but before the
+	// per-layer uniform fix the shader only ever saw layer 0's value; 16px with the back layer's
+	// steep falloff leaves it completely black.
+	public float[] yOffset = {Main.PX*2, Main.PX*2, Main.PX*2, Main.PX*2, Main.PX*2, Main.PX*2, Main.PX*2};
 
 	public float[] ambientIntensity = {.03f, .03f, .03f, .3f, .03f, .03f, .03f};
 
@@ -69,7 +72,6 @@ public class Light extends ResettableHeapNode implements Component, Poolable {
 			ambientIntensity[i] = .03f;
 		}
 		falloff[MAP_BACK_LAYER].set(.94f, 9f, 10f);
-		yOffset[MAP_BACK_LAYER] = Main.PX * 16;
 		ambientIntensity[MAP_FRONT_LAYER] = .3f;
 	}
 }

@@ -140,7 +140,8 @@ public class LightUpdateSystem extends FrameSystem {
 				layerData[offset] = falloff.x;
 				layerData[offset + 1] = falloff.y;
 				layerData[offset + 2] = falloff.z;
-				layerData[offset + 3] = light.yOffset[layer];
+				// Height is in screen-normalised units like the x/y deltas, so it scales with zoom too.
+				layerData[offset + 3] = light.yOffset[layer] / camSys.mapDrawCamera.zoom;
 			}
 			count++;
 		}
@@ -152,7 +153,8 @@ public class LightUpdateSystem extends FrameSystem {
 		float height = camSys.viewState.height;
 		shader.setUniformf("InvResolution", 1f / width, 1f / height);
 		shader.setUniformf("Aspect", width / height);
-		shader.setUniformf("Zoom", Math.min(width, height) / LIGHT_DIAMETER_MAX_PIXELS);
+		// Scale by camera zoom so a light keeps its world-space radius when zoomed.
+		shader.setUniformf("Zoom", Math.min(width, height) * camSys.mapDrawCamera.zoom / LIGHT_DIAMETER_MAX_PIXELS);
 		shader.end();
 	}
 }

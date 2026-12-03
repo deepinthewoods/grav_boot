@@ -114,9 +114,9 @@ Vector2 tmpV = new Vector2();
             camera.zoom = menuZoom;
             camera.update();
 
+            // The world is drawn through the zoomed camera into a screen-sized buffer, so zooming
+            // out shows more map instead of shrinking a zoom-1 image.
             mapDrawCamera.zoom = camera.zoom;
-            //if (!zoomedOut)
-            mapDrawCamera.zoom = 1f;
             mapDrawCamera.position.set(camera.position.x, camera.position.y, 0);
             mapDrawCamera.update();
 			//Gdx.app.log(TAG, "drag controller" + camera.zoom);
@@ -132,8 +132,6 @@ Vector2 tmpV = new Vector2();
 		camera.update();
 
 		mapDrawCamera.zoom = camera.zoom;
-		//if (!zoomedOut)
-			mapDrawCamera.zoom = 1f;
 		mapDrawCamera.position.set((int)(pos.x*Main.PPM), (int)(pos.y*Main.PPM), 0);
 		mapDrawCamera.update();
 

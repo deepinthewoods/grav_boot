@@ -79,8 +79,7 @@ public class BufferEndSystem extends FrameSystem {
 			float dw = w - max;//Gdx.graphics.getWidth();
 			float dh = h - max;//Gdx.graphics.getHeight();
 			//Gdx.app.log(TAG , "zoomed " +zoom);
-			w /= zoom;
-			h /= zoom;
+			// The buffer already holds the zoomed view (mapDrawCamera carries the zoom).
 			w = (int)w;
 			h = (int)h;
 

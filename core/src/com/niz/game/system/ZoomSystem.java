@@ -8,6 +8,8 @@ import com.niz.render.ViewState;
 
 public class ZoomSystem extends FrameSystem {
     private static final float ZOOM_DETENT_MAX = 1.3f;
+    /** Smallest camera zoom (zoomed in): 0.5 shows the world at 2x. */
+    public static final float ZOOM_MIN = 0.5f;
     private final ViewState view;
     private float target = 1f;
 
@@ -18,7 +20,7 @@ public class ZoomSystem extends FrameSystem {
     public void scaleBy(float factor) {
         if (Float.isNaN(factor)) return;
         float max = Math.max(ZOOM_DETENT_MAX, view.zoomOutMax);
-        target = Math.max(1f, Math.min(max, target * factor));
+        target = Math.max(ZOOM_MIN, Math.min(max, target * factor));
     }
 
     @Override
