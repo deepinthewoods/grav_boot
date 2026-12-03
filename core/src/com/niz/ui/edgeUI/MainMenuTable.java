@@ -1,6 +1,5 @@
 package com.niz.ui.edgeUI;
 
-import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.math.MathUtils;
@@ -17,10 +16,9 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.Pool;
 import com.niz.Data;
-import com.niz.GameInstance;
+import com.niz.game.commands.WorldMenu;
 import com.niz.Main;
 import com.niz.WorldDefinition;
-import com.niz.component.PathfinderPreLog;
 import com.niz.ui.elements.UIElement;
 
 public class MainMenuTable extends UIElement {
@@ -30,7 +28,7 @@ public class MainMenuTable extends UIElement {
 
 	private Pool<GameButton> buttonPool;
 	
-	private GameInstance game;
+	private WorldMenu game;
 	private MainMenu mainMenu;
 	private final TextButton newGameButton;
 
@@ -58,13 +56,11 @@ public class MainMenuTable extends UIElement {
 
 	protected boolean startQueued;
 
-	private Family loggerCheckFamily;
 
 
-	public MainMenuTable(MainMenu mainMenu, final GameInstance game, final Skin skin){
+	public MainMenuTable(MainMenu mainMenu, final WorldMenu game, final Skin skin){
 		this.mainMenu = mainMenu;
 		this.game = game;
-		loggerCheckFamily = Family.one(PathfinderPreLog.class).get();
 		changeWorldButton = new TextButton("Change World", skin, "mainmenu");
 		newGameButton = new TextButton("New World", skin, "mainmenu");
 
@@ -76,17 +72,18 @@ public class MainMenuTable extends UIElement {
 			public void act(float delta) {
 				super.act(delta);
 				if (holding
-						 && touchTime <  game.engine.tick - LONG_PRESS_TIME){
+						 && touchTime <  game.tick() - LONG_PRESS_TIME){
 					//Gdx.app.log(TAG, "long press actor");
 					worldSelectTable.clear();
 					worldSelectTable.add(newGameButton);
+					worldSelectTable.add(editorButton);
 					//worldSelectTable.add(new Actor()).expand();
 					worldSelectTable.row();
 					worldSelectTable.add(deleteButton);
 					worldSelectTable.add(worldPane);
 				} else {
 					if (startQueued ){
-						if (game.engine.getEntitiesFor(loggerCheckFamily).size() == 0){
+						if (game.readyToStart()){
 							startQueued = false;
 							GameButton butt =  (GameButton) gameGroup.getChecked();
 							if (butt == null){
@@ -110,7 +107,7 @@ public class MainMenuTable extends UIElement {
 					
 					} 
 				}
-				//Gdx.app.log(TAG, "act press actor" + touchTime + "  " + (game.engine.tick + LONG_PRESS_TIME));
+				//Gdx.app.log(TAG, "act press actor" + touchTime + "  " + (game.tick() + LONG_PRESS_TIME));
 			}
 			
 			
@@ -155,9 +152,6 @@ public class MainMenuTable extends UIElement {
 
 				FileHandle folder = Gdx.files.local(Data.FILE_PATH_PREFIX).child(Data.WORLDS_SUBFOLDER_PATH);
 
-				WorldDefinition worldDef = new WorldDefinition();
-				worldDef.isRoomEditor = true;
-				worldDef.folder = folder;
 				String worldName = "";
 				int count = 0;
 				do {
@@ -176,12 +170,11 @@ public class MainMenuTable extends UIElement {
 				
 				def.set(MathUtils.random(1000000), worldName);
 				def.folder = worldFolder;
+				def.isRoomEditor = true;
 				//worldFile.writeString("", false);
 				
 				worldFile.writeString(json.toJson(def), false);
-				//refreshGameList();
-				//game.startGenerating(worldDef);
-				game.startWorld(worldDef);
+				game.startWorld(def);
 			}
 			
 		});
@@ -246,7 +239,7 @@ public class MainMenuTable extends UIElement {
 			@Override
 			public boolean touchDown(InputEvent event, float x, float y,
 					int pointer, int button) {
-				touchTime = game.engine.tick;
+				touchTime = game.tick();
                 //Gdx.app.log(TAG, "dwon press");
 				holding = true;
 				return true;//super.touchDown(event, x, y, pointer, button);
@@ -256,7 +249,7 @@ public class MainMenuTable extends UIElement {
 			public void touchUp(InputEvent event, float x, float y,
 					int pointer, int button) {
 				holding = false;
-				if (touchTime <  game.engine.tick - LONG_PRESS_TIME ){
+				if (touchTime <  game.tick() - LONG_PRESS_TIME ){
 					
 					//Gdx.app.log(TAG, "long press");
 				} else {

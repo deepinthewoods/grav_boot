@@ -1,5 +1,6 @@
 package com.niz;
 
+import com.niz.game.events.RoomDefinitionChanged;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -25,7 +26,7 @@ class RoomEditorTableTest extends HeadlessTest {
         int[] rebuilds = {0};
         RoomEditorTable table = new RoomEditorTable(engine, skin) {
             @Override
-            public void makeMenu(RoomDefinition room) {
+            public void makeMenu(RoomDefinitionChanged room) {
                 super.makeMenu(room);
                 rebuilds[0]++;
             }

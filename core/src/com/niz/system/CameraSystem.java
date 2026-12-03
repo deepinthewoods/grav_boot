@@ -50,7 +50,7 @@ public class CameraSystem extends RenderSystem implements Resizable {
 
 	public OrthographicCamera mapDrawCamera;
 
-	public static float onePixel;
+
 	private float menuZoom;
 
 
@@ -100,8 +100,8 @@ Vector2 tmpV = new Vector2();
 			camera.unproject(vA);
 			camera.unproject(vB);
 			vA.sub(vB);
-			onePixel = -vA.x;
-			onePixel /= Main.PPM;
+			viewState.onePixel = -vA.x;
+			viewState.onePixel /= Main.PPM;
 			//camera.zoom = pos2.y;
 			float camHeight = camera.viewportHeight * camera.zoom * Main.PX;
 			camHeight /= 3f;

@@ -13,6 +13,8 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntMap;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.Blocks;
+import com.niz.Data;
+import com.badlogic.gdx.files.FileHandle;
 import com.niz.PlatformerFactory;
 import com.niz.action.Action;
 import com.niz.action.ProgressAction;
@@ -927,11 +929,17 @@ public class AAgentBuildMap extends ProgressAction {
 			Position ePos = parent.engine.createComponent(Position.class);
 			ePos.pos.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+.5f, OverworldSystem.SCROLLING_MAP_HEIGHT/2+.5f);
 			PooledEntity room = parent.engine.createEntity();
-			RoomDefinition rd = parent.engine.createComponent(RoomDefinition.class);
-			rd.min.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
-			rd.max.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
-			rd.min9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
-			rd.max9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
+			FileHandle saved = overworld.worldDef.folder.child(RoomDefinition.FILE_NAME);
+			RoomDefinition rd;
+			if (saved.exists()) {
+				rd = Data.json.fromJson(RoomDefinition.class, saved);
+			} else {
+				rd = parent.engine.createComponent(RoomDefinition.class);
+				rd.min.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
+				rd.max.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
+				rd.min9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_WIDTH/2);
+				rd.max9.set(OverworldSystem.SCROLLING_MAP_WIDTH/2+1, OverworldSystem.SCROLLING_MAP_WIDTH/2+1);
+			}
 			room.add(rd);
 			parent.engine.addEntity(room);
 		}

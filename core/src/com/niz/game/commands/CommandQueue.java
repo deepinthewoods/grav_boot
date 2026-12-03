@@ -1,5 +1,8 @@
 package com.niz.game.commands;
 
+import com.niz.system.RoomSystem;
+import com.niz.system.RaceSystem;
+import com.niz.system.DragControllerSystem;
 import com.badlogic.ashley.core.EngineNiz;
 import com.niz.system.DoorSystem;
 import com.niz.system.InventorySystem;
@@ -37,6 +40,32 @@ public final class CommandQueue implements GameCommands {
     @Override
     public void selectDoing(long playerId, int slot, int itemHash, int doing) {
         enqueue(() -> engine.getSystem(InventorySystem.class).selectDoing(playerId, slot, itemHash, doing));
+    }
+
+    @Override
+    public void selectCharacter(long id) {
+        enqueue(() -> engine.getSystem(DragControllerSystem.class).selectCharacter(id));
+    }
+
+    @Override
+    public void populatePaperdoll(long playerId, int[] races) {
+        int[] selection = races.clone();
+        enqueue(() -> engine.getSystem(RaceSystem.class).populatePaperdoll(playerId, selection));
+    }
+
+    @Override
+    public void editRoomCorner(boolean patch, boolean maximum) {
+        enqueue(() -> engine.getSystem(RoomSystem.class).editCorner(patch, maximum));
+    }
+
+    @Override
+    public void finishRoomEdit() {
+        enqueue(() -> engine.getSystem(RoomSystem.class).finishEdit());
+    }
+
+    @Override
+    public void saveRoom() {
+        enqueue(() -> engine.getSystem(RoomSystem.class).saveRoom());
     }
 
     void enqueue(Runnable command) {

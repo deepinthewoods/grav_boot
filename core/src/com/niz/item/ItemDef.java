@@ -1,7 +1,5 @@
 package com.niz.item;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
@@ -31,7 +29,6 @@ import com.niz.component.PickUp;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.WeaponSensor;
-import com.niz.observer.Subject.Event;
 import com.niz.system.MapSystem;
 
 public abstract class ItemDef {
@@ -106,7 +103,6 @@ public void doThrow(LayerGuide guide, Entity parent,
 	engine.addEntity(e);
     Gdx.app.log(TAG, "doThrow " + e.getId());
 	if (e.getComponent(PickUp.class) != null) throw new GdxRuntimeException("KJFD");
-	engine.getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS).notify(e, Event.CHANGE_LARGE_BUCKET, null);
 }
 
 static Vector2 tmpV = new Vector2();

@@ -147,8 +147,11 @@ public class RoomCatalogSystem extends EntitySystem {
 		return returnArr;
 	}
 	
+	static void writeRoomFile(FileHandle file, Object room) {
+		file.writeString(Data.json.prettyPrint(room), false);
+	}
+
 	private void writeTempla3tes() {
-		Json json = Data.json;
 		BlockDistributionArray emptyArr = new BlockDistributionArray();
 		BlockDistribution dr = new BlockDistribution();
 		dr.value = Dist.EMPTY;
@@ -190,8 +193,7 @@ public class RoomCatalogSystem extends EntitySystem {
 				room.distributions.put(2, arr);
 				
 				room.tags.add("easy");
-				Gdx.files.external(Data.FILE_PATH_PREFIX).child("room" + y + "x" + x + ".json")
-				.writeString(json.prettyPrint(room), false);
+				writeRoomFile(Gdx.files.external(Data.FILE_PATH_PREFIX).child("room" + y + "x" + x + ".json"), room);
 
 			}
 		

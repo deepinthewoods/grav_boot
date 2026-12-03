@@ -1,5 +1,6 @@
 package com.niz;
 
+import com.niz.game.commands.WorldMenu;
 import com.niz.game.commands.CommandSystem;
 import com.niz.render.ViewState;
 import com.niz.render.Resizable;
@@ -46,6 +47,7 @@ import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.Control;
 import com.niz.component.DragController;
 import com.niz.component.Pathfind;
+import com.niz.component.PathfinderPreLog;
 import com.niz.component.Physics;
 import com.niz.component.Player;
 import com.niz.component.DragOption;
@@ -57,10 +59,9 @@ import com.niz.ui.edgeUI.InventoryScreen;
 import com.niz.ui.edgeUI.MainMenu;
 import com.niz.ui.edgeUI.SettingsScreen;
 
-public class GameInstance implements Screen {
+public class GameInstance implements Screen, WorldMenu {
 
 
-	public static boolean unPause;
 	SpriteBatchN batch;
 	public EngineNiz engine;
 	//private OrthographicCamera gameCamera;
@@ -110,7 +111,6 @@ public class GameInstance implements Screen {
 	private ProgressBarSystem progBar;
 	public final ViewState viewState = new ViewState();
 	private final ZoomSystem zoomSystem = new ZoomSystem(viewState);
-	public static boolean paused;
 
 	public void create (boolean headless, boolean newGame) {
 
@@ -502,7 +502,7 @@ public class GameInstance implements Screen {
 		ActionSystem actionSys = engine.getSystem(ActionSystem.class);
 		if (actionSys != null && playerEntities.size() > 0){
 			actionSys.updateRender(delta);
-			paused = false;
+			engine.loop.paused = false;
 			Entity player = playerEntities.get(0);
 			Control con = player.getComponent(Control.class);
 			ActionList act = player.getComponent(ActionList.class);
@@ -512,21 +512,22 @@ public class GameInstance implements Screen {
 					(!con.pressed[Input.JUMP] && !con.pressed[Input.WALK_LEFT] && !con.pressed[Input.WALK_RIGHT])
 					//&& (!act.containsAction(AThrow.class) && !act.containsAction(ADestroy.class) )
 
-					) paused = true;
+					) engine.loop.paused = true;
 			Physics phys = player.getComponent(Physics.class);
 			if (!phys.onGround)
-				paused = false;
-			if (unPause){
-			    paused = false;
-			    unPause = false;
+				engine.loop.paused = false;
+			if (engine.loop.unPause){
+			    engine.loop.paused = false;
+			    engine.loop.unPause = false;
             }
-			//if (paused) deltaTime = 0f;
+			//if (engine.loop.paused) deltaTime = 0f;
 		}
 		if (deltaTime > .1f) deltaTime = .1f;
 		
 		accum += deltaTime;
 		float timeStep = Main.timeStep;
 		while (accum > timeStep){
+			inputSys.applyTouch();
 			engine.tick++;
 			accum -= timeStep;
 			//Gdx.app.log(TAG,  "render"+accum + isClient + deltaTime);;
@@ -655,6 +656,17 @@ public class GameInstance implements Screen {
 	
 
 
+	private static final Family PATH_LOGGERS = Family.one(PathfinderPreLog.class).get();
+
+	@Override
+	public long tick() { return engine.tick; }
+
+	@Override
+	public boolean readyToStart() {
+		return engine.getEntitiesFor(PATH_LOGGERS).size() == 0;
+	}
+
+	@Override
 	public void startWorld(WorldDefinition def) {
 		if (def.folder.child("player.e").exists()) {
 			enterWorld(def, true);

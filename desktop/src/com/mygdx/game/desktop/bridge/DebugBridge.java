@@ -1,6 +1,5 @@
 package com.mygdx.game.desktop.bridge;
 
-
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
@@ -20,6 +19,7 @@ import com.niz.system.ZoomSystem;
 import com.niz.component.Light;
 import com.niz.component.Physics;
 import com.niz.component.Player;
+import com.niz.component.Health;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
 import com.niz.system.WorkerSystem;
@@ -272,7 +272,7 @@ public final class DebugBridge {
 			m.put("stageActors", st == null ? 0 : UiDump.countActors(st.getRoot()));
 			m.put("mainMenuShowing", mainMenuShowing(g, st));
 			m.put("showingLogo", readBool(g, "showingLogo"));
-			m.put("gamePaused", GameInstance.paused);
+			m.put("gamePaused", g.engine != null && g.engine.loop.paused);
 		}
 		return m;
 	}
@@ -359,6 +359,13 @@ public final class DebugBridge {
 	private void registerEndpoints() {
 		final BridgeServer s = server;
 		if (golden) {
+			s.route("/golden/health", (p, out) -> {
+				GameInstance game = main.getGames().first();
+				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Health.class).get()).first();
+				Health health = player.getComponent(Health.class);
+				health.health = p.getInt("value", health.health);
+				out.complete(BridgeJson.obj("health", health.health, "maxHealth", health.maxHealth));
+			});
 			s.route("/golden/left-edge", (p, out) -> {
 				GameInstance game = main.getGames().first();
 				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();

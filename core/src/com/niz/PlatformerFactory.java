@@ -1,9 +1,5 @@
 package com.niz;
 
-import com.niz.observer.SubjectKeys;
-
-
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
@@ -47,7 +43,6 @@ import com.niz.component.SelectedPlayer;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.TransientComponent;
 import com.niz.item.ItemDef;
-import com.niz.observer.Subject;
 import com.niz.system.InventorySystem;
 import com.niz.system.OverworldSystem;
 import com.niz.system.WorkerSystem;
@@ -254,7 +249,7 @@ public class PlatformerFactory extends Factory {
 			e.add(inv);
 			e.add(race);
 			//inv.equipAll(e);
-			if (i == 0) engine.getSubject(SubjectKeys.PLAYER_SELECT).notify(e, Subject.Event.CHANGE_SELECTED_CHARACTER, null);
+
 
 			engine.addEntity(e);
 

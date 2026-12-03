@@ -6,7 +6,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.Data;
-import com.niz.GameInstance;
 import com.niz.Input;
 import com.niz.action.LimbAction;
 import com.niz.anim.AnimationContainer;
@@ -68,7 +67,7 @@ public abstract class AThrow extends LimbAction {
 			started = true;
 		}
 		if (started){
-			if (playerFamily.matches(parent.e))GameInstance.unPause = true;
+			if (playerFamily.matches(parent.e))parent.engine.loop.unPause = true;
 			AnimationContainer layer = anim.overriddenAnimationLayers[limb_index];
 			if (layer == null || layer.layers.get(0).isAnimationFinished(anim.time[limb_index])){
 				if (cooldown)

@@ -1,7 +1,5 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -13,11 +11,8 @@ import com.badlogic.gdx.math.Vector3;
 import com.niz.Main;
 import com.niz.component.DragBlock;
 import com.niz.component.Position;
-import com.niz.component.VectorInput2;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class DragBlockSystem extends EntitySystem implements Observer {
+public class DragBlockSystem extends EntitySystem {
 
 	private static final String TAG = "dragblocksystem";
 	private EngineNiz engine;
@@ -30,24 +25,19 @@ public class DragBlockSystem extends EntitySystem implements Observer {
 		
 		this.engine = (EngineNiz) engine;
 		entities = engine.getEntitiesFor(Family.all(DragBlock.class, Position.class).get());
-		this.engine.getSubject(SubjectKeys.SCREEN).add(this);
 		camSys = engine.getSystem(CameraSystem.class);
 	}
 
 	@Override
 	public void removedFromEngine(Engine engine) {
-		this.engine.getSubject(SubjectKeys.SCREEN).remove(this);
 		super.removedFromEngine(engine);
 	}
 	private Vector3 screenCoordsA = new Vector3();
 	private Vector3 screenCoordsB = new Vector3();
 
 
-	@Override
-	public void onNotify(Entity be, Event event, Object c) {
-		if (event == Event.DRAG_SCREEN){
-			VectorInput2 v = (VectorInput2) c;
-			screenCoordsB.set(v.v.x, v.v.y, 0);
+	public void drag(float dx, float dy) {
+			screenCoordsB.set(dx, dy, 0);
 			screenCoordsA.set(0,0,0);
 			camSys.adjustedCamera.unproject(screenCoordsA );
 			camSys.adjustedCamera.unproject(screenCoordsB );
@@ -57,7 +47,6 @@ public class DragBlockSystem extends EntitySystem implements Observer {
 			for (Entity e : entities){
 				posM.get(e).pos.sub(screenCoordsB.x, screenCoordsB.y);
 			}
-		}
 	}
 
 }

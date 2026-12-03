@@ -1,9 +1,6 @@
 package com.niz.ui.edgeUI;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -46,7 +43,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.niz.Input;
 import com.niz.Main;
 import com.niz.anim.Animations;
-import com.niz.component.HealthChangeInfo;
+import com.niz.game.events.HealthChanged;
 import com.niz.game.events.AimArrow;
 import com.niz.game.events.InventoryChanged;
 import com.niz.game.events.BeltToast;
@@ -54,10 +51,6 @@ import com.niz.game.view.InventoryView;
 import com.niz.game.events.DoorsAvailable;
 import com.niz.item.Item;
 import com.niz.item.ItemDef;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
-import com.niz.system.LightRenderSystem;
 import com.niz.system.MapRenderSystem;
 import com.niz.system.OverworldSystem;
 import com.niz.system.SpriteAnimationSystem;
@@ -70,7 +63,7 @@ import com.niz.ui.elements.ItemDisplay;
 import com.niz.ui.elements.UIElement;
 
 
-public class InventoryScreen extends EdgeUI implements Observer{
+public class InventoryScreen extends EdgeUI{
 
 	public static final int BELT_SLOTS = InventoryView.SLOTS;
 	private static final String TAG = "inv scre";
@@ -79,7 +72,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private static final float TOAST_DELAY = 1f;
 	private final ShaderProgram shader;
 	private final MapRenderSystem map;
-	private final LightRenderSystem lights;
 	private final SpriteAnimationSystem spriteRenderer;
 	private final int u_texture;
 	private final int u_index_texture;
@@ -101,21 +93,19 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private Table doorTable;
 	private float playerHealth = 0f;
 
-	private final Observer healthListener = (e, event, payload) -> {
-		HealthChangeInfo info = (HealthChangeInfo)payload;
-		if (info.isPlayer) playerHealth = info.health / (float)info.maxHealth;
+	private final Listener<HealthChanged> healthListener = (signal, info) -> {
+		if (info.isPlayer()) playerHealth = info.health() / (float)info.maxHealth();
 	};
 
 	public InventoryScreen(final EngineNiz engine, Skin skin, CharacterScreen charScr, SettingsScreen setScr, ShaderProgram indexedShader){
 		this.engine = engine;
-		engine.getSubject(SubjectKeys.HEALTH).add(healthListener);
+		engine.events.healthChanged.add(healthListener);
 		this.shader = indexedShader;
 		u_index_texture = shader.getUniformLocation("u_index_texture");
 		u_texture = shader.getUniformLocation("u_texture");
 		settingsScreen = setScr;
 		charScreen = charScr;
 		map = engine.getSystem(MapRenderSystem.class);
-		lights = engine.getSystem(LightRenderSystem.class);
 		spriteRenderer = engine.getSystem(SpriteAnimationSystem.class);
 		overworld = engine.getSystem(OverworldSystem.class);
 		this.skin = skin;
@@ -147,7 +137,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		sides[0] = new UITable();
 		sides[0].min = new UIElement[1];
 		sides[0].min[0] = belt;
-		sides[0].min[0].send = new String[]{SubjectKeys.SCREEN};
 		//this.expandX[3] = true;
 		//this.expandX[8] = true;
 		//this.
@@ -175,7 +164,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
         engine.events.inventoryChanged.add(inventoryListener);
         engine.events.aimArrow.add(arrowListener);
         engine.events.beltToast.add(toastListener);
-        engine.getSubject(SubjectKeys.SCREEN).add(this);
+        engine.events.roomEditActive.add(editListener);
 
 
 		sides[2] = new UITable();
@@ -241,7 +230,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
         sides[7].min[0] = new ButtonsDisplay();
 
         btnPad = new ControllerButton("j", Input.JUMP);//"J", Input.JUMP);
-        //btnPad.send = new String[]{SubjectKeys.SCREEN};
        // sides[7].min[0] = new ControllerButton("T", 0);
         //table.row();
 
@@ -431,15 +419,10 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		}
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		if (event == Event.OK_BUTTON_ENABLE){
-			enableOkButton();
-		} else if (event == Event.OK_BUTTON_DISABLE){
-			disableOkButton();
-		}
-		
-	}
+	private final Listener<Boolean> editListener = (signal, active) -> {
+		if (active) enableOkButton();
+		else disableOkButton();
+	};
 	
 	public void hideAllButtons(){
 		sides[3].hide();
@@ -458,8 +441,8 @@ public class InventoryScreen extends EdgeUI implements Observer{
 
 	public void dispose() {
 		engine.events.doorsAvailable.remove(doorListener);
-		engine.getSubject(SubjectKeys.HEALTH).remove(healthListener);
-		engine.getSubject(SubjectKeys.SCREEN).remove(this);
+		engine.events.healthChanged.remove(healthListener);
+		engine.events.roomEditActive.remove(editListener);
 		engine.events.inventoryChanged.remove(inventoryListener);
 		engine.events.aimArrow.remove(arrowListener);
 		engine.events.beltToast.remove(toastListener);

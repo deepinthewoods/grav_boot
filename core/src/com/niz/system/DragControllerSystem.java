@@ -1,7 +1,6 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
+import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -10,19 +9,14 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.niz.Main;
 import com.niz.PlatformerFactory;
 import com.niz.component.DragController;
 import com.niz.component.DragOption;
 import com.niz.component.Position;
-import com.niz.component.VectorInput2;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
-public class DragControllerSystem extends EntitySystem implements Observer {
+public class DragControllerSystem extends EntitySystem {
 	private static final String TAG = "drag controller sys";
 	private static float zoomOutTarget = 1f, zoomInTarget = Main.PPM;
 	private static ComponentMapper<Position> posM = ComponentMapper.getFor(Position.class);
@@ -38,21 +32,26 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 	private Vector2 moveTarget = new Vector2();
 	private float zoomTarget = zoomOutTarget;
 	private boolean dragging;
-	private Subject changeNotifier;
+	private final EntityListener initialSelection = new EntityListener() {
+		public void entityAdded(Entity entity) {
+			if (dragoM.get(entity).selected) engine.events.selectedCharacterChanged.dispatch(entity.getId());
+		}
+		public void entityRemoved(Entity entity) {}
+	};
 
 	@Override
 	public void addedToEngine(Engine engine) {
 		selectableEntities = engine.getEntitiesFor(Family.all(Position.class, DragOption.class).get());
 		entities = engine.getEntitiesFor(Family.all(Position.class, DragController.class).get());
 		EngineNiz en = (EngineNiz) engine;
-		en.getSubject(SubjectKeys.SCREEN).add(this);
-		changeNotifier = en.getSubject(SubjectKeys.PLAYER_SELECT);
+		en.addEntityListener(Family.all(Position.class, DragOption.class).get(), initialSelection);
 		this.engine = en;
 	}
 
 	@Override
 	public void removedFromEngine(Engine engine) {
 		
+		engine.removeEntityListener(initialSelection);
 		super.removedFromEngine(engine);
 	}
 
@@ -64,7 +63,7 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 		dragID = e.getId();
 		Position pos = posM.get(e);
 		DragController drag = dragM.get(e);
-		pos.pos.x -= delta.x * drag.scale * CameraSystem.onePixel;
+		pos.pos.x -= delta.x * drag.scale * engine.getSystem(CameraSystem.class).viewState.onePixel;
 		delta.set(0, 0);
 		float dx = pos.pos.x - moveTarget.x;
 		if (Math.abs(dx) < .05f){
@@ -80,7 +79,6 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 		float w = PlatformerFactory.CHAR_SELECT_SPACING * PlatformerFactory.CHAR_SELECT_CHARACTERS;
 		if (pos.pos.x < 16) pos.pos.x += w;
 		if (pos.pos.x >= w + 16) pos.pos.x -= w;
-		OrthographicCamera camera = engine.getSystem(CameraSystem.class).camera;
 		zoomOutTarget = Gdx.graphics.getWidth() / Main.PPM;
 		zoomOutTarget = 1f/zoomOutTarget;
 		zoomOutTarget *= PlatformerFactory.CHAR_SELECT_SPACING * (PlatformerFactory.CHAR_SELECT_CHARACTERS-1);
@@ -103,9 +101,7 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 		//pos.pos.set(17, 0);
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		if (event == Event.BUTTON_IS_PRESSED){
+	public void press() {
 			for (int i = 0; i < selectableEntities.size(); i++){
 				Entity sel = selectableEntities.get(i);
 				DragOption drag = dragoM.get(sel);
@@ -135,26 +131,16 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 				
 			}
 			
-			if (closest != null){
-				
-				for (int i = 0; i < selectableEntities.size(); i++){
-					Entity sel = selectableEntities.get(i);
-					DragOption drag = dragoM.get(sel);
-					drag.selected = false;
-					//drag.multiDraw = false;
-				}
-				dragoM.get(closest).selected = true;
-				changeNotifier.notify(closest, Event.CHANGE_SELECTED_CHARACTER, null);
-				//Gdx.app.log(TAG,  "selected" + closest.getId());
-			}
-		}
-		if (event == Event.ROTATION_CHANGE){
-			VectorInput2 v = (VectorInput2) c;//.v is x,y, .v2 is deltas
-			delta.add(v.v2.x, 0);
+			if (closest != null) engine.commands.selectCharacter(closest.getId());
+	}
+
+	public void pan(float dx) {
+			delta.add(dx, 0);
 			moving = false;
 			dragging = true;
-		}
-		if (event == Event.CANCEL_TOUCH){
+	}
+
+	public void release() {
 			dragging = false;
 			if (entities.size() == 0) return;
 			Entity dragger = entities.get(0);
@@ -188,7 +174,13 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 				dragoM.get(closest).disabled = false;
 				
 			}
-		}
+	}
+
+	public void selectCharacter(long id) {
+		Entity selected = engine.getEntity(id);
+		if (selected == null || !dragoM.has(selected) || dragoM.get(selected).selected) return;
+		for (Entity option : selectableEntities) dragoM.get(option).selected = option == selected;
+		engine.events.selectedCharacterChanged.dispatch(id);
 	}
 
 	public Entity getSelectedPlayerEntity() {

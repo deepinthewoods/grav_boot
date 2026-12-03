@@ -1,6 +1,5 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
 import com.badlogic.ashley.signals.Listener;
 import com.niz.game.events.InventoryChanged;
 
@@ -37,11 +36,8 @@ import com.niz.component.MovementData;
 import com.niz.component.Physics;
 import com.niz.component.Race;
 import com.niz.component.SpriteAnimation;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
-public class RaceSystem extends EntitySystem implements Observer, EntityListener {
+public class RaceSystem extends EntitySystem implements EntityListener {
 	
 	
 	private static final String TAG = "race system"
@@ -51,7 +47,6 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 	ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
 	private static ComponentMapper<Physics> physM = ComponentMapper.getFor(Physics.class);
 	private static ComponentMapper<MovementData> moveM = ComponentMapper.getFor(MovementData.class);
-	private Subject subject;
 	private ImmutableArray<Entity> entities;
 
 	private EngineNiz engine;
@@ -75,8 +70,6 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 	@Override
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
-		subject = this.engine.getSubject(SubjectKeys.POPULATE_PAPERDOLL);
-		subject.add(this);
 		Family family = Family.all(Race.class, SpriteAnimation.class, Inventory.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
@@ -87,7 +80,6 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 	@Override
 	public void removedFromEngine(Engine engine) {
 		((EngineNiz)engine).events.inventoryChanged.remove(inventoryListener);
-		subject.remove(this);
 		engine.removeEntityListener(this);
 	}
 
@@ -148,12 +140,11 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 	Random rand = new Random();
 	private IntArray guideFrameSources = new IntArray();
     IntArray guideSources = new IntArray();
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		//if (true) throw new GdxRuntimeException("");
-		//entityAdded(e);
-		//Gdx.app.log(TAG, "notify"+event);
-		//if (true) throw new GdxRuntimeException("n");
+	public void populatePaperdoll(long playerId, int[] races) {
+		Entity e = engine.getEntity(playerId);
+		if (e == null || !raceM.has(e) || !invM.has(e) || races.length != Race.TOTAL_BODY_PARTS) return;
+		for (int race : races) if (race < 0 || race >= Race.TOTAL_RACES) return;
+		System.arraycopy(races, 0, raceM.get(e).raceID, 0, races.length);
 		raceM.get(e).dirtyLayers = true;
 		invM.get(e).dirtyLimbs = true;
 	}

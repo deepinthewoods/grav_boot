@@ -1,7 +1,5 @@
 package com.niz.editor;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
@@ -195,7 +193,6 @@ public class EditorScreen extends EdgeUI{
         sides[8] = new UITable();
         sides[8].min = new UIElement[1];
         //ButtonPad btnPad = new ButtonPad();
-        //btnPad.send = new String[]{SubjectKeys.SCREEN};
         //sides[8].min[0] = btnPad;
         table.row();
         back = new BackgroundTouchNone();

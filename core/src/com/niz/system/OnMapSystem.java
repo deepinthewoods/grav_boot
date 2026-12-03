@@ -1,6 +1,7 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
+import com.badlogic.ashley.signals.Listener;
+import com.niz.game.events.LargeBucketChanged;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
@@ -10,15 +11,12 @@ import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.component.Buckets;
 import com.niz.component.Map;
 import com.niz.component.OnMap;
 import com.niz.component.Position;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class OnMapSystem extends EntitySystem implements Observer, EntityListener {
+public class OnMapSystem extends EntitySystem implements EntityListener {
 
 	private static final String TAG = "onmap system,";
 	private Family family;
@@ -39,7 +37,7 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 		posM = ComponentMapper.getFor(Position.class);
 		
 		bucketSystem = engine.getSystem(BucketSystem.class);
-		((EngineNiz)engine).getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS).add(this);
+		((EngineNiz)engine).events.largeBucketChanged.add(bucketListener);
         emptyMap = new Map(1, 1);
 		engine.addEntityListener(this);
 		this.engine = (EngineNiz) engine;
@@ -49,7 +47,8 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 
 	@Override
 	public void removedFromEngine(Engine engine) {
-		// TODO Auto-generated method stub
+		this.engine.events.largeBucketChanged.remove(bucketListener);
+		engine.removeEntityListener(this);
 		super.removedFromEngine(engine);
 	}
 
@@ -66,12 +65,15 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 		}
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
+	private final Listener<LargeBucketChanged> bucketListener = (signal, change) -> {
+		Entity entity = engine.getEntity(change.entityId());
+		if (entity != null) updateMap(entity, change.x(), change.y());
+	};
+
+	private void updateMap(Entity e, float x, float y) {
 		OnMap onMap = mapM.get(e);
-		Position pos = posM.get(e);
 		if (onMap == null) return;
-		onMap.map = overworld.getMapFor((int)pos.pos.x, (int)pos.pos.y);
+		onMap.map = overworld.getMapFor((int)x, (int)y);
 		//Gdx.app.log(TAG, "init onmap"+(onMap.map == null) + overworld.size()+"  " + engine.tick);
 		if (onMap.map == null){
 			onMap.map = emptyMap;
@@ -81,7 +83,9 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 
 	@Override
 	public void entityAdded(Entity entity) {
-		onNotify(entity, null, null);
+		if (mapM.get(entity) == null) return;
+		Position pos = posM.get(entity);
+		updateMap(entity, pos.pos.x, pos.pos.y);
 	}
 
 	@Override

@@ -16,6 +16,8 @@
 
 package com.badlogic.ashley.core;
 
+import com.niz.game.GameLoopState;
+import com.niz.game.commands.ScreenInput;
 import java.util.Comparator;
 
 import com.badlogic.ashley.core.Component;
@@ -38,14 +40,10 @@ import com.badlogic.gdx.utils.Pool.Poolable;
 import com.badlogic.gdx.utils.ReflectionPool;
 import com.badlogic.gdx.utils.SnapshotArray;
 import com.badlogic.gdx.utils.reflect.ClassReflection;
-import com.niz.Main;
 import com.niz.game.commands.CommandQueue;
 import com.niz.game.commands.GameCommands;
 import com.niz.game.events.GameEvents;
-import com.niz.observer.SubjectKeys;
 import com.niz.Factory;
-import com.niz.component.PathfinderPreLog;
-import com.niz.observer.Subject;
 
 /**
  * The heart of the Entity framework. It is responsible for keeping track of {@link Entity} and
@@ -774,27 +772,12 @@ public class EngineNiz extends Engine{
 
 	//*/
 	
+    public final ScreenInput screenInput = new ScreenInput(this);
+    public final GameLoopState loop = new GameLoopState();
     public final GameEvents events = new GameEvents();
     public final CommandQueue commandQueue = new CommandQueue(this);
     public final GameCommands commands = commandQueue;
-    private final ObjectMap<String, Subject> subjects = new ObjectMap<String, Subject>();
-
     private boolean render;
-
-    public Subject getSubject(String key) {
-        if (!SubjectKeys.isKnown(key)) {
-            String message = "Unknown subject: " + key;
-            if (!Main.isRelease) throw new IllegalArgumentException(message);
-            Gdx.app.error("EngineNiz", message);
-            if (key == null) return new Subject();
-        }
-        Subject subject = subjects.get(key);
-        if (subject == null) {
-            subject = new Subject();
-            subjects.put(key, subject);
-        }
-        return subject;
-    }
 
 	public void render(float deltaTime) {
 		render = true;

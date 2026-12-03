@@ -1,67 +1,81 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.RenderSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.niz.component.DragBlock;
-import com.niz.component.Grid2dInput;
+import com.badlogic.gdx.math.GridPoint2;
+import com.niz.game.events.RoomDefinitionChanged;
 import com.niz.component.Position;
 import com.niz.component.RoomDefinition;
-import com.niz.component.VectorInput2;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
-public class RoomSystem extends RenderSystem implements Observer {
+public class RoomSystem extends RenderSystem {
 
 	private static final String TAG = "Room System";
 	private ImmutableArray<Entity> entities;
-	private Subject notifier;
+	private RoomDefinition previousDefinition;
+	private RoomDefinitionChanged previous;
 	private EngineNiz engine;
-	private Subject invNotifier;
-	private ImmutableArray<Entity> dragBlockEntities;
+	private int requestedCorner = -1;
+	private long handleId = -1;
 
 	@Override
 	public void addedToEngine(Engine engine) {
 		entities = engine.getEntitiesFor(Family.all(RoomDefinition.class).get());
-		dragBlockEntities = engine.getEntitiesFor(Family.all(DragBlock.class, Position.class).get());
 
 		this.engine = ((EngineNiz)engine);
-		notifier = this.engine.getSubject(SubjectKeys.ROOM_EDITOR);
-		notifier.add(this);
-        invNotifier = this.engine.getSubject(SubjectKeys.SCREEN);
-        invNotifier.add(this);
-        //Gdx.app.log(TAG, "djfkljafskljkld);sfja;dksjf;sdlkajfd;lsj;sdakfjsdl;kjsd;ljsfdlk");
-		
 	}
 
-	@Override
-	public void removedFromEngine(Engine engine) {
-		notifier.remove(this);
-		invNotifier.remove(this);
-	}
-
-	VectorInput2 c = new VectorInput2();
 	@Override
 	public void update(float deltaTime) {
-		if (entities.size() == 0) return;
+		Entity handle = engine.getEntity(handleId);
+		if (requestedCorner < 0 || entities.size() == 0) {
+			if (handle != null) engine.removeEntity(handle);
+			handleId = -1;
+			handle = null;
+		}
+		if (entities.size() == 0) {
+			requestedCorner = -1;
+			previousDefinition = null;
+			previous = null;
+			return;
+		}
 		
 		Entity room = entities.get(0); // Editor commands target the first room.
 		RoomDefinition def = room.getComponent(RoomDefinition.class);
-		notifier.notify(room, Event.ROOM_DEFINITION_CHANGE, def);
-		//Gdx.app.log(TAG, "change gridpt active"+dragBlockEntities.size());
+		if (requestedCorner >= 0 && (handle == null || handle.getComponent(DragBlock.class).type != requestedCorner)) {
+			boolean create = handle == null;
+			if (create) {
+				handle = engine.createEntity();
+				handle.add(engine.createComponent(DragBlock.class));
+				handle.add(engine.createComponent(Position.class));
+			}
+			GridPoint2 corner = switch (requestedCorner) {
+				case DragBlock.MIN -> def.min;
+				case DragBlock.MAX -> def.max;
+				case DragBlock.MIN9 -> def.min9;
+				default -> def.max9;
+			};
+			handle.getComponent(DragBlock.class).type = requestedCorner;
+			handle.getComponent(Position.class).pos.set(corner.x, corner.y);
+			if (create) {
+				engine.addEntity(handle);
+				handleId = handle.getId();
+			}
+		}
+		copyDraggedCorner(def, handle);
+		publishChanges(room, def);
+	}
 
-		for (Entity be : dragBlockEntities){
-			Vector2 p = be.getComponent(Position.class).pos;
-			DragBlock drag = be.getComponent(DragBlock.class);
-			//Gdx.app.log(TAG, "change gridpt active"+drag.type);
+	private void copyDraggedCorner(RoomDefinition def, Entity handle) {
+
+		if (handle != null) {
+			Vector2 p = handle.getComponent(Position.class).pos;
+			DragBlock drag = handle.getComponent(DragBlock.class);
 			switch (drag.type){
 			case DragBlock.MIN:def.min.set((int)p.x, (int)p.y);
 			break;case DragBlock.MAX:def.max.set((int)p.x, (int)p.y);
@@ -89,100 +103,51 @@ public class RoomSystem extends RenderSystem implements Observer {
 				def.max9.y = t;
 			}
 		
-			//engine.removeEntity(be);
 		}
 		
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-
-		if (event == Event.ROOM_BORDER_CHANGE){
-			//Gdx.app.log(TAG,  "notified" + event);
-			if (entities.size() == 0) {
-				Gdx.app.log(TAG, "NO ROOM_DEFINITION");
-				return;
-			}
-			//remove current
-			for (Entity be : dragBlockEntities){
-				//Vector2 p = be.getComponent(Position.class).pos;
-				engine.removeEntity(be);
-			}
-			
-			RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
-			invNotifier.notify(null, Event.OK_BUTTON_ENABLE, null);
-			Entity be = engine.createEntity();
-			DragBlock drag = engine.createComponent(DragBlock.class);
-			be.add(drag);
-			Position pos = engine.createComponent(Position.class);
-			Grid2dInput grid = (Grid2dInput) c;
-			
-			if (grid.p.x == -1){
-				pos.pos.set(def.min.x, def.min.y);//border min
-				drag.type = DragBlock.MIN;
-			}
-			else if (grid.p.x == 1){
-				pos.pos.set(def.max.x, def.max.y);//border max
-				drag.type = DragBlock.MAX;
-			}
-			
-			
-			be.add(pos);
-			engine.addEntity(be);
-			//Gdx.app.log(TAG,  "change border " + pos.pos + grid.p);
-		} else if (event == Event.ROOM_PATCH_CHANGE){
-			///Gdx.app.log(TAG,  "notified" + event);
-			if (entities.size() == 0) {
-				Gdx.app.log(TAG, "NO ROOM_DEFINITION");
-				return;
-			}
-			//remove current
-			for (Entity be : dragBlockEntities){
-				//Vector2 p = be.getComponent(Position.class).pos;
-				engine.removeEntity(be);
-			}
-			
-			RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
-			invNotifier.notify(null, Event.OK_BUTTON_ENABLE, null);
-			Entity be = engine.createEntity();
-			DragBlock drag = engine.createComponent(DragBlock.class);
-			be.add(drag);
-			Position pos = engine.createComponent(Position.class);
-			Grid2dInput grid = (Grid2dInput) c;
-			
-			if (grid.p.x == -1){
-				pos.pos.set(def.min9.x, def.min9.y);//border min
-				drag.type = DragBlock.MIN9;
-			}
-			else if (grid.p.x == 1){
-				pos.pos.set(def.max9.x, def.max9.y);//border max
-				drag.type = DragBlock.MAX9;
-			}
-			
-			
-			be.add(pos);
-			engine.addEntity(be);
-			//Gdx.app.log(TAG,  "change border " + pos.pos + grid.p);
-		} else if (event == Event.OK_BUTTON){
-			//Gdx.app.log(TAG,  "OKOKOKOKOKOK");
-			//throw new GdxRuntimeException("fjklds");
-			if (entities.size() == 0) {
-				Gdx.app.log(TAG, "NO ROOM_DEFINITION");
-				return;
-			}
-			//hide ok button
-			invNotifier.notify(null, Event.OK_BUTTON_DISABLE, null);
-			RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
-
-			//destroy entities
-			for (Entity be : dragBlockEntities){
-				
-				engine.removeEntity(be);
-			}
-			
-		}
-		
+	private void publishChanges(Entity room, RoomDefinition def) {
+		if (previousDefinition == def && previous.roomId() == room.getId()
+				&& previous.minX() == def.min.x && previous.minY() == def.min.y
+				&& previous.maxX() == def.max.x && previous.maxY() == def.max.y
+				&& previous.patchMinX() == def.min9.x && previous.patchMinY() == def.min9.y
+				&& previous.patchMaxX() == def.max9.x && previous.patchMaxY() == def.max9.y) return;
+		previousDefinition = def;
+		previous = new RoomDefinitionChanged(room.getId(), def.min.x, def.min.y, def.max.x, def.max.y,
+				def.min9.x, def.min9.y, def.max9.x, def.max9.y);
+		engine.events.roomDefinitionChanged.dispatch(previous);
 	}
 
+	public void editCorner(boolean patch, boolean maximum) {
+		if (entities.size() == 0) return;
+		commitHandle();
+		requestedCorner = patch ? (maximum ? DragBlock.MAX9 : DragBlock.MIN9) : (maximum ? DragBlock.MAX : DragBlock.MIN);
+		engine.events.roomEditActive.dispatch(true);
+	}
+
+	private void commitHandle() {
+		if (entities.size() == 0 || requestedCorner < 0) return;
+		Entity room = entities.get(0);
+		RoomDefinition def = room.getComponent(RoomDefinition.class);
+		Entity handle = engine.getEntity(handleId);
+		if (handle != null && handle.getComponent(DragBlock.class).type == requestedCorner) {
+			copyDraggedCorner(def, handle);
+			publishChanges(room, def);
+		}
+	}
+
+	public void finishEdit() {
+		if (requestedCorner < 0) return;
+		commitHandle();
+		requestedCorner = -1;
+		engine.events.roomEditActive.dispatch(false);
+	}
+
+	public void saveRoom() {
+		if (entities.size() == 0) return;
+		commitHandle();
+		RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
+		RoomCatalogSystem.writeRoomFile(engine.getSystem(OverworldSystem.class).worldDef.folder.child(RoomDefinition.FILE_NAME), def);
+	}
 }
-

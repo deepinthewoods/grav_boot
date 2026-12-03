@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.game.GameLoopState;
+import com.badlogic.ashley.core.EngineNiz;
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.ComponentMapper;
@@ -12,18 +14,13 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ai.pfa.Connection;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.LineBatchNiz;
-import com.badlogic.gdx.graphics.g2d.Sprite;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Bresenham2;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.niz.Data;
-import com.niz.GameInstance;
 import com.niz.Main;
 import com.niz.action.ActionList;
 import com.niz.actions.path.AFollowPath;
@@ -34,7 +31,6 @@ import com.niz.component.Body;
 import com.niz.component.DragBlock;
 import com.niz.component.DragOption;
 import com.niz.component.Health;
-import com.niz.component.Light;
 import com.niz.component.LineBody;
 import com.niz.component.PickUp;
 import com.niz.component.Player;
@@ -148,8 +144,11 @@ public LineBatchSystem(LightUpdateSystem lights) {
 	this.lights = lights;
 }
 
+private GameLoopState loop;
+
 @Override
 public void addedToEngine(Engine engine) {
+	loop = ((EngineNiz) engine).loop;
 	ShaderSystem shaderSys = engine.getSystem(ShaderSystem.class);
 	shader = shaderSys.shader;
 	batch = new LineBatchNiz(1000, null);
@@ -267,7 +266,7 @@ public void drawLast(float deltaTime) {
 		
 	}
 	batch.end();
-	if (GameInstance.paused){
+	if (loop.paused){
         Gdx.gl.glLineWidth(7f);
         batch.begin();
         batch.setColor(Data.colors[Data.DARK_GREYISH_BROWN_INDEX]);

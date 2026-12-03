@@ -1,7 +1,5 @@
 package com.niz.item;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.math.GridPoint2;
@@ -16,7 +14,6 @@ import com.niz.component.Body;
 import com.niz.component.PickUp;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
-import com.niz.observer.Subject.Event;
 
 public class BlockPlaceDef extends ItemDef {
 
@@ -78,7 +75,6 @@ public class BlockPlaceDef extends ItemDef {
 		
 		engine.addEntity(e);
         if (e.getComponent(PickUp.class) != null) throw new GdxRuntimeException("KJFD");
-		engine.getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS).notify(e, Event.CHANGE_LARGE_BUCKET, null);
 	
 	}
 	

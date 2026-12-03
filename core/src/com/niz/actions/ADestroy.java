@@ -9,11 +9,9 @@ import com.badlogic.gdx.math.Bresenham2;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.BlockDefinition;
 import com.niz.Data;
-import com.niz.GameInstance;
 import com.niz.Input;
 import com.niz.Main;
 import com.niz.RayCaster;
@@ -104,7 +102,7 @@ public abstract class ADestroy extends LimbAction {
 			}
 		}
 		if (started){
-			if (playerFamily.matches(parent.e))GameInstance.unPause = true;
+			if (playerFamily.matches(parent.e))parent.engine.loop.unPause = true;
 			AnimationContainer layer = anim.overriddenAnimationLayers[limb_index];
 			if (layer == null || layer.layers.get(0).isAnimationFinished(anim.time[limb_index])){
 				if (cooldown ) {

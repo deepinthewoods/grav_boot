@@ -1,10 +1,10 @@
 package com.niz.ui.elements;
 
+import com.niz.game.commands.ScreenInput;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.niz.observer.Subject;
 import com.niz.ui.edgeUI.UITable;
 
 /**
@@ -15,9 +15,7 @@ import com.niz.ui.edgeUI.UITable;
 public abstract class UIElement {
 
     private static final String TAG = "UI element";
-    //protected String[] recieve;//Subjects to listen to, and refresh on onNotify
-    public String[] send;//Subject to notify
-    protected transient Subject[] subjects;
+    protected ScreenInput input;
     public transient Actor actor;
     protected transient UITable parent;
 
@@ -26,12 +24,7 @@ public abstract class UIElement {
     }
     public void init(Skin skin, UITable parent, EngineNiz engine){
         this.parent = parent;
-        if (send != null) {
-            subjects = new Subject[send.length];
-            for (int i = 0; i < send.length; i++) {
-                subjects[i] = engine.getSubject(send[i]);
-            }
-        }
+        input = engine.screenInput;
         onInit(skin);
     }
 

@@ -1,22 +1,18 @@
 package com.badlogic.gdx.scenes.scene2d.ui;
 
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.Gdx;
-import com.niz.component.ButtonInput;
-import com.niz.observer.Subject;
+import com.niz.game.commands.ScreenInput;
 
 public class MomentaryTextButton extends TextButton {
 
-	private ButtonInput input;
-	private Entity entity;
-	private Subject subject;
+	private final int code;
+	private final ScreenInput input;
 	private boolean wasPressed;
 
-	public MomentaryTextButton(String string, Skin skin, Entity e, ButtonInput but, Subject subj) {
+	public MomentaryTextButton(String string, Skin skin, int code, ScreenInput input) {
 		super(string, skin);
-		subject = subj;
-		input = but;
-		entity = e;
+		this.input = input;
+		this.code = code;
+		MomentaryButton.listenForEdges(this, code, input);
 	}
 
 	public void setCheckedWithoutChanging(boolean b) {
@@ -28,10 +24,10 @@ public class MomentaryTextButton extends TextButton {
 		if (isPressed()){
 			wasPressed = true;
 			//Gdx.app.log("jkdsl", "act"+this.isPressed());
-			subject.notify(entity, Subject.Event.BUTTON_IS_PRESSED, input);
+			input.button(code, true);
 		} else if (wasPressed){
 			wasPressed = false;
-			subject.notify(entity, Subject.Event.BUTTON_RELEASE, input);
+			input.button(code, false);
 
 		}
 		super.act(delta);

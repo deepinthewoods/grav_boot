@@ -1,37 +1,22 @@
 package com.niz.ui.elements;
 
-import com.niz.observer.SubjectKeys;
-
-
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.SliderNiz;
-import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle;
-import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.niz.Input;
 import com.niz.Main;
-import com.niz.component.ButtonInput;
-import com.niz.observer.Subject;
 
 /**
  * Created by niz on 29/05/2014.
  */
 public class ControllerSliderBoolean extends UIElement{
-    ButtonInput inp;
+    int code;
     boolean touched, left;
 	public SliderNiz slider;
 	
-    public ControllerSliderBoolean(){
-        inp = new ButtonInput();
-        
 
-        send = new String[]{SubjectKeys.SCREEN};
-    }
 
     @Override
     protected void onInit(Skin skin) {
@@ -76,21 +61,21 @@ public class ControllerSliderBoolean extends UIElement{
                     //inp.v.set(getValue(), 0);
                 	boolean l = getValue() > 0;
                 	if (l ^ left){
-                		subjects[0].notify(null, Subject.Event.BUTTON_RELEASE, inp);
+                        input.button(code, false);
                 		left = l;
                 	}
                     if (left){
-                    	inp.code = Input.WALK_RIGHT;
-                    	subjects[0].notify(null, Subject.Event.BUTTON_IS_PRESSED, inp);
+                        code = Input.WALK_RIGHT;
+                        input.button(code, true);
                     } else {
-                    	inp.code = Input.WALK_LEFT;
-                    	subjects[0].notify(null, Subject.Event.BUTTON_IS_PRESSED, inp);
+                        code = Input.WALK_LEFT;
+                        input.button(code, true);
                     }
                     
                 } else if (touched){
                     setValue(0f);
                     touched = false;
-                    subjects[0].notify(null, Subject.Event.BUTTON_RELEASE, inp);
+                    input.button(code, false);
 
                 }
             }

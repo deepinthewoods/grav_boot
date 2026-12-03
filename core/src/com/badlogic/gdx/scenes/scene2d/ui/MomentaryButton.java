@@ -1,27 +1,48 @@
 package com.badlogic.gdx.scenes.scene2d.ui;
 
-import com.badlogic.ashley.core.Entity;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.niz.component.ButtonInput;
-import com.niz.observer.Subject;
+import com.niz.game.commands.ScreenInput;
 
 public class MomentaryButton extends Button {
 
-	private ButtonInput input;
-	private Entity entity;
-	private Subject subject;
+	private final int code;
+	private final ScreenInput input;
 	private boolean wasPressed;
 	public int cutOff;
 	public static final int CUTOFF_NONE = 0, CUTOFF_TOP_LEFT = 1, CUTOFF_TOP_RIGHT = 2;
 
-	public MomentaryButton(Skin skin, Entity e, ButtonInput but, Subject subj) {
+	public MomentaryButton(Skin skin, int code, ScreenInput input) {
 		super(skin, "momentaryButton");
-		subject = subj;
-		input = but;
-		entity = e;
+		this.input = input;
+		this.code = code;
+		MomentaryButton.listenForEdges(this, code, input);
 		//this.setFillParent(true);
+	}
+
+	static void listenForEdges(Button button, int code, ScreenInput input) {
+		button.addListener(new InputListener() {
+			private int activePointer = -1;
+
+			@Override
+			public boolean touchDown(InputEvent event, float x, float y, int pointer, int mouseButton) {
+				if (activePointer != -1 || !button.isPressed()) return false;
+				activePointer = pointer;
+				input.button(code, true);
+				return true;
+			}
+
+			@Override
+			public void touchUp(InputEvent event, float x, float y, int pointer, int mouseButton) {
+				if (activePointer == pointer) {
+					activePointer = -1;
+					input.button(code, false);
+				}
+			}
+		});
 	}
 
 	public void setCheckedWithoutChanging(boolean b) {
@@ -33,10 +54,10 @@ public class MomentaryButton extends Button {
 		if (isPressed()){
 			wasPressed = true;
 			//Gdx.app.log("jkdsl", "act"+this.isPressed());
-			subject.notify(entity, Subject.Event.BUTTON_IS_PRESSED, input);
+			input.button(code, true);
 		} else if (wasPressed){
 			wasPressed = false;
-			subject.notify(entity, Subject.Event.BUTTON_RELEASE, input);
+			input.button(code, false);
 
 		}
 		super.act(delta);

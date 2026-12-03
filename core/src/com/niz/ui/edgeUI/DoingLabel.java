@@ -1,6 +1,5 @@
 package com.niz.ui.edgeUI;
 
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -98,7 +97,9 @@ public class DoingLabel extends Stack{
 		if (i < def.doings.size){
 			doing = def.doings.get(i);
 			limbDrawable.setRegion(Animations.doingLimbImages[doing.limbIndex]);
-			typeDrawable.setRegion(Animations.doingTypeImages[doing.doingTypeIndex]);
+			boolean hasTypeIcon = Animations.doingTypeImages[doing.doingTypeIndex] != null;
+			typeImage.setVisible(hasTypeIcon);
+			if (hasTypeIcon) typeDrawable.setRegion(Animations.doingTypeImages[doing.doingTypeIndex]);
 			disableDraw = false;
 			this.setTouchable(Touchable.enabled);
 			//setSize(w, h);

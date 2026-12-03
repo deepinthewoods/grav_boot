@@ -1,7 +1,5 @@
 package com.niz.ui.elements;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -14,8 +12,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.DragListener;
 import com.niz.game.view.InventoryView;
 import com.niz.game.events.BeltToast;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 import com.niz.ui.edgeUI.InventoryScreen;
 
 public class BeltTable extends UIElement {
@@ -24,11 +20,9 @@ public class BeltTable extends UIElement {
 	public BeltButton[] buttons;
 	public ButtonGroup group = new ButtonGroup();
 	private final EngineNiz engine;
-	private final Subject screenNotifier;
 	private long playerId;
 	public BeltTable(EngineNiz engine) {
 		this.engine = engine;
-		screenNotifier = engine.getSubject(SubjectKeys.SCREEN);
 	}
 
 	public void refresh(InventoryView view) {
@@ -49,7 +43,7 @@ public class BeltTable extends UIElement {
 
 			@Override
 			public void changed(ChangeEvent event, Actor actor) {
-				screenNotifier.notify(null, Event.OK_BUTTON, null);
+				engine.commands.finishRoomEdit();
 			}
 			
 		});

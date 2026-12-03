@@ -1,14 +1,11 @@
 package com.niz.ui.edgeUI;
 
-import com.niz.observer.SubjectKeys;
-
-import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.signals.Signal;
+import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.niz.GameInstance;
 import com.niz.game.view.InventoryView;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
 import com.niz.ui.elements.BackgroundDrag;
 import com.niz.ui.elements.ItemDisplay;
 import com.niz.ui.elements.UIElement;
@@ -16,9 +13,10 @@ import com.niz.ui.elements.UIElement;
 /**
  * Created by niz on 27/05/2014.
  */
-public class MainMenu extends EdgeUI implements Observer {
+public class MainMenu extends EdgeUI {
 
-    private final Subject playerSelection;
+    private final Signal<Long> playerSelection;
+    private final Listener<Long> selectionListener;
     private final ItemDisplay itemDisplay;
     private final MainMenuTable menuTable;
 
@@ -36,8 +34,9 @@ public class MainMenu extends EdgeUI implements Observer {
         //sides[1].max = new UIElement[1];
         table.row();
 
-        playerSelection = game.engine.getSubject(SubjectKeys.PLAYER_SELECT);
-        playerSelection.add(this);
+        playerSelection = game.engine.events.selectedCharacterChanged;
+        selectionListener = (signal, id) -> itemDisplay.setFor(new InventoryView(game.engine.getEntity(id)));
+        playerSelection.add(selectionListener);
 
         sides[2] = new UITable();
         sides[2].min = new UIElement[1];
@@ -85,7 +84,6 @@ public class MainMenu extends EdgeUI implements Observer {
         sides[8] = new UITable();
         sides[8].min = new UIElement[1];
         //ButtonPad btnPad = new ButtonPad();
-        //btnPad.send = new String[]{SubjectKeys.SCREEN};
         //sides[8].min[0] = btnPad;
         
         table.row();
@@ -102,13 +100,9 @@ public class MainMenu extends EdgeUI implements Observer {
 
     }
 
-    @Override
-    public void onNotify(Entity e, Subject.Event event, Object c) {
-        itemDisplay.setFor(new InventoryView(e));
-    }
 
     public void dispose() {
-        playerSelection.remove(this);
+        playerSelection.remove(selectionListener);
     }
 
     @Override

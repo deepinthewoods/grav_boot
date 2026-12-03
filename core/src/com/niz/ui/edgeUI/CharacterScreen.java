@@ -1,19 +1,10 @@
 package com.niz.ui.edgeUI;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.niz.component.Player;
-import com.niz.component.Race;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
+import com.niz.game.view.CharacterView;
 import com.niz.ui.elements.BackgroundTouchNone;
 import com.niz.ui.elements.RaceSelector;
 import com.niz.ui.elements.SkillSelector;
@@ -27,12 +18,10 @@ public class CharacterScreen extends EdgeUI {
 	private Stage theStage;
 	private EngineNiz engine;
 	RaceSelector raceSelector;
-	private Subject raceNotifier;
 	public StartGameButton startGameButton;
 
 	public CharacterScreen(EngineNiz engine, Skin skin){
 		this.engine = engine;
-        raceNotifier = engine.getSubject(SubjectKeys.POPULATE_PAPERDOLL);
 		 sides[0] = new UITable();
 		 sides[0].min = new UIElement[1];
 		 //sides[0].min[0] = new ControllerPad();
@@ -91,7 +80,6 @@ public class CharacterScreen extends EdgeUI {
 		 sides[8].min = new UIElement[1];
 		 //sides[8].min[0] = new ControllerButton("T", 0);
 		 //ButtonPad btnPad = new ButtonPad();
-		 //btnPad.send = new String[]{SubjectKeys.SCREEN};
 		 //sides[8].min[0] = btnPad; 
 		 
 		 //table.row();
@@ -107,14 +95,10 @@ public class CharacterScreen extends EdgeUI {
 		 back = new BackgroundTouchNone();
 		
 	}
-	Family family = Family.one(Player.class).get();
 	public void close(){
-		ImmutableArray<Entity> arr = engine.getEntitiesFor(family);
-		if (arr.size() == 0) return;
-		Entity player = arr.get(0);
-		Race race = player.getComponent(Race.class);
-		raceSelector.set(race);
-		raceNotifier.notify(player, Event.PAPERDOLL, null);
+		long id = CharacterView.playerId(engine);
+		if (id < 0) return;
+		engine.commands.populatePaperdoll(id, raceSelector.selection());
 		
 		theStage.clear();
 		invScreen.addTo(theStage);

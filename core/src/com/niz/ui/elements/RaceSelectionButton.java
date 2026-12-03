@@ -6,7 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
-import com.niz.component.Race;
+import com.niz.game.view.CharacterView;
 
 public class RaceSelectionButton extends Table {
 
@@ -18,7 +18,7 @@ public class RaceSelectionButton extends Table {
 		TextButton subButton = new TextButton("<", skin);
 		TextButton addButton = new TextButton(">", skin);
 		text = new Label("", skin);
-		Label limbName = new Label(""+Race.limbNames[limbIndex] + " :", skin);
+		Label limbName = new Label(""+CharacterView.partName(limbIndex) + " :", skin);
 		this.add(subButton).left();
 		this.add(new Table());
 		this.add(limbName);
@@ -48,17 +48,17 @@ public class RaceSelectionButton extends Table {
 
 	protected void decrement() {
 		current--;
-		if (current < 0) current = Race.TOTAL_RACES-1;
+		if (current < 0) current = CharacterView.RACES-1;
 		setName();
 	}
 	protected void increment(){
 		current++;
-		if (current >= Race.TOTAL_RACES) current = 0;
+		if (current >= CharacterView.RACES) current = 0;
 		setName();
 	}
 	
 	public void setName(){
-		text.setText(Race.raceNames[current]);
+		text.setText(CharacterView.raceName(current));
     }
 	
 	

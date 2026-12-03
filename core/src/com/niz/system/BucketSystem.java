@@ -1,6 +1,6 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
+import com.niz.game.events.LargeBucketChanged;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
@@ -17,8 +17,6 @@ import com.badlogic.gdx.utils.LongArray;
 import com.niz.NizPools;
 import com.niz.component.Buckets;
 import com.niz.component.Position;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
 public class BucketSystem extends EntitySystem implements EntityListener {
 	
@@ -35,18 +33,19 @@ public class BucketSystem extends EntitySystem implements EntityListener {
 
 	LongArray[] buckets = new LongArray[tot], largeBuckets = new LongArray[tot];
 	private Array<LongArray> arr = new Array<LongArray>();
-	private Subject changeLargeNotifier;
+	private EngineNiz engine;
 	@Override
 	public void addedToEngine(Engine engine) {
 		Family family = Family.all(Position.class, Buckets.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
 		super.addedToEngine(engine);
-		changeLargeNotifier = ((EngineNiz)engine).getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS);
+		this.engine = (EngineNiz) engine;
 	}
 
 	@Override
 	public void removedFromEngine(Engine engine) {
+		engine.removeEntityListener(this);
 		super.removedFromEngine(engine);
 	}
 	
@@ -171,7 +170,6 @@ public class BucketSystem extends EntitySystem implements EntityListener {
 						
 					}
 				}
-				changeLargeNotifier.notify(e, Event.CHANGE_LARGE_BUCKET, posC);
 
 				//Gdx.app.log("largeBuckets", "change"+lax + ","+lay);
 				if (largeBuckets[largeIndex] == null){
@@ -181,6 +179,7 @@ public class BucketSystem extends EntitySystem implements EntityListener {
 				b.largeBucket = largeIndex;
 				b.largeX = lax;
 				b.largeY = lay;
+				engine.events.largeBucketChanged.dispatch(new LargeBucketChanged(e.getId(), pos.x, pos.y));
 			}
 			
 		}

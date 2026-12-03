@@ -24,7 +24,6 @@ import com.niz.component.Race;
 import com.niz.component.SpriteAnimation;
 import com.niz.item.Item;
 import com.niz.item.ItemDef;
-import com.niz.observer.Subject.Event;
 import com.niz.system.MapSystem;
 import com.niz.system.OverworldSystem;
 
