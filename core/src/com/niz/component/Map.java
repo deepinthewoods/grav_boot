@@ -2,21 +2,17 @@ package com.niz.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
-import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Bits;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Pool.Poolable;
 import com.niz.BlockDefinition;
-import com.niz.anim.SpriteCacheNiz;
 import com.niz.system.MapRenderSystem;
 import com.niz.system.MapSystem;
 import com.niz.system.OverworldSystem;
 
 public class Map implements Component, Poolable {
-	public transient SpriteCacheNiz cache;// = new SpriteCacheNiz(atlas, shader, backShader);
 	public static final int ID_MASK = 0x3e00, VARIANT_MASK = 0x01ff,  DATA_MASK = 0xffffc000
 			,ID_BITS = 9, VARIANT_BITS = 0, DATA_BITS = 14, TILE_MASK = 0x3FFF;
 	private static final String TAG = "Map";;
@@ -38,7 +34,7 @@ public class Map implements Component, Poolable {
 	public boolean duplicateRenderL;
 	public boolean duplicateRenderR;
 	public Matrix4 renderMatrix = new Matrix4();;
-	public Map(int width, int height, TextureAtlas atlas, ShaderProgram shader, ShaderProgram coeffsShader, ShaderProgram posShader){
+	public Map(int width, int height){
 		
 		this.width = width;
 		this.height = height;
@@ -68,8 +64,6 @@ public class Map implements Component, Poolable {
 		for (int i = 0; i < physicsDirty.length; i++){
 			physicsDirty[i] = true;
 		}
-		if (atlas != null)
-			cache = new SpriteCacheNiz(this, atlas, shader, coeffsShader, posShader);
 	}
 	
 	
@@ -295,14 +289,12 @@ public class Map implements Component, Poolable {
 	
 	@Override
 	public void reset(){
-//		if (cache != null){
-//			cache.dispose();
-//			cache = null;
-//		}
 		//Gdx.app.log(TAG, "RESET");
 		for (int i = 0; i < OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_HEIGHT; i++){
 			dirtyPath.set(i);;
 		}
+		// Chunk caches are shared LRU entries keyed by (map, index); a recycled Map must re-render.
+		setDirtyAll();
 	}
 
 

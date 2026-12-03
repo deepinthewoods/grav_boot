@@ -145,12 +145,6 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 	public void setUniforms(int layer, ShaderProgram shader) {
 	}
 
-	// Legacy sprite caller still supplies the retired table programs.
-	public void setUniformsNew(ShaderProgram unusedCoefficients, boolean zoomOut, ShaderProgram shader,
-			ShaderProgram unusedPositions, boolean writeUniforms) {
-		uploadLights(shader);
-	}
-
 	public void uploadLights(ShaderProgram shader) {
 		int count = 0;
 		for (int i = 0; playerEntities.size() > 0 && i < lights.size() && count < NUM_LIGHTS; i++) {

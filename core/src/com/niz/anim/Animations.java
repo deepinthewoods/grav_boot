@@ -222,6 +222,7 @@ public class Animations {
 				lightFalloffSprites[falloffIndex][heightIndex] = new Sprite(new Texture(pix));
 				lightFalloffSprites[falloffIndex][heightIndex].setSize(HALF_LIGHT_SIZE * 2 , HALF_LIGHT_SIZE * 2);
 			}
+		pix.dispose();
 	}
 
 	private static void createDoorSprites(TextureAtlas atlas) {
@@ -1255,9 +1256,17 @@ public class Animations {
 	}
 	
 	public static void dispose(){
-		for (int i = 0; i < anim.size; i++){
-			
+		if (processedPlayerTexture != null) {
+			processedPlayerTexture.dispose();
+			processedPlayerTexture = null;
+		}
+		for (Sprite[] row : lightFalloffSprites) {
+			for (int i = 0; i < row.length; i++) {
+				if (row[i] != null) {
+					row[i].getTexture().dispose();
+					row[i] = null;
+				}
+			}
 		}
 	}
-
 }

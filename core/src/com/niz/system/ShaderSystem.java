@@ -1,5 +1,6 @@
 package com.niz.system;
 
+import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -12,7 +13,7 @@ import com.niz.component.VectorInput;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject.Event;
 
-public class ShaderSystem extends RenderSystem implements Observer {
+public class ShaderSystem extends RenderSystem implements Observer, IDisposeable {
 	//ShaderProgram spriteShader;
 
 	//ShaderProgram backShader;
@@ -33,9 +34,6 @@ public class ShaderSystem extends RenderSystem implements Observer {
 	private static final Vector3 FALLOFF = new Vector3(.053f, .13f, 35f);
 	private static final float AMBIENT_INTENSITY = .327f;
 	private static final float LIGHT_INTENSITY = .628f;
-	// Legacy Map and sprite constructors still accept these unused table programs.
-	public final ShaderProgram coeffsShader = null;
-	public final ShaderProgram posShader = null;
 	public ShaderProgram charShader;
 
 
@@ -144,5 +142,9 @@ public class ShaderSystem extends RenderSystem implements Observer {
 		VectorInput in =  (VectorInput) c;
 		int resolution = (int) in.v.x;
 		if (shader == null) return;
+	}
+	@Override
+	public void dispose() {
+		shader.dispose();
 	}
 }

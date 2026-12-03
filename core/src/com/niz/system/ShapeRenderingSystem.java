@@ -1,5 +1,6 @@
 package com.niz.system;
 
+import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -9,7 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.niz.Main;
 import com.niz.component.Map;
 
-public class ShapeRenderingSystem extends RenderSystem {
+public class ShapeRenderingSystem extends RenderSystem implements IDisposeable {
 	public ShapeRenderer rend;
 	private LightRenderSystem lights;
 	private Family family;
@@ -46,4 +47,8 @@ public class ShapeRenderingSystem extends RenderSystem {
 		super.update(deltaTime);
 	}
 
+	@Override
+	public void dispose() {
+		rend.dispose();
+	}
 }

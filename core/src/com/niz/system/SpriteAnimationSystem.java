@@ -1,6 +1,7 @@
 package com.niz.system;
 
 import com.badlogic.ashley.core.ComponentMapper;
+import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -46,7 +47,7 @@ import com.niz.observer.Subject.Event;
 
 import static com.niz.system.LightRenderSystem.NUM_LIGHTS;
 
-public class SpriteAnimationSystem extends RenderSystem implements Observer, EntityListener {
+public class SpriteAnimationSystem extends RenderSystem implements Observer, EntityListener, IDisposeable {
 	private static final String TAG = "sprite anim system";
 
 private static final Vector3 LIGHT_POS = new Vector3(.5f,.5f, 1f/200f);
@@ -92,6 +93,7 @@ private ImmutableArray<Entity> dragEntities;
 private CameraSystem camSys;
 
 private Sprite square;
+private Texture squareTexture;
 
 	public static final Color[] LAYER_COLORS = new Color[LightRenderSystem.N_LAYERS];
 	static {
@@ -102,8 +104,6 @@ private Sprite square;
 	private Texture indexTexture;
 	public static Texture atlasTexture;
 	public static  FrameBuffer indexBuffer;
-	private ShaderProgram coefficientsShader;
-	private ShaderProgram positionShader;
 	private Color c = new Color();
 	private BufferStartSystem bufferSys;
 	private int u_texture;
@@ -122,7 +122,9 @@ private Sprite square;
 	pixmap.drawPixel(0, 0);
 	pixmap.fill();
 	
-	square = new Sprite(new Texture(pixmap));
+	squareTexture = new Texture(pixmap);
+	pixmap.dispose();
+	square = new Sprite(squareTexture);
 
 }
 
@@ -132,8 +134,6 @@ public void addedToEngine(Engine engine) {
 	//spriteShader = shaderSys.spriteShader;
 	//backShader = shaderSys.backShader;
 	shader = shaderSys.charShader;
-	coefficientsShader = shaderSys.coeffsShader;
-	positionShader = shaderSys.posShader;
 	//batch.setShader(shader);
 	//leftBatch.setShader(lShader);
 	
@@ -185,7 +185,7 @@ private float viewportSize;
 
 	private void start() {
 
-		lights.setUniformsNew(coefficientsShader, false, shader, positionShader, true);
+		lights.uploadLights(shader);
 		drawColors();
 
 	}
@@ -200,7 +200,6 @@ private float viewportSize;
 		batch.begin();
 		batch.draw(indexTexture, 0, 0);
 		batch.end();
-//		lights.setUniformsNew(coefficientsShader, shader, positionShader);
 //		batch.setShader(null);
 //		batch.begin();
 //		drawCoefficients(batch, indexBuffer.getWidth());
@@ -209,7 +208,6 @@ private float viewportSize;
 //		batch.end();
 
 //		if (false){
-//			batch.setShader(positionShader);
 //			batch.begin();
 //			//drawCoefficients(batch, indexBuffer.getWidth());
 //			//any texture
@@ -670,4 +668,9 @@ public void entityRemoved(Entity entity) {
 
 
 
+	@Override
+	public void dispose() {
+		indexTexture.dispose();
+		squareTexture.dispose();
+	}
 }

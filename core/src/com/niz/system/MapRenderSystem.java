@@ -29,6 +29,7 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.Main;
 import com.niz.ZoomInput;
 import com.niz.anim.Animations;
+import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.Map;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject.Event;
@@ -59,7 +60,8 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	private Family family;
 	private ComponentMapper<Map> mapM;
 	private ImmutableArray<Entity> entities;
-	private TextureAtlas atlas;
+	private static final int MAX_REBUILDS_PER_FRAME = 4;
+	private final SpriteCacheNiz cache = new SpriteCacheNiz();
 	private ShaderSystem shaderSys;
 	private EngineNiz engine;
 	float zoom = 1f;
@@ -71,7 +73,7 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	private BufferStartSystem bufferSys;
 
 
-	public MapRenderSystem(SpriteBatchN batch, TextureAtlas atlas, LightUpdateSystem lights) {
+	public MapRenderSystem(SpriteBatchN batch, Texture tileTexture, LightUpdateSystem lights) {
 		//this.diffTexture = diffTexture;
 		//this.normalTexture = normalTexture;
 		this.zoomOutCamera = zoomOutCamera;
@@ -81,13 +83,12 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		float ar = Gdx.graphics.getWidth()/(float)Gdx.graphics.getHeight();
 		
 		//this.shader = shader;
-		this.atlas = atlas;
+		atlasTexture = tileTexture;
 		//this.backShader = backShader;
 
 		indexBuffer = new FrameBuffer(Pixmap.Format.RGBA8888, 128, INDEX_BUFFER_HEIGHT, false);
 		indexBuffer.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 		indexTexture = new Texture(Gdx.files.internal("tilesindexTexture.png"));
-		atlasTexture = new Texture(Gdx.files.internal("tilesprocessed.png"));
 		//Gdx.app.log("map",  "write "+(int) (16/ar));
 	}
 
@@ -255,68 +256,37 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		drawColors();
 		drawIndexVariables();
 
-		int count = 0;
-		{
-			
-			for (int i = 0; i < entities.size(); i++){
-				Entity e = entities.get(i);
-				Map map = mapM.get(e);
-				//camera.zoom = Math.min(originalZoom, 10f);
-				int[] tiles = map.tiles, backTiles = map.backTiles;
-				batch.setProjectionMatrix(renderCamera.combined);
-				if (Gdx.input.isKeyPressed(Input.Keys.P))map.setDirtyAll();
-				batch.setShader(map.cache.cacheShader);
-				batch.disableBlending();
-				//if (false)
-				endbp:
-				{
-					for (int x = x0; x <= x1; x++){
-						for (int y = y0; y <= y1; y++){
-							map.cache.cache(map, x, y, tiles, backTiles, renderCamera, lights, buffer, setAllDirty, shaderSys.shader, 0, batch, indexBuffer, atlasTexture);
-							//if (count++ > 6) break endbp;
-
-						}
-					}
-
-				}
-				bufferSys.currentBuffer.begin();
-				batch.setShader(shaderSys.shader);
-//				batch.setShader(null);
-				map.cache.beginDraw(skipDraw, batch, lights);
-				map.cache.beginDrawBack(lights);
-				for (int x = x0; x <= x1; x++){
-					for (int y = y0; y <= y1; y++){
-						map.cache.draw(map, x, y, tiles, backTiles, renderCamera, lights, buffer, setAllDirty, shaderSys.shader, 0, batch, indexBuffer, atlasTexture);
-						//if (count++ > 6) break endbp;
-						int dupeOffset = OverworldSystem.SCROLLING_MAP_WIDTH* OverworldSystem.SCROLLING_MAP_TOTAL_SIZE * Main.PPM;
-						if (map.duplicateRenderL){
-							//map.cache.draw(map, x, y, tiles, backTiles, renderCamera, lights, buffer, setAllDirty, shader, -dupeOffset);
-						}
-						if (map.duplicateRenderR){
-							//map.cache.draw(map, x, y, tiles, backTiles, renderCamera, lights, buffer, setAllDirty, shader, dupeOffset);
-						}
-					}
-				}
-
-				map.cache.endDraw();
-				bufferSys.currentBuffer.end();
-				//if (skipDraw){
-					//batch.end();
-				//}
-//				batch.setShader(null);
-//				Texture t = indexBuffer.getColorBufferTexture();
-//				batch.enableBlending();
-//				batch.getProjectionMatrix().setToOrtho2D(0,  0, t.getWidth(), t.getHeight());
-//				batch.begin();
-//				//batch.draw(t, 0, 0);
-//				batch.end();
+		cache.beginFrame();
+		for (int i = 0; i < entities.size(); i++) {
+			Map map = mapM.get(entities.get(i));
+			for (int x = x0; x <= x1; x++) {
+				for (int y = y0; y <= y1; y++) cache.markVisible(map, x, y);
 			}
-			//camera.zoom = originalZoom;
-			//camera.update();
-			//renderCamera.update();
-			skippedDraw = skipDraw;
-
 		}
+
+		int rebuilds = 0;
+		for (int i = 0; i < entities.size(); i++) {
+			Map map = mapM.get(entities.get(i));
+			batch.setProjectionMatrix(renderCamera.combined);
+			if (setAllDirty || Gdx.input.isKeyPressed(Input.Keys.P)) map.setDirtyAll();
+			batch.setShader(cache.cacheShader);
+			batch.disableBlending();
+			for (int x = x0; x <= x1 && rebuilds < MAX_REBUILDS_PER_FRAME; x++) {
+				for (int y = y0; y <= y1 && rebuilds < MAX_REBUILDS_PER_FRAME; y++) {
+					if (cache.rebuild(map, x, y, batch)) rebuilds++;
+				}
+			}
+			bufferSys.currentBuffer.begin();
+			batch.setShader(shaderSys.shader);
+			for (int x = x0; x <= x1; x++) {
+				for (int y = y0; y <= y1; y++) {
+					cache.draw(map, x, y, renderCamera, shaderSys.shader, 0, batch, indexBuffer, atlasTexture);
+				}
+			}
+			bufferSys.currentBuffer.end();
+		}
+		cache.endFrame();
+		skippedDraw = skipDraw;
 
 	}
 
@@ -414,25 +384,19 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 
 	@Override
 	public void entityAdded(Entity e) {
-		Map map = mapM.get(e);
-		
-		
+		mapM.get(e).setDirtyAll();
+
 	}
 
 	@Override
 	public void entityRemoved(Entity entity) {
-		
+		cache.remove(mapM.get(entity));
 	}
 
 	@Override
 	public void dispose() {
-		for (int i = 0; i < entities.size(); i++){
-			Entity e = entities.get(i);
-			Map map = mapM.get(e);
-			engine.removeEntity(e);//prob not necessary	
-		}
-		
+		cache.dispose();
+		indexBuffer.dispose();
+		indexTexture.dispose();
 	}
-
-	
 }

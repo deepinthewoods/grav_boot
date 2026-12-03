@@ -88,6 +88,7 @@ public class Data {
 			colorFloats[x+y*8] = c.toFloatBits();
 			colors[x+y*8] = new Color(c);
 		}
+		pix.dispose();
 		json = new Json();
 		/*json.setSerializer(IntMap.class, new Json.Serializer<IntMap>() {
 

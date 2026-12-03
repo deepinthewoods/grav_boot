@@ -3,6 +3,7 @@ package com.niz.system;
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.ComponentMapper;
+import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -42,7 +43,7 @@ import com.niz.component.RoomDefinition;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.SpriteStatic;
 
-public class LineBatchSystem extends RenderSystem {
+public class LineBatchSystem extends RenderSystem implements IDisposeable {
 private static final String TAG = "linebatch";
 private static final Color PLACE_LINE_COLOR = new Color(1f, 1f, 1f, 1f);
 private static ComponentMapper<DragOption> dragoM = ComponentMapper.getFor(DragOption.class);
@@ -715,4 +716,8 @@ public void update(float deltaTime) {
 }
 
 
+	@Override
+	public void dispose() {
+		batch.dispose();
+	}
 }

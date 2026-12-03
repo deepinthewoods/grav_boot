@@ -8,8 +8,6 @@ import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
-import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.component.Buckets;
 import com.niz.component.Map;
@@ -30,15 +28,6 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 	private ComponentMapper<Buckets> bucketM;
 	private ComponentMapper<Position> posM;
 	private EngineNiz engine;
-	private TextureAtlas atlas;
-	private ShaderSystem shaderSys;
-
-	public OnMapSystem(TextureAtlas atlas){
-		
-		this.atlas = atlas;
-		
-	}
-
 	@Override
 	public void addedToEngine(Engine engine) {
 		family = Family.one(OnMap.class).get();
@@ -48,11 +37,8 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 		posM = ComponentMapper.getFor(Position.class);
 		
 		bucketSystem = engine.getSystem(BucketSystem.class);
-		shaderSys = engine.getSystem(ShaderSystem.class);
 		((EngineNiz)engine).getSubject("changeLargeBuckets").add(this);
-		if (atlas == null) throw new GdxRuntimeException("null");
-        if (shaderSys == null) throw new GdxRuntimeException("null");
-        emptyMap = new Map(1, 1, atlas, shaderSys.shader, shaderSys.coeffsShader, shaderSys.posShader);
+        emptyMap = new Map(1, 1);
 		engine.addEntityListener(this);
 		this.engine = (EngineNiz) engine;
 		

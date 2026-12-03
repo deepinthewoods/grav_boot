@@ -25,7 +25,7 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 	//public static int BUFFER_SIZE = 256;
 	private static final String TAG = "buffer start system";
 	private FrameBuffer buffer;
-	public FrameBuffer currentBuffer, mapBuffer, lightDistanceBuffer;
+	public FrameBuffer currentBuffer;
 
 	private ImmutableArray<Entity> lights;
 	public boolean disabled = false;
@@ -35,13 +35,7 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 
 	public BufferStartSystem() {
 		tmpVecInput.v.set(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		float ar = Gdx.graphics.getWidth()/Gdx.graphics.getHeight();
-		//Gdx.app.log(TAG, "buffer "+ar);
-		//buffer = new FrameBuffer(Format.RGBA4444, 128, (int) (128), false);
 		onNotify(null, Event.RESIZE, tmpVecInput);
-		mapBuffer = new FrameBuffer(Format.RGBA4444, OverworldSystem.SCROLLING_MAP_WIDTH, OverworldSystem.SCROLLING_MAP_HEIGHT, false);
-		Texture tex =  buffer.getColorBufferTexture();
-		tex.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
 
 	}
 	float zoom = 1f;
@@ -62,8 +56,6 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 			
 		});;
 		//disabled = true;
-		buffer.getColorBufferTexture().setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
-		mapBuffer.getColorBufferTexture().setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
 	}
 
 	@Override
@@ -75,10 +67,7 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 	private float viewportWidth;
 	@Override
 	public void update(float deltaTime) {
-//		if (camSys.zoomedOut)
-//			currentBuffer = mapBuffer;
-//		else
-			currentBuffer = buffer;
+		currentBuffer = buffer;
 
 		hasStarted = true;
 		//tmpV.set(camSys.camera.position);
@@ -100,32 +89,19 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 			//Gdx.app.log(TAG, "buffer start");
 //		}
 		currentBuffer.end();
-		/*lightDistanceBuffer.begin();
-//		if (!camSys.zoomedOut){
-		Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-		//Gdx.app.log(TAG, "buffer start");
-//		}
-		lightDistanceBuffer.end();*/
-		
+
 	}
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		VectorInput in = (VectorInput) c;
-		if (viewportWidth != in.v.x){
+		if (in.v.x > 0 && in.v.y > 0 && (viewportWidth != in.v.x || viewportHeight != in.v.y)){
 			viewportWidth = in.v.x;// * .25f;
 			viewportHeight = in.v.y;
 			if (buffer != null){
 				buffer.dispose();
 			}
-			buffer = new FrameBuffer(Format.RGBA8888, (int) viewportWidth, (int) (viewportHeight), false){
-
-			};
-
-			lightDistanceBuffer = new FrameBuffer(Format.RGBA8888, (int) viewportWidth, (int) (viewportHeight), false){
-
-			};
-			//Gdx.app.log(TAG,  "new framebuffer");
+			buffer = new FrameBuffer(Format.RGBA8888, (int) viewportWidth, (int) viewportHeight, false);
+			currentBuffer = buffer;
 			Texture tex =  buffer.getColorBufferTexture();
 			tex.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
 		}

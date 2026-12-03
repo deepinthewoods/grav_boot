@@ -11,7 +11,6 @@ import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.ai.pfa.indexed.AStar;
 import com.badlogic.gdx.files.FileHandle;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
@@ -63,7 +62,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		@Override
 		protected Map newObject() {
 			// TODO Auto-generated method stub
-			return new Map(OverworldSystem.SCROLLING_MAP_WIDTH, OverworldSystem.SCROLLING_MAP_HEIGHT, atlas, shaderSys.shader, shaderSys.coeffsShader, shaderSys.posShader);
+			return new Map(OverworldSystem.SCROLLING_MAP_WIDTH, OverworldSystem.SCROLLING_MAP_HEIGHT);
 		}
 
 		@Override
@@ -101,16 +100,13 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 
 	private ImmutableArray<Entity> positionEntities;
 
-	private TextureAtlas atlas;
 
 	private ImmutableArray<Entity> playerEntities;
 
 	private Factory factory;;
-	private ShaderSystem shaderSys;
 	private Subject changeLevelNotifier;
 
-	public OverworldSystem(TextureAtlas atlas, Factory factory){
-		this.atlas = atlas;
+	public OverworldSystem(Factory factory){
 		this.factory = factory;
 	}
 
@@ -150,7 +146,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		//saveThread.onResume();
 		workSys = engine.getSystem(WorkerSystem.class);
 		positionEntities = engine.getEntitiesFor(Family.one(Position.class).exclude(Player.class).exclude(CameraControl.class).get());
-		shaderSys = engine.getSystem(ShaderSystem.class);
 		changeLevelNotifier = ((EngineNiz) engine).getSubject("h");
 	}
 
@@ -544,7 +539,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		if (newGameScreen) throw new GdxRuntimeException("already on new game screen");
 		newGameScreen = true;
 		if (newGameMap == null){
-			newGameMap = new Map(OverworldSystem.NEW_GAME_MAP_WIDTH, OverworldSystem.NEW_GAME_HEIGHT, atlas, shaderSys.shader, shaderSys.coeffsShader, shaderSys.posShader);
+			newGameMap = new Map(OverworldSystem.NEW_GAME_MAP_WIDTH, OverworldSystem.NEW_GAME_HEIGHT);
 			for (int x = 0; x < 256; x++){
 				for (int y = 0; y < 256; y++){
 					newGameMap.setBG(x,  y, Blocks.STONE);

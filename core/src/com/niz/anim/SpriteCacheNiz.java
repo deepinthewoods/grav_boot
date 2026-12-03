@@ -16,6 +16,7 @@
 
 package com.niz.anim;
 
+import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -27,65 +28,59 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
-import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.Bits;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.BlockDefinition;
 import com.niz.Data;
 import com.niz.Main;
 import com.niz.component.Light;
 import com.niz.component.Map;
-import com.niz.system.BufferStartSystem;
-import com.niz.system.LightRenderSystem;
-import com.niz.system.LightUpdateSystem;
 import com.niz.system.MapRenderSystem;
 import com.niz.system.MapSystem;
 import com.niz.system.OverworldSystem;
 import com.niz.system.SpriteAnimationSystem;
+
+import java.util.Arrays;
 
 import static com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888;
 
 public class SpriteCacheNiz {
 	private static final String TAG = "sprite cache";
 	private static final String SPRITE_FILENAME_PREFIX = "diff/tile";
-	private static final int CACHE_TOTAL_TARGET = 32;
-	private static final int INDEX_BUFFER_HEIGHT = 66;
+	private static final int CHUNK_PIXELS = MapRenderSystem.RENDER_SIZE * Main.PPM;
+	private static final long CHUNK_BYTES = 4L * CHUNK_PIXELS * CHUNK_PIXELS;
+	private static final long ANDROID_BUDGET = 48L << 20;
+	private static final long DESKTOP_BUDGET = 64L << 20;
+	private final long budget = Gdx.app.getType() == ApplicationType.Android ? ANDROID_BUDGET : DESKTOP_BUDGET;
 
-	public static Sprite[] sprites = new Sprite[34*512];
-	public static final Texture atlasTexture = new Texture(Gdx.files.internal("tilesprocessed.png"));
-	public final Texture indexTexture;
-	public final ShaderProgram cacheShader;
-	//public static  FrameBuffer indexBuffer;
-	private final ShaderProgram coefficientsShader;
-	private final ShaderProgram positionShader;
-	private final int u_index_texture;
-	private final int u_texture;
-	public boolean hasCa2ched;
-	public int cachedTotal;
+	private static final Sprite[] sprites = new Sprite[34*512];
+	private static Texture atlasTexture;
 	private static TextureAtlas atlas;
+	public final ShaderProgram cacheShader = createDefaultShader();
+	private final Matrix4 mat = new Matrix4();
+	private final Array<Chunk> chunks = new Array<Chunk>();
+	private long frame;
 
-	//	private ShaderProgram shader;
-	private Matrix4 mat = new Matrix4();
-	private int[] backTiles;
-
-	private Map map;
-	private FrameBuffer[] buffers;
-
-	public SpriteCacheNiz(Map map, TextureAtlas atlas, ShaderProgram shader, ShaderProgram coeffsS, ShaderProgram posShader){
-//		this.shader = shader;
-		//atlasTexture = atlas.getTextures().first();
-		indexTexture = new Texture(Gdx.files.internal("tilesindexTexture.png"));
-		//atlasTexture = new Texture(Gdx.files.internal("tilesprocessed.png"));
-		this.map = map;
-		buffers = new FrameBuffer[(map.width / MapRenderSystem.RENDER_SIZE) * (map.height / MapRenderSystem.RENDER_SIZE)];
-		cacheShader = createDefaultShader();
-		//indexBuffer = new FrameBuffer(Pixmap.Format.RGBA8888, 128, INDEX_BUFFER_HEIGHT, false);
-		//indexBuffer.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-		coefficientsShader = coeffsS;
-		positionShader = posShader;
-		u_index_texture = shader.getUniformLocation("u_index_texture");
-		u_texture = shader.getUniformLocation("u_texture");
+	private static class Chunk {
+		final FrameBuffer buffer = new FrameBuffer(RGBA8888, CHUNK_PIXELS, CHUNK_PIXELS, false);
+		Map map;
+		int index;
+		long lastSeen;
+		Texture renderedTexture;
 	}
+
+	public void beginFrame() {
+		frame++;
+	}
+
+	private Chunk find(Map map, int index) {
+		for (int i = chunks.size - 1; i >= 0; i--) {
+			Chunk chunk = chunks.get(i);
+			if (chunk.map == map && chunk.index == index) return chunk;
+		}
+		return null;
+	}
+
 	/** Returns a new instance of the default shader used by SpriteBatch for GL2 when no shader is specified. */
 	static public ShaderProgram createDefaultShader () {
 		String vertexShader = "attribute vec4 " + ShaderProgram.POSITION_ATTRIBUTE + ";\n" //
@@ -122,43 +117,7 @@ public class SpriteCacheNiz {
 		return shader;
 	}
 
-	public void beginDrawBack(LightUpdateSystem lights){
-	}
-
-	public void beginDraw(boolean skipDraw, SpriteBatchN batch, LightUpdateSystem lights) {
-		drawnBits.clear();
-		cachedTotal = 0;
-
-		/*batch.getProjectionMatrix().setToOrtho2D(0, 0, indexBuffer.getWidth(), indexBuffer.getHeight());
-		indexBuffer.begin();
-		Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-		batch.setShader(null);
-		batch.begin();
-		batch.draw(indexTexture, 0, 0);
-		batch.end();
-		batch.setShader(coefficientsShader);
-		lights.setUniformsNew(coefficientsShader, shader, positionShader);
-		batch.begin();
-		//any texture
-		batch.draw(indexTexture, 0, 2, indexBuffer.getWidth(), 1);
-		batch.end();
-
-		batch.setShader(positionShader);
-		//lights.setUniformsNew(coefficientsShader, shader, positionShader);
-		batch.begin();
-		//any texture
-		batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), 1);
-		batch.end();
-		//batch.setShader(fxSshader);
-		//batch.begin();
-		//any texture
-		//batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), indexBuffer.getHeight()-3);
-		//batch.end();
-		indexBuffer.end();*/
-	}
-
-	public void draw(Map map, int x, int y, int[] tiles, int[] backTiles, OrthographicCamera camera, LightUpdateSystem lights, BufferStartSystem buffer, boolean setAllDirty, ShaderProgram shader, int xOffset, SpriteBatchN batch, FrameBuffer indexBuffer, Texture atlasTexture) {
+	private int chunkIndex(Map map, int x, int y, int xOffset) {
 		x -= map.offset.x/MapRenderSystem.RENDER_SIZE;
 		y -= map.offset.y/MapRenderSystem.RENDER_SIZE;
 		int wy =  y;//(int) (y -( map.offset.y/MapRenderSystem.RENDER_SIZE));
@@ -166,41 +125,30 @@ public class SpriteCacheNiz {
 		wx += xOffset / (MapRenderSystem.RENDER_SIZE * Main.PPM);
 		int v = (OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_TOTAL_SIZE )/ MapRenderSystem.RENDER_SIZE;
 		wx = ((wx % v) + v) % v;
-		if (xOffset < 0){
-			//Gdx.app.log(TAG, "draw " + x + " wx:" + wx + " y:" + y);
-		}
-		if (wx < 0 || wy < 0 || wx >= map.width/MapRenderSystem.RENDER_SIZE || wy >= map.height/MapRenderSystem.RENDER_SIZE){
-			return;
+		if (wy < 0 || wy >= map.height / MapRenderSystem.RENDER_SIZE || wx >= map.width / MapRenderSystem.RENDER_SIZE) return -1;
+		return wy + wx * (map.width / MapRenderSystem.RENDER_SIZE);
+	}
 
-			//}
-		}
-		//setAllDirty = true;
-		int index = wy + wx*(map.width/MapRenderSystem.RENDER_SIZE);
+	public void draw(Map map, int x, int y, OrthographicCamera camera, ShaderProgram shader, int xOffset,
+			SpriteBatchN batch, FrameBuffer indexBuffer, Texture atlasTexture) {
+		Chunk chunk = find(map, chunkIndex(map, x, y, xOffset));
+		if (chunk == null || chunk.renderedTexture != chunk.buffer.getColorBufferTexture()) return;
+		x -= map.offset.x/MapRenderSystem.RENDER_SIZE;
+		y -= map.offset.y/MapRenderSystem.RENDER_SIZE;
 		mat.set(camera.combined);
 		mat.translate(Main.PPM*(x)*(MapRenderSystem.RENDER_SIZE) +map.offset.x*Main.PPM, Main.PPM*(y)*(MapRenderSystem.RENDER_SIZE)+map.offset.y*Main.PPM, 0);
 		mat.translate(xOffset, 0, 0);
 		map.renderMatrix.set(mat);
 
-		populateCurrentBatches(index);
-
-		//Gdx.gl.glDisable(GL20.GL_BLEND);
-		drawnBits.set(index);
-
 		batch.setProjectionMatrix(mat);
-		//batch.disableBlending();
-		//batch.enableBlending();
-		//batch.setShader(shader);
-		//batch.setShader(null);
 		batch.begin();
-		//lights.setUniforms(Light.MAP_FRONT_LAYER, shader);
 		indexBuffer.getColorBufferTexture().bind(1);
-		//indexTexture.bind(1);
-		shader.setUniformi(u_index_texture, 1); //passing first texture!!!
+		shader.setUniformi("u_index_texture", 1);
 		atlasTexture.bind(0);
-		shader.setUniformi(u_texture, 0);
+		shader.setUniformi("u_texture", 0);
 
 		//lights.setUniforms(Light.MAP_BACK_LAYER, shader);
-		Texture tex = buffers[index].getColorBufferTexture();
+		Texture tex = chunk.renderedTexture;
 
 		batch.draw(tex, 0, tex.getHeight(), tex.getWidth(), -tex.getHeight());
 
@@ -213,68 +161,36 @@ public class SpriteCacheNiz {
 
 	}
 
-	public void cache(Map map, int x, int y, int[] tiles, int[] backTiles, OrthographicCamera camera, LightUpdateSystem lights, BufferStartSystem buffer, boolean setAllDirty, ShaderProgram shader, int xOffset, SpriteBatchN batch, FrameBuffer indexBuffer, Texture atlasTexture) {
-		x -= map.offset.x/MapRenderSystem.RENDER_SIZE;
-		y -= map.offset.y/MapRenderSystem.RENDER_SIZE;
-		int wy =  y;//(int) (y -( map.offset.y/MapRenderSystem.RENDER_SIZE));
-		int wx =  x;//(int) (x -( map.offset.x/MapRenderSystem.RENDER_SIZE));
-		wx += xOffset / (MapRenderSystem.RENDER_SIZE * Main.PPM);
-		int v = (OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_TOTAL_SIZE )/ MapRenderSystem.RENDER_SIZE;
-		wx = ((wx % v) + v) % v;
-		if (xOffset < 0){
-			//Gdx.app.log(TAG, "draw " + x + " wx:" + wx + " y:" + y);
-		}
-		if (wx < 0 || wy < 0 || wx >= map.width/MapRenderSystem.RENDER_SIZE || wy >= map.height/MapRenderSystem.RENDER_SIZE){
-			//int width = (OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_TOTAL_SIZE) / MapRenderSystem.RENDER_SIZE;
-			return;
-		}
-		int index = wy + wx*(map.width/MapRenderSystem.RENDER_SIZE);
-
-		mat.set(camera.combined);
-		mat.translate(Main.PPM*(x)*(MapRenderSystem.RENDER_SIZE) +map.offset.x*Main.PPM, Main.PPM*(y)*(MapRenderSystem.RENDER_SIZE)+map.offset.y*Main.PPM, 0);
-		mat.translate(xOffset, 0, 0);
-		map.renderMatrix.set(mat);
-
-		populateCurrentBatches(index);
-
-		if (cachedTotal < CACHE_TOTAL_TARGET && (map.dirty[index] || setAllDirty)){
-			//map.dirtyRuns[wx] = true;
-			//Gdx.app.log(TAG,  "cache chunk  "+index + setAllDirty);
-
-			cacheChunk(map, index, tiles, backTiles, batch);
-			cachedTotal++;
-			map.dirty[index] = false;
-		}
-
-		//Gdx.gl.glDisable(GL20.GL_BLEND);
-
-	}
-	Vector3 v3 = new Vector3();
-	Matrix4 zeroMatrix = new Matrix4();
-	private void populateCurrentBatches(int index) {
-		if (buffers[index] != null) return;
-		buffers[index] = new FrameBuffer(RGBA8888
-				, MapRenderSystem.RENDER_SIZE * Main.PPM, MapRenderSystem.RENDER_SIZE * Main.PPM, false);
-		buffers[index].getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-
-		batchBits.set(index);
-
-		map.dirty[index] = true;
+	public void markVisible(Map map, int x, int y) {
+		Chunk chunk = find(map, chunkIndex(map, x, y, 0));
+		if (chunk == null || chunk.lastSeen == frame) return;
+		chunk.lastSeen = frame;
+		chunks.removeValue(chunk, true);
+		chunks.add(chunk);
 	}
 
-	/**
-	 * @param index
-	 * @return true if successful(found a batch)
-	 */
-	public boolean beginCache(int index) {
-
+	public boolean rebuild(Map map, int x, int y, SpriteBatchN batch) {
+		int index = chunkIndex(map, x, y, 0);
+		if (index < 0) return false;
+		Chunk chunk = find(map, index);
+		if (chunk == null) {
+			if (chunks.size * CHUNK_BYTES >= budget && chunks.first().lastSeen != frame) {
+				chunk = chunks.removeIndex(0);
+			} else {
+				chunk = new Chunk();
+				chunk.buffer.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+			}
+			chunk.map = map;
+			chunk.index = index;
+			chunk.lastSeen = frame;
+			chunks.add(chunk);
+		} else if (!map.dirty[index] && chunk.renderedTexture == chunk.buffer.getColorBufferTexture()) {
+			return false;
+		}
+		cacheChunk(map, index, map.tiles, map.backTiles, batch, chunk.buffer);
+		chunk.renderedTexture = chunk.buffer.getColorBufferTexture();
+		map.dirty[index] = false;
 		return true;
-	}
-
-	public void endCache() {
-
-
 	}
 
 	public void add(Sprite s, SpriteBatchN batch) {
@@ -307,12 +223,12 @@ public class SpriteCacheNiz {
 		s.draw(batch);
 	}
 
-	private boolean cacheChunk(Map map, int index, int[] tiles, int[] backTiles, SpriteBatchN batch) {
+	private void cacheChunk(Map map, int index, int[] tiles, int[] backTiles, SpriteBatchN batch, FrameBuffer buffer) {
 
 		Sprite s = null;
 		int w = MapRenderSystem.RENDER_SIZE * Main.PPM;
 		int h = MapRenderSystem.RENDER_SIZE * Main.PPM;
-		buffers[index].begin();
+		buffer.begin();
 		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 		//batch.setShader(cacheShader);
 		//batch.enableBlending();
@@ -326,7 +242,6 @@ public class SpriteCacheNiz {
 		int y = index % (map.height / MapRenderSystem.RENDER_SIZE);
 		x *= MapRenderSystem.RENDER_SIZE;
 		y *= MapRenderSystem.RENDER_SIZE;
-		if (!beginCache(index)) return true;
 		for (int tx = 0; tx < MapRenderSystem.RENDER_SIZE; tx++){
 			for (int ty = 0; ty < MapRenderSystem.RENDER_SIZE; ty++){
 				int id = tiles[ty+y+(tx+x)*map.width];
@@ -369,11 +284,9 @@ public class SpriteCacheNiz {
 			}
 		}
 		batch.end();
-		buffers[index].end();
-		endCache();
+		buffer.end();
 		batch.setColor(Color.WHITE);
 		//Gdx.app.log(TAG,  "done cache chunk  "+index);
-		return true;
 	}
 
 	public static Sprite findSprite(int i) {
@@ -391,51 +304,27 @@ public class SpriteCacheNiz {
 
 	}
 
-	Bits drawnBits = new Bits(), batchBits = new Bits(), bits = new Bits()
-			;
-
-	public void endDraw() {
-		bits.clear();
-		bits.or(batchBits);
-
-		bits.andNot(drawnBits);
-
-		while (true){
-			int index = bits.nextSetBit(0);
-			if (index == -1) break;
-			//Gdx.app.log(TAG,  "remove batches"+index);
-			if (buffers[index] == null) throw new GdxRuntimeException("clearing buffer error" );
-
-
-			buffers[index].dispose();
-			buffers[index] = null;
-			batchBits.clear(index);
-			bits.clear(index);
-
+	public void endFrame() {
+		// Keep the visible working set even when an unusually large viewport exceeds the budget.
+		while (chunks.size * CHUNK_BYTES > budget && chunks.first().lastSeen != frame) {
+			chunks.removeIndex(0).buffer.dispose();
 		}
-
 	}
 
-	public static void setAtlas(TextureAtlas atlas2) {
-		atlas = atlas2;
+	public void remove(Map map) {
+		for (int i = chunks.size - 1; i >= 0; i--) {
+			if (chunks.get(i).map == map) chunks.removeIndex(i).buffer.dispose();
+		}
+	}
+
+	public static void setAtlas(TextureAtlas tileAtlas, Texture texture) {
+		Arrays.fill(sprites, null);
+		atlas = tileAtlas;
+		atlasTexture = texture;
 	}
 
 	public void dispose() {
-		bits.clear();
-		bits.or(batchBits);
-		//bits.andNot(drawnBits);
-		while (true){
-			int index = bits.nextSetBit(0);
-			if (index == -1) break;
-			//Gdx.app.log(TAG,  "remove batches"+index);
-
-
-
-			buffers[index].dispose();
-
-			buffers[index] = null;
-		}
-
+		while (chunks.size > 0) chunks.pop().buffer.dispose();
+		cacheShader.dispose();
 	}
-
 }

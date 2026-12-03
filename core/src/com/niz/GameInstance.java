@@ -106,7 +106,7 @@ public class GameInstance implements Screen, Observer {
 	private SpriteBatchN rightBatch;
 	private OrthographicCamera defaultCam;
 	private LightUpdateSystem lights;
-	private Texture logo;
+	private Texture logo, blankNormalTexture, tileTexture;
 	private ImmutableArray<Entity> playerEntities;
 	private InputSystem inputSys;
 	private static Vector3 tmpV = new Vector3();
@@ -140,7 +140,6 @@ public class GameInstance implements Screen, Observer {
 
 			private ProgressBarSystem progressSys;
 			private int progress, total = 30;
-			private Texture blankNormalTexture;
 
 			@Override
 			public void update(float dt) {
@@ -152,7 +151,8 @@ public class GameInstance implements Screen, Observer {
 					break;case 3:
 					atlas = new TextureAtlas(Gdx.files.internal("tiles.atlas"));
 					break;case 4:
-					SpriteCacheNiz.setAtlas(atlas);
+					tileTexture = new Texture(Gdx.files.internal("tilesprocessed.png"));
+					SpriteCacheNiz.setAtlas(atlas, tileTexture);
 					Animations.init(playerAtlas, engine, uiAtlas, atlas);
 					blankNormalTexture = new Texture(Gdx.files.internal("blanknormaltexture.png"));
 					skin = new Skin();
@@ -254,7 +254,7 @@ public class GameInstance implements Screen, Observer {
 					engine.addSystem(new PlaceAtStartSystem());
 					engine.addSystem(new SpawnSystem(factory));
 
-					engine.addSystem(new OnMapSystem(atlas));
+					engine.addSystem(new OnMapSystem());
 					engine.addSystem(new MapCollisionSystem());
 					engine.addSystem(new ActionSystem());
 					engine.addSystem(new SpriteAnimationUpdateSystem());
@@ -268,7 +268,7 @@ public class GameInstance implements Screen, Observer {
 					engine.addSystem(new PickUpCollisionsSystem());
 					engine.addSystem(new HealthSystem());
 					engine.addSystem(new MapSystem());
-					OverworldSystem overworld = new OverworldSystem(atlas, factory);
+					OverworldSystem overworld = new OverworldSystem(factory);
 					overworld.setProcessing(false);
 					engine.addSystem(overworld);
 					break;case 10:
@@ -296,7 +296,7 @@ public class GameInstance implements Screen, Observer {
 					engine.addSystem(new ShapeRenderingSystem());
 					engine.addSystem(new ParallaxBackgroundSystem());
 					break;case 16:
-					engine.addSystem(new MapRenderSystem(mapBatch, atlas, lights));
+					engine.addSystem(new MapRenderSystem(mapBatch, tileTexture, lights));
 
 					break;case 17:
 					engine.addSystem(new RaceSystem());
@@ -486,18 +486,25 @@ public class GameInstance implements Screen, Observer {
 			;
 	@Override
 	public void dispose() {
-//		if (playerDiffuseTex != null)playerDiffuseTex.dispose();// = playerAtlas.findRegion("diff/player", 0).getTexture();
-//		if (playerNormalTex != null)playerNormalTex.dispose();// = playerAtlas.findRegion("normal/player", 0).getTexture();
-//		if (mapDiffuseTex != null)mapDiffuseTex.dispose();// = atlas.findRegion("diff/tile", 0).getTexture();
-//		if (mapNormalTex != null)mapNormalTex.dispose();// = atlas.findRegion("normal/tile", 0).getTexture();
 		saveActiveWorld();
 		engine.dispose();
-		if (atlas != null){
-			
-			atlas.dispose();
-			uiAtlas.dispose();
-//			playerAtlas.dispose();
+		Animations.dispose();
+		if (stage != null) stage.dispose();
+		if (skin != null) skin.dispose();
+		if (font != null) font.dispose();
+		if (shapeR != null) shapeR.dispose();
+		if (mapBatch != null) mapBatch.dispose();
+		if (rightBatch != null) rightBatch.dispose();
+		batch.dispose();
+		logo.dispose();
+		if (blankNormalTexture != null) blankNormalTexture.dispose();
+		if (tileTexture != null) {
+			SpriteCacheNiz.setAtlas(null, null);
+			tileTexture.dispose();
 		}
+		if (atlas != null) atlas.dispose();
+		if (uiAtlas != null) uiAtlas.dispose();
+		if (playerAtlas != null) playerAtlas.dispose();
 	}
 
 	@Override

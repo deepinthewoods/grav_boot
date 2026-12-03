@@ -366,6 +366,11 @@ public class Styles {
         Window.WindowStyle windowS = new Window.WindowStyle(font, Color.WHITE, up);
         
         
+        skin.add("font", font);
+        skin.add("fontm", fontm);
+        skin.add("fontLabel", fontLabel);
+        skin.add("fontTitle", fontTitle);
+        skin.add("fontSelected", fontSelected);
         skin.add("default", butStyle);
         skin.add("default", tbStyle);
         skin.add("boolean", tbStyleBoolean);

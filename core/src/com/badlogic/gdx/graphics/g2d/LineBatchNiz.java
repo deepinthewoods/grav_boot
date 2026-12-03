@@ -48,6 +48,10 @@ public class LineBatchNiz{
         r = new ShapeRenderer(i, shader);
     }
 
+    public void dispose() {
+        r.dispose();
+    }
+
     public void setColor(Color color) {
         this.color = color;
         r.setColor(color);

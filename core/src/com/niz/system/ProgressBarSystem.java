@@ -1,5 +1,6 @@
 package com.niz.system;
 
+import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -16,7 +17,7 @@ import com.niz.component.VectorInput;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject.Event;
 
-public class ProgressBarSystem extends RenderSystem implements Observer {
+public class ProgressBarSystem extends RenderSystem implements Observer, IDisposeable {
 	
 	private static final String TAG = "progress bar system";
 	FloatArray progressBars = new FloatArray();
@@ -123,4 +124,8 @@ public class ProgressBarSystem extends RenderSystem implements Observer {
 	
 	
 	
+	@Override
+	public void dispose() {
+		s.getTexture().dispose();
+	}
 }
