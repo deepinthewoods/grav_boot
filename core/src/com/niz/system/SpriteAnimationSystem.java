@@ -169,8 +169,8 @@ public void addedToEngine(Engine engine) {
 	//indexBuffer = new FrameBuffer(Pixmap.Format.RGBA8888, 128, MapRenderSystem.INDEX_BUFFER_HEIGHT, false);
 	indexBuffer = map.indexBuffer;
 	//indexBuffer.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-	u_texture = shaderSys.shader.getUniformLocation("u_texture");
-	u_index_texture = shaderSys.shader.getUniformLocation("u_index_texture");
+	u_texture = shader.getUniformLocation("u_texture");
+	u_index_texture = shader.getUniformLocation("u_index_texture");
 }
 
 @Override

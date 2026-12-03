@@ -34,8 +34,9 @@ public class ShaderSystem extends RenderSystem implements Observer {
 	private static final Vector3 FALLOFF = new Vector3(.053f, .13f, 35f);
 	private static final float AMBIENT_INTENSITY = .327f;
 	private static final float LIGHT_INTENSITY = .628f;
-	public ShaderProgram coeffsShader;
-	public ShaderProgram posShader;
+	// Legacy Map and sprite constructors still accept these unused table programs.
+	public final ShaderProgram coeffsShader = null;
+	public final ShaderProgram posShader = null;
 	public ShaderProgram charShader;
 
 
@@ -67,11 +68,7 @@ public class ShaderSystem extends RenderSystem implements Observer {
 		if (!shader.isCompiled())
 			throw new GdxRuntimeException("Could not compile shader: "+shader.getLog());
 
-		charShader = new ShaderProgram(vert, //"#define IMMEDIATE \n" +
-				frag);
-		//Gdx.app.log(TAG,  "shader \n"+FRAG + "\n\n\n vert  \n\n\n"+VERT);
-		if (!charShader.isCompiled())
-			throw new GdxRuntimeException("Could not compile shader: "+charShader.getLog());
+		charShader = shader;
 
 		//print any warnings
 		if (shader.getLog().length()!=0)
@@ -152,13 +149,6 @@ public class ShaderSystem extends RenderSystem implements Observer {
 		//shader = null;
 		//lShader = null;
 
-		coeffsShader = new ShaderProgram(Gdx.files.internal("lighting.vert"), Gdx.files.internal("lightingtooncoeffs.frag"));
-		if (!coeffsShader.isCompiled())
-			throw new GdxRuntimeException("Could not compile shader: "+coeffsShader.getLog());
-
-		posShader = new ShaderProgram(Gdx.files.internal("lighting.vert"), Gdx.files.internal("lightingtoonpos.frag"));
-		if (!posShader.isCompiled())
-			throw new GdxRuntimeException("Could not compile shader: "+posShader.getLog());
 	}
 
 

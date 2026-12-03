@@ -33,7 +33,6 @@ import com.niz.component.Map;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject.Event;
 
-import static com.niz.system.LightRenderSystem.NUM_LIGHTS;
 
 public class MapRenderSystem extends RenderSystem implements EntityListener, IDisposeable {
 	
@@ -68,8 +67,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	private MapSystem mapSys;
 	private CameraSystem camSys;
 	private OrthographicCamera zoomOutCamera;
-	private ShaderProgram coefficientsShader;
-	private ShaderProgram positionShader;
 	public static Texture atlasTexture;// = new Texture(Gdx.files.internal("tilesprocessed.png"));
 	private BufferStartSystem bufferSys;
 
@@ -100,8 +97,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		
 		//spriteShader = shaderSys.spriteShader;
 		
-		coefficientsShader = shaderSys.coeffsShader;
-		positionShader = shaderSys.posShader;
 		//shader = createDefaultShader();
 		bufferSys = engine.getSystem(BufferStartSystem.class);
 
@@ -257,7 +252,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		}
 		
 		x0 -= 1;//meh, dupe rendering doesn't work without this4
-		//start();
 		drawColors();
 		drawIndexVariables();
 
@@ -326,40 +320,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 
 	}
 
-	private void start() {
-		batch.getProjectionMatrix().setToOrtho2D(0, 0, indexBuffer.getWidth(), indexBuffer.getHeight());
-		indexBuffer.begin();
-		Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-		batch.setShader(null);
-		batch.begin();
-		batch.draw(indexTexture, 0, 0);
-		batch.end();
-		batch.setShader(coefficientsShader);
-		lights.setUniformsNew(coefficientsShader, shaderSys.shader, positionShader);
-		batch.begin();
-		//any texture
-		batch.draw(indexTexture, 0, 2, indexBuffer.getWidth(), 1);
-		batch.end();
-
-		batch.setShader(positionShader);
-		//lights.setUniformsNew(coefficientsShader, shader, positionShader);
-		batch.begin();
-		//any texture
-		batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), 1);
-		batch.end();
-
-		batch.setShader(null);
-		batch.setColor(Color.WHITE);
-		batch.begin();
-		drawColorRamp(batch, indexBuffer.getWidth());
-		batch.end();
-
-
-		indexBuffer.end();
-
-	}
-
 	public void drawColors(){
 		indexBuffer.begin();
 		batch.getProjectionMatrix().setToOrtho2D(0, 0, indexBuffer.getWidth(), indexBuffer.getHeight());
@@ -375,80 +335,17 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	}
 
 	private void drawIndexVariables() {
+		lights.uploadLights(shaderSys.shader);
 		indexBuffer.begin();
 		batch.getProjectionMatrix().setToOrtho2D(0, 0, indexBuffer.getWidth(), indexBuffer.getHeight());
-
 		batch.setShader(null);
 		batch.setColor(Color.WHITE);
 		batch.enableBlending();
-
-		lights.setUniformsNew(coefficientsShader, shaderSys.shader, positionShader);
-		batch.setShader(null);
-		batch.begin();
-		drawCoefficients(batch, indexBuffer.getWidth());
-		//any texture
-		//batch.draw(indexTexture, 0, 2, indexBuffer.getWidth(), 1);
-		batch.end();
-		if (false){
-			batch.setShader(positionShader);
-			batch.begin();
-			//drawCoefficients(batch, indexBuffer.getWidth());
-			//any texture
-			batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), 1);
-			batch.end();
-		} else {
-			batch.begin();
-			//any texture
-			drawPositions(batch, indexBuffer.getWidth());
-			//batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), 1);
-			batch.end();
-		}
-
-		batch.setShader(null);
-		batch.setColor(Color.WHITE);
 		batch.begin();
 		drawColorRamp(batch, indexBuffer.getWidth());
 		batch.end();
 		//drawIndexVariables();
 		indexBuffer.end();
-	}
-
-	private void drawPositions(SpriteBatchN batch, int width) {
-		Sprite s = Animations.blank;
-		s.setSize(1f, 1f);
-		for (int layer = 0, pixel = 0; layer < LightRenderSystem.N_LAYERS; layer++)
-			for (int light = 0; light < NUM_LIGHTS; light++){
-				//int color = c.toIntBits();
-				s.setPosition(pixel, 3);
-				vec3.set(lights.pos[layer * NUM_LIGHTS * 3 +light*3]
-						, lights.pos[layer * NUM_LIGHTS * 3 +light*3+1]
-						, lights.pos[layer * NUM_LIGHTS * 3 +light*3+2]);
-				//vec3.scl(1f, COEFFS_Y_SCALAR, COEFFS_Z_SCALAR);
-				s.setColor(vec3.x, vec3.y, vec3.z, 1f);
-				//if (pixel%4==1) s.setColor(1f, 0f, 1f, 1f);
-				s.draw(batch);
-				pixel++;
-			}
-	}
-	private Vector3 vec3 = new Vector3();
-	public static final float COEFFS_Y_SCALAR = 1f / 10f;
-	public static final float COEFFS_Z_SCALAR = 1f / 50f;
-	private void drawCoefficients(SpriteBatchN batch, int width) {
-		Sprite s = Animations.blank;
-		s.setSize(1f, 1f);
-		for (int layer = 0, pixel = 0; layer < LightRenderSystem.N_LAYERS; layer++)
-			for (int light = 0; light < NUM_LIGHTS; light++){
-				//int color = c.toIntBits();
-				s.setPosition(pixel, 2);
-				vec3.set(lights.falloff[layer * NUM_LIGHTS * 3 +light*3]
-						, lights.falloff[layer * NUM_LIGHTS * 3 +light*3+1]
-						, lights.falloff[layer * NUM_LIGHTS * 3 +light*3+2]);
-				vec3.scl(1f, COEFFS_Y_SCALAR, COEFFS_Z_SCALAR);
-				s.setColor(vec3.x, vec3.y, vec3.z, 1f);
-				//if (pixel%4==1) s.setColor(1f, 0f, 1f, 1f);
-				s.draw(batch);
-				pixel++;
-			}
 	}
 
 	public static void drawAllWhiteColorRamp(SpriteBatchN batch) {
