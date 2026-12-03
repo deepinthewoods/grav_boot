@@ -1,15 +1,10 @@
 package com.niz.ui.edgeUI;
 
-import com.niz.observer.SubjectKeys;
 
-import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.ui.BeltButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
@@ -18,18 +13,12 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Scaling;
 import com.niz.Data;
 import com.niz.anim.Animations;
-import com.niz.component.Inventory;
-import com.niz.component.ItemInput;
-import com.niz.component.Race;
 import com.niz.item.Doing;
 import com.niz.item.ItemDef;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
 public class DoingLabel extends Stack{
 	
 	private static final String TAG = "doing label";
-	ComponentMapper<Race> raceM = ComponentMapper.getFor(Race.class);
 	public int index;
 	Image limbImage, typeImage;
 	private TextureRegionDrawable limbDrawable;
@@ -40,17 +29,11 @@ public class DoingLabel extends Stack{
 	public boolean selected;
 	private int screenWidth;
 	private Actor leftPad;
-	private boolean left;
 	private TextureRegionDrawable typeDrawable;
-	protected ItemInput c = new ItemInput();
-	private Subject toastNotifier;
-	private BeltButton butt;
+	private long playerId;
+	private int slot, hash, doingIndex;
 
 	public DoingLabel(int i, Skin skin, EngineNiz engine) {
-		//super("--"+i, skin, "iteminfo");
-		super();
-		toastNotifier = engine.getSubject(SubjectKeys.TOAST);
-
 		index = i;
 		//typeImage = new Image(Animations.doingTypeImages[0]);
 		limbImage = new Image(Animations.doingLimbImages[0]);
@@ -74,16 +57,8 @@ public class DoingLabel extends Stack{
 		this.addListener(new ClickListener(){
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
-				DoingLabel l= (DoingLabel) event.getListenerActor();
-				BeltButton b = l.butt;
-				if (b == null) return;
-				if (b.item == null) b.item = Inventory.defaultItem;
-				c.value = index;
-				c.item = b.item;
-				c.butt = b;
-				c.left = left;
-				Gdx.app.log("doinglabel", "doingslot after "+c.value);
-				toastNotifier.notify(b.e, Event.CHANGE_DOING_SLOT, c);
+				if (disableDraw) return;
+				engine.commands.selectDoing(playerId, slot, hash, doingIndex);
 				event.handle();
 				super.clicked(event, x, y);
 			}
@@ -114,14 +89,11 @@ public class DoingLabel extends Stack{
 	}
 	
 
-	public boolean set(ItemDef def, int i, Entity e, boolean left, BeltButton but) {
-		//if (left)
-			//setX((screenWidth/3) - w*.7f*.5f);  
-		//else
-		//	setX((screenWidth/3)*2 - w*.7f*.5f);;  
-		butt = but;
-		this.left = left;
-		Race race = raceM.get(e);
+	public boolean set(ItemDef def, int i, long playerId, int slot, int hash) {
+		this.playerId = playerId;
+		this.slot = slot;
+		this.hash = hash;
+		doingIndex = i;
 		setScale(1);
 		if (i < def.doings.size){
 			doing = def.doings.get(i);
@@ -130,12 +102,6 @@ public class DoingLabel extends Stack{
 			disableDraw = false;
 			this.setTouchable(Touchable.enabled);
 			//setSize(w, h);
-			if (!race.enabledLimb[doing.limbIndex]){
-				disableDraw = true;
-				limbImage.setScale(0f);
-				typeImage.setScale(0f);
-				setScale(0);
-			}
 		} else {
 			disableDraw = true;
 			limbImage.setScale(0, 0);
@@ -167,11 +133,8 @@ public class DoingLabel extends Stack{
 /**
  * package com.niz.ui.edgeUI;
 
-import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.niz.anim.Animations;
 import com.niz.item.ItemDef;

@@ -14,12 +14,11 @@ import com.niz.action.ActionList;
 import com.niz.actions.AJumpCharSelect;
 import com.niz.actions.APlayer;
 import com.niz.component.Control;
+import com.niz.component.Belt;
 import com.niz.component.DragOption;
-import com.niz.component.Inventory;
 import com.niz.component.Light;
 import com.niz.component.Player;
 import com.niz.component.SelectedPlayer;
-import com.niz.ui.edgeUI.InventoryScreen;
 
 public class SelectedPlayerSystem extends EntitySystem {
 	ComponentMapper<SelectedPlayer> playerM = ComponentMapper.getFor(SelectedPlayer.class);
@@ -30,10 +29,8 @@ public class SelectedPlayerSystem extends EntitySystem {
 	private EngineNiz engine;
 	private ImmutableArray<Entity> dragEntities;
 	private Factory factory;
-	private InventoryScreen invScreen;
 
-	public SelectedPlayerSystem(Factory factory, InventoryScreen invS) {
-		invScreen = invS;
+	public SelectedPlayerSystem(Factory factory) {
 
 		this.factory = factory;
 	}
@@ -67,6 +64,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			
 			Player pl = engine.createComponent(Player.class);
 			e.add(pl);
+			e.add(engine.createComponent(Belt.class));
 			e.add(new Light());
 			//Gdx.app.log("sel pl sys", "do" + e.getId());
 			for (int j = 0; j < dragEntities.size(); j++){
@@ -81,7 +79,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			con.pressed[Input.JUMP] = false;
 			//e.remove(Physics.class);
 			SelectedPlayer sel = e.getComponent(SelectedPlayer.class);
-			factory.selected(engine, sel, e, invScreen);
+			factory.selected(engine, sel, e);
 			e.remove(SelectedPlayer.class);
 			//e.getComponent(Inventory.class).equipAll(e);
 

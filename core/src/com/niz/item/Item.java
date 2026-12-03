@@ -25,9 +25,7 @@ public class Item implements Poolable, Component{
 	public void reset() {
 		count = 0;
 		id = 0;
-		for (;modifiers.size > 0;){
-			Pools.free(modifiers.pop());
-		}
+		modifiers.clear();
 		
 		
 	}
@@ -70,6 +68,6 @@ public class Item implements Poolable, Component{
 	}
 	
 	public boolean canStack(Item item) {
-        return item.id == id;
+        return item.id == id && modifiers.size == 0 && item.modifiers.size == 0;
     }
 }

@@ -4,5 +4,8 @@ import com.badlogic.ashley.signals.Signal;
 
 /** Engine-owned home for one final Ashley Signal per migrated event. */
 public final class GameEvents {
+    public final Signal<InventoryChanged> inventoryChanged = new Signal<>();
+    public final Signal<AimArrow> aimArrow = new Signal<>();
+    public final Signal<BeltToast> beltToast = new Signal<>();
     public final Signal<DoorsAvailable> doorsAvailable = new Signal<>();
 }

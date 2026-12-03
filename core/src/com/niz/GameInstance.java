@@ -36,10 +36,8 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.niz.action.ActionList;
 import com.niz.action.ProgressAction;
-import com.niz.actions.ADestroy;
 import com.niz.actions.ANotRun;
 import com.niz.actions.AStand;
-import com.niz.actions.AThrow;
 import com.niz.anim.Animations;
 import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.BooleanInput;
@@ -48,10 +46,9 @@ import com.niz.component.DragController;
 import com.niz.component.Pathfind;
 import com.niz.component.Physics;
 import com.niz.component.Player;
+import com.niz.component.DragOption;
 import com.niz.component.Position;
-import com.niz.component.Race;
 import com.niz.component.SelectedPlayer;
-import com.niz.component.SpriteAnimation;
 import com.niz.component.VectorInput;
 import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
@@ -98,7 +95,6 @@ public class GameInstance implements Screen {
 	InventoryScreen invScreen;
 	private ShapeRenderer shapeR;
 	private Subject menuKeySubject;
-	private Subject invRefreshSubject;
 	private CharacterScreen charScreen;
 	BooleanInput invToggleComponent = new BooleanInput();
 	private MainMenu mainMenuScreen;
@@ -185,7 +181,6 @@ public class GameInstance implements Screen {
 						public boolean keyDown(int keycode) {
 							switch (keycode){
 							case Keys.ESCAPE:case Keys.BACK:
-								//invRefreshSubject.notify(null, Event.INVENTORY_REFRESH, null);
 								invToggleComponent.value = false;
 								if (stage.getActors().contains(mainMenuScreen.getTable(), false)) return false;
 								menuKeySubject.notify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
@@ -206,8 +201,8 @@ public class GameInstance implements Screen {
 						public boolean keyTyped(char character) {return false;				}
 						@Override
 						public boolean touchDown(int screenX, int screenY, int pointer,	int button) {
-							if (engine.getSystem(PlayerSystem.class).getEntities().size() == 0) return false;
-							Entity player = engine.getSystem(PlayerSystem.class).getEntities().get(0);
+							if (playerEntities.size() == 0) return false;
+							Entity player = playerEntities.get(0);
 							ActionList plact = player.getComponent(ActionList.class);
 							Pathfind pathC = engine.createComponent(Pathfind.class);
 							Vector2 plpos = player.getComponent(Position.class).pos;
@@ -239,7 +234,6 @@ public class GameInstance implements Screen {
 					defaultCam = new OrthographicCamera(1f, 1f);
 					defaultCam.setToOrtho(true, 1f, 1f);
 					menuKeySubject = engine.getSubject(SubjectKeys.INVENTORY_TOGGLE);
-					invRefreshSubject = engine.getSubject(SubjectKeys.INVENTORY_REFRESH);
 					zoomSubject = engine.getSubject(SubjectKeys.ZOOM_INPUT);
 					zoomInput = new ZoomInput();
 					zoomInput.zoom = 1f;
@@ -344,7 +338,7 @@ public class GameInstance implements Screen {
 
 					charScreen.invScreen = invScreen;
 					settingsScreen.invScreen = invScreen;
-					engine.addSystem(new SelectedPlayerSystem(factory, invScreen));
+					engine.addSystem(new SelectedPlayerSystem(factory));
 
 						break;case 24:
 
@@ -355,9 +349,8 @@ public class GameInstance implements Screen {
 
 					break;case 25:
 
-					playerInput = new PlayerInputSystem(engine, invScreen);
+					playerInput = new PlayerInputSystem();
 					engine.addSystem(playerInput);
-					engine.addSystem(new PlayerSystem());
 					Gdx.input.setInputProcessor(mux);
 					//break;case 26:
 
@@ -483,7 +476,6 @@ public class GameInstance implements Screen {
 		resC.v.x = width;
 		resC.v.y = height;
 		engine.getSubject(SubjectKeys.RESIZE).notify(null, Event.RESIZE, resC);
-		//engine.getSubject(SubjectKeys.INVENTORY_REFRESH).notify(null, Event.INVENTORY_REFRESH, resC);
 	}
 	private VectorInput resC = new VectorInput();
 	private boolean showingLogo = true
@@ -492,6 +484,7 @@ public class GameInstance implements Screen {
 	public void dispose() {
 		saveActiveWorld();
 		if (invScreen != null) invScreen.dispose();
+		if (mainMenuScreen != null) mainMenuScreen.dispose();
 		engine.dispose();
 		Animations.dispose();
 		if (stage != null) stage.dispose();
@@ -631,10 +624,10 @@ public class GameInstance implements Screen {
 	}
 
 	private void saveActiveWorld() {
-		if (invScreen == null || playerEntities.size() == 0) return;
+		if (playerEntities == null || playerEntities.size() == 0) return;
 		EntitySerializationSystem saves = engine.getSystem(EntitySerializationSystem.class);
 		if (saves != null && saves.worldDef != null && saves.worldDef.folder != null){
-			saves.saveAllNow(invScreen.belt);
+			saves.saveAllNow();
 		}
 	}
 
@@ -660,7 +653,7 @@ public class GameInstance implements Screen {
 
 
 	
-	public void startNewGame(WorldDefinition def){
+	private void enterWorld(WorldDefinition def, boolean restore){
 		stage.clear();
 		invScreen.addTo(stage);
 		invScreen.changeToHUD();
@@ -680,23 +673,31 @@ public class GameInstance implements Screen {
 		overworld.worldDef = def;
 		ParallaxBackgroundSystem parall = engine.getSystem(ParallaxBackgroundSystem.class);
 		if (parall != null) parall.setProcessing(true);
-		playerArr = Data.entityArrayPool.obtain();
+		Array<PooledEntity> playerArr = Data.entityArrayPool.obtain();
+		if (restore) {
+			factory.loadPlayer(engine, playerArr);
+			ImmutableArray<Entity> choices = engine.getEntitiesFor(Family.all(DragOption.class).get());
+			for (int i = choices.size() - 1; i >= 0; i--) engine.removeEntity(choices.get(i));
+			overworld.stopNewGameScreen();
+		}
 
 		overworld.startLoadingChunksFor(playerArr);
-		playerArr = null;
 		engine.getSystem(PathfindingUpdateSystem.class).setJumpPaths();
 	}
 	
-	Array<PooledEntity> playerArr;// = new Array<PooledEntity>();
+
 
 	public void startWorld(WorldDefinition def) {
-		// TODO(B9): Restore player.e when available. For now every world uses the selected character.
+		if (def.folder.child("player.e").exists()) {
+			enterWorld(def, true);
+			return;
+		}
 		DragControllerSystem drag = engine.getSystem(DragControllerSystem.class);
 		Entity player = drag.getSelectedPlayerEntity();
 		if (player == null) return;
 		SelectedPlayer sel = new SelectedPlayer();
 		sel.def = def;
 		player.add(sel);
-		startNewGame(def);
+		enterWorld(def, false);
 	}
 }

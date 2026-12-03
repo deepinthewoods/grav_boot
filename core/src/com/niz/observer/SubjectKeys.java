@@ -10,10 +10,7 @@ public final class SubjectKeys {
     public static final String ZOOM = "zoom";
     public static final String RESIZE = "resize";
     public static final String INVENTORY_TOGGLE = "inventoryToggle";
-    public static final String INVENTORY_REFRESH = "inventoryRefresh";
-    public static final String EQUIP_ITEM = "equipitem";
     public static final String POPULATE_PAPERDOLL = "populatepaperdoll";
-    public static final String TOAST = "toast";
     public static final String HEALTH = "health";
     public static final String PLAYER_SELECT = "playerselect";
     public static final String ROOM_EDITOR = "roomeditor";
@@ -30,10 +27,7 @@ public final class SubjectKeys {
             case ZOOM:
             case RESIZE:
             case INVENTORY_TOGGLE:
-            case INVENTORY_REFRESH:
-            case EQUIP_ITEM:
             case POPULATE_PAPERDOLL:
-            case TOAST:
             case HEALTH:
             case PLAYER_SELECT:
             case ROOM_EDITOR:

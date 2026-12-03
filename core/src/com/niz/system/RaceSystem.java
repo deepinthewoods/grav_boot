@@ -1,10 +1,11 @@
 package com.niz.system;
 
 import com.niz.observer.SubjectKeys;
+import com.badlogic.ashley.signals.Listener;
+import com.niz.game.events.InventoryChanged;
 
 import java.util.Random;
 
-import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -13,8 +14,6 @@ import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntArray;
 import com.badlogic.gdx.utils.Pools;
 import com.niz.Data;
@@ -55,50 +54,41 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 	private Subject subject;
 	private ImmutableArray<Entity> entities;
 
+	private EngineNiz engine;
+	private final Listener<InventoryChanged> inventoryListener =
+			(signal, event) -> refreshEquipment(event.playerId);
+
+	private void refreshEquipment(long playerId) {
+		Entity e = engine.getEntity(playerId);
+		Inventory inv = invM.get(e);
+		if (!inv.dirtyLimbs) return;
+		Race race = raceM.get(e);
+		SpriteAnimation anim = animM.get(e);
+		if (race == null || anim == null) return;
+		for (int limb = 0; limb < anim.itemLayersByLimbIndex.length; limb++) {
+			int layer = anim.itemLayersByLimbIndex[limb];
+			if (layer >= 0 && race.limbTotals[limb] == 0)
+				anim.overrideSpriteForLayer(layer, Animations.itemLayers[inv.getItemIDByLimb(limb)]);
+		}
+	}
+
 	@Override
 	public void addedToEngine(Engine engine) {
-		subject = ((EngineNiz) engine).getSubject(SubjectKeys.POPULATE_PAPERDOLL);
+		this.engine = (EngineNiz)engine;
+		subject = this.engine.getSubject(SubjectKeys.POPULATE_PAPERDOLL);
 		subject.add(this);
 		Family family = Family.all(Race.class, SpriteAnimation.class, Inventory.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
-		Subject changedSubject = ((EngineNiz) engine).getSubject(SubjectKeys.EQUIP_ITEM);
-		changedSubject.add(new Observer(){
+		((EngineNiz)engine).events.inventoryChanged.add(inventoryListener);
 
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				if (e == null) return;
-				Race r = raceM.get(e);
-				SpriteAnimation anim = animM.get(e);
-				Inventory inv = invM.get(e);
-				//Gdx.app.log(TAG, "EQUIP ITEM NOTIFICATION");
-
-				for (int i = 0; i < anim.itemLayersByLimbIndex.length; i++){
-					if (r.limbTotals[i] == 0 ){
-						int layerID = anim.itemLayersByLimbIndex[i];
-						int itemID = inv.getItemIDByLimb(i);
-						if (layerID == -1) continue;
-						AnimationContainer layer = anim.overrideSpriteForLayer(layerID, Animations.itemLayers[itemID]);
-						if (Animations.itemLayers[itemID] == null) return;
-						if (layer.layers == null) throw new GdxRuntimeException("jhkl");
-						if (layer.layers.size == 0) throw new GdxRuntimeException("dfjhkl");
-						//layer.layers.get(0).angleDependantFlip = false;
-						//anim.isAngleFlipLayer[layerID] = false;
-						//anim.adjustedLeft[layerID] = true;
-						//anim.resetItemLimbAngleFlipped(i);
-						//anim.syncAllTimesWithLayer(anim.back_leg);
-						
-					}
-					r.oldLimbTotals[i] = r.limbTotals[i];
-				}
-			}
-			
-		});
 	}
 
 	@Override
 	public void removedFromEngine(Engine engine) {
-		
+		((EngineNiz)engine).events.inventoryChanged.remove(inventoryListener);
+		subject.remove(this);
+		engine.removeEntityListener(this);
 	}
 
 	@Override

@@ -1,27 +1,20 @@
 package com.badlogic.gdx.scenes.scene2d.ui;
 
 
-import com.badlogic.ashley.core.Entity;
 import com.niz.Main;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
-import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Scaling;
 import com.niz.SimplexNoise;
 import com.niz.anim.Animations;
-import com.niz.component.Inventory;
 import com.niz.component.Light;
-import com.niz.item.Item;
+import com.niz.game.view.InventoryView.Entry;
 import com.niz.item.ItemDef;
-import com.niz.system.InventorySystem;
 import com.niz.system.SpriteAnimationSystem;
 
 
@@ -36,10 +29,9 @@ public class InventoryButton extends Button{
 	private boolean shaking;
 	private float shakeDelta, shakeAccum;
 	//public ItemDef def;
-	public Item item;
+	public Entry item;
 	public String amountLabel = "";
 	public int hash;
-	public Entity e;
 	private TextureRegionDrawable drawable;
 	static SimplexNoise noise = new SimplexNoise();
 	int seed;
@@ -70,7 +62,7 @@ public class InventoryButton extends Button{
 	public void draw(Batch batch, float parentAlpha) {
 		if (item == null) return;
 		//if (true) return;
-		ItemDef def = Inventory.defs.get(item.id);
+		ItemDef def = item.definition();
 
 		if (def.isBlock )
 			addBlockDraw(this, shaking);
@@ -110,22 +102,11 @@ public class InventoryButton extends Button{
 	}
 
 
-	public void setFrom(Item item, Entity e) {
-		if (e == null) throw new GdxRuntimeException("nill e");
-		if (item == null){
-			hash = 0;
-			return;
-			//throw new GdxRuntimeException("ojd");
-		} 
-		if (item.count <= 0){
-			hash = 0;
-			item = Inventory.defaultItem;
-			getImage().setDrawable(Animations.itemDrawables[0]);
-			amountLabel = "";
-			//Gdx.app.log(TAG,  "USING DEFAULT ITEM");
+	public void setFrom(Entry item) {
+		if (item == null) {
+			unSet();
 			return;
 		}
-		this.e = e;
 		hash = item.hash;
 		drawable = Animations.itemDrawables[item.id];
 		getImage().setDrawable(drawable);
@@ -140,7 +121,8 @@ public class InventoryButton extends Button{
 	public void unSet() {
 		hash = 0;
 		item = null;
-		e = null;
+		amountLabel = "";
+		getImage().setDrawable(null);
 	}
 	static Vector2 v = new Vector2(), v2 = new Vector2();
 	public void draw2(SpriteBatchN batch, float alpha) {

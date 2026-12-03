@@ -2,12 +2,11 @@ package com.niz.ui.edgeUI;
 
 import com.niz.observer.SubjectKeys;
 
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.niz.GameInstance;
-import com.niz.component.Inventory;
+import com.niz.game.view.InventoryView;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject;
 import com.niz.ui.elements.BackgroundDrag;
@@ -19,6 +18,7 @@ import com.niz.ui.elements.UIElement;
  */
 public class MainMenu extends EdgeUI implements Observer {
 
+    private final Subject playerSelection;
     private final ItemDisplay itemDisplay;
     private final MainMenuTable menuTable;
 
@@ -36,7 +36,8 @@ public class MainMenu extends EdgeUI implements Observer {
         //sides[1].max = new UIElement[1];
         table.row();
 
-        game.engine.getSubject(SubjectKeys.PLAYER_SELECT).add(this);
+        playerSelection = game.engine.getSubject(SubjectKeys.PLAYER_SELECT);
+        playerSelection.add(this);
 
         sides[2] = new UITable();
         sides[2].min = new UIElement[1];
@@ -103,7 +104,11 @@ public class MainMenu extends EdgeUI implements Observer {
 
     @Override
     public void onNotify(Entity e, Subject.Event event, Object c) {
-        itemDisplay.setFor(e.getComponent(Inventory.class), e);
+        itemDisplay.setFor(new InventoryView(e));
+    }
+
+    public void dispose() {
+        playerSelection.remove(this);
     }
 
     @Override

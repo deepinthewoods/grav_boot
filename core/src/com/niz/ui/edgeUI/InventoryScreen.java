@@ -2,17 +2,14 @@ package com.niz.ui.edgeUI;
 
 import com.niz.observer.SubjectKeys;
 
-import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasSprite;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -46,18 +43,16 @@ import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.viewport.Viewport;
-import com.niz.GameInstance;
 import com.niz.Input;
 import com.niz.Main;
 import com.niz.anim.Animations;
-import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.BooleanInput;
 import com.niz.component.HealthChangeInfo;
-import com.niz.component.Inventory;
-import com.niz.component.ItemInput;
-import com.niz.component.Race;
+import com.niz.game.events.AimArrow;
+import com.niz.game.events.InventoryChanged;
+import com.niz.game.events.BeltToast;
+import com.niz.game.view.InventoryView;
 import com.niz.game.events.DoorsAvailable;
-import com.niz.item.Doing;
 import com.niz.item.Item;
 import com.niz.item.ItemDef;
 import com.niz.observer.Observer;
@@ -77,10 +72,8 @@ import com.niz.ui.elements.UIElement;
 
 
 public class InventoryScreen extends EdgeUI implements Observer{
-	private static ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
-	private static ComponentMapper<Race> raceM = ComponentMapper.getFor(Race.class);
 
-	public static final int BELT_SLOTS = 8;
+	public static final int BELT_SLOTS = InventoryView.SLOTS;
 	private static final String TAG = "inv scre";
 	private static final int TOTAL_TOAST_LABELS = 16;
 	private static final float TOAST_SPEED = 1f;
@@ -101,7 +94,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	//private InventoryInformationDisplay invDisplay;
 	private boolean showInv, showDoorButton;
 	public boolean on = true;
-	private Subject invRefreshSubject;
 	private BackgroundClickDrag backgroundDragger;
 	private CharacterScreen charScreen;
 	private SettingsScreen settingsScreen;
@@ -110,20 +102,14 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private Table doorTable;
 	private float playerHealth = 0f;
 
+	private final Observer healthListener = (e, event, payload) -> {
+		HealthChangeInfo info = (HealthChangeInfo)payload;
+		if (info.isPlayer) playerHealth = info.health / (float)info.maxHealth;
+	};
+
 	public InventoryScreen(final EngineNiz engine, Skin skin, CharacterScreen charScr, SettingsScreen setScr, ShaderProgram indexedShader){
 		this.engine = engine;
-		Subject healthChangeNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.HEALTH);
-		healthChangeNotifier.add(new Observer(){
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				HealthChangeInfo info = (HealthChangeInfo) c;
-				if (info.isPlayer){
-					playerHealth = info.health / (float)info.maxHealth;
-					Gdx.app.log(TAG, "FDSKJJFDKLSJFASDKJFSLKFJSD");
-				}
-			}
-		});
+		engine.getSubject(SubjectKeys.HEALTH).add(healthListener);
 		this.shader = indexedShader;
 		u_index_texture = shader.getUniformLocation("u_index_texture");
 		u_texture = shader.getUniformLocation("u_texture");
@@ -187,8 +173,9 @@ public class InventoryScreen extends EdgeUI implements Observer{
         //sides[1].max = new UIElement[1];
         //table.row();
         
-        invRefreshSubject = engine.getSubject(SubjectKeys.INVENTORY_REFRESH);
-        invRefreshSubject.add(this);
+        engine.events.inventoryChanged.add(inventoryListener);
+        engine.events.aimArrow.add(arrowListener);
+        engine.events.beltToast.add(toastListener);
         engine.getSubject(SubjectKeys.RESIZE).add(this);
         engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
         engine.getSubject(SubjectKeys.SCREEN).add(this);
@@ -299,12 +286,10 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private boolean toastOn;
 	private float toastTimer = 9999f;
 	private int toastSelectedIndex;
-	private int totalDoings = 1;
 
 	Label toastTitleLabel;
 	Array<DoingLabel> toastLabels = new Array<DoingLabel>();
 	private Stage theStage;
-	private Subject toastSubject;
 	@Override
 	public void init(Skin skin, Stage stage, EngineNiz engine) {
 		// TODO Auto-generated method stub
@@ -327,114 +312,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 			toastLabels.add(lab);
 		}
 		
-		final Skin skinn = skin;
-		toastSubject = engine.getSubject(SubjectKeys.TOAST);
-		toastSubject .add(new Observer(){
-
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				//Gdx.app.log(TAG, "NOTIFY" + event);
-				 if (event == Event.STOP_TOAST){
-				 	//Gdx.app.log(TAG, "stop toast");
-					toastOn = false;
-					toastTimer = 0;
-					for (int i = 0; i < toastLabels.size; i++){
-						//Label prev = toastTitleLabel;
-						//if (i != 0) prev = toastLabels.get(i-1);
-						DoingLabel lab = toastLabels.get(i);
-						lab.setTouchable(Touchable.disabled);
-						lab.setScale(0f, 0f);
-					}
-					//if (true)throw new GdxRuntimeException("hkl");
-
-				} else if (event == Event.CHANGE_DOING_SLOT) {
-					//if (e == null) throw new GdxRuntimeException("jkds");
-					
-					ItemInput input = (ItemInput) c;
-					if (input.item == null) {
-						toastTimer = 9999;
-						return;
-					}
-					//input.value %= totalDoings;
-					ItemDef def = input.item.getDef();
-					 toastTitleLabel.setText(""+def.name);
-					//toastSelectedIndex = input.value;
-					//for (int i = 0; i < toastLabels.size; i++){
-					//Gdx.app.log(TAG, "toast" + toastSelectedIndex+" "+input.value + "  "+ totalDoings);
-					toastSelectedIndex = input.value;
-					if (toastSelectedIndex < 0) toastSelectedIndex += totalDoings;
-					if (toastSelectedIndex >= totalDoings) toastSelectedIndex -= totalDoings;
-					//Gdx.app.log(TAG, "toast" + toastSelectedIndex+" "+input.value);
-					//}
-					int adjustedIndex = 0;
-					for (int i = 0; i < toastLabels.size; i++){
-						float prevHeight, prevY, prevWidth, prevX;
-						DoingLabel lab = toastLabels.get(i);
-						if (i == 0){
-							prevHeight = toastTitleLabel.getHeight();
-							prevY = toastTitleLabel.getY();
-							prevY = Gdx.graphics.getHeight() - Main.prefs.inventory_button_height - lab.getHeight();
-							prevWidth = 0;//toastTitleLabel.getWidth();
-							prevX = 0;//toastTitleLabel.getX();
-						} else {
-							prevHeight = toastLabels.get(i-1).getHeight();
-							prevY = toastLabels.get(i-1).getY();
-							prevWidth =  toastLabels.get(i-1).getWidth();
-							prevX =  toastLabels.get(i-1).getX();
-						}
-						//Label prev = toastTitleLabel;
-						//if (i != 0) prev = toastLabels.get(i-1);
-						//Gdx.app.log(TAG, "prevw " +prevWidth + "  from " + prevX);
-						lab.setX(prevX + prevWidth);
-						lab.setY(prevY );
-						//lab.setX(0);;
-						//if (input.value == i) text += "* ";
-						//if (i < def.doings.size) text += def.doings.get(i).name;
-						//if (input.value == i)lab.setStyle(skinn.get("iteminfoselected", LabelStyle.class));
-						//else lab.setStyle(skinn.get("iteminfo", LabelStyle.class));
-						if (adjustedIndex >= def.doings.size){
-							if (adjustedIndex == def.doings.size)totalDoings = i;
-							lab.setNotSelected(skinn);
-							lab.set(def, adjustedIndex, e, input.left, input.butt);
-							adjustedIndex++;
-							continue;
-						}
-						if (e == null) return;
-						Race race = raceM.get(e);
-						while (adjustedIndex < def.doings.size && !race.enabledLimb[def.doings.get(adjustedIndex).limbIndex] ){
-							adjustedIndex++;
-						}
-						
-						if (i == toastSelectedIndex){
-							lab.setSelected(skinn);
-							input.butt.doingSlot = adjustedIndex;
-						}
-						else lab.setNotSelected(skinn);
-						
-						lab.set(def, adjustedIndex, e, input.left, input.butt);
-						
-						adjustedIndex++;
-						//Gdx.app.log(TAG, "done t " + toastSelectedIndex+" "+input.value + "  "+ totalDoings);
-					}
-					totalDoings = adjustedIndex+1;
-					if (showInv){
-						this.onNotify(e, Event.STOP_TOAST, null);
-					}
-					//table.invalidateHierarchy();
-				} else if (event == Event.BELT_TOUCH_START){
-				
-					//if (true) throw new GdxRuntimeException("dsfjkhl;ksd");
-					if (!showInv){
-						toastOn = true;
-						toastTimer = 0;
-						
-					}
-				}
-				
-			}
-			
-		});
 		invToggleComponent.value = false;
 		this.onNotify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
 		this.onNotify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
@@ -450,54 +327,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		//Gdx.app.log(TAG,  "notify " + event);
-		if (event == Event.BELT_REMOVE_DUPES){
-			Item item = (Item) c;
-			for (int i = 0; i <  InventoryScreen.BELT_SLOTS; i++){
-				BeltButton butt = belt.buttons[i];
-				if (butt.hash == item.hash){
-					butt.unSet();
-				}
-				
-			}
-			
-		}
-		else if (event == Event.BELT_REFRESH ){
-
-			Inventory in = (Inventory) c;
-			for (int i = 0; i <  InventoryScreen.BELT_SLOTS; i++){
-				BeltButton butt = belt.buttons[i];
-				
-				if (butt == null) throw new GdxRuntimeException("button null");
-				Item item = in.getItem(butt.hash);
-				if (item == null) {
-					butt.getImage().setDrawable(null);
-					//Gdx.app.log(TAG,  "no item "+i);
-
-
-					continue;
-					//throw new GdxRuntimeException("jkljkl");
-				}
-				ItemDef def = item.getDef();
-				//Gdx.app.log(TAG,  "blet redtawafr");
-				//butt.invalidateHierarchy();
-				//butt.setFrom(item, e);
-				//butt.getImage().setDrawable(Animations.itemDrawables[def.id]);
-				//butt.getImage().setRotation(20f);
-				//butt.getImage().setOrigin(Align.center);
-				butt.setFrom(item, e);
-			}
-			Table t = (Table)(belt.actor);//.invalidateAll();
-			
-			//t.invalidateHierarchy();
-			
-		} else if (event == Event.INVENTORY_REFRESH){
-			Inventory inventory = (Inventory) c;
-			if (e == null) throw new GdxRuntimeException("null e");
-			inv.setFor(inventory, e);
-			belt.inv = inventory;
-			//sides[3].hide();;
-			//sides[5].hide();;
-		}else if (event == Event.RESIZE){
+		if (event == Event.RESIZE){
 		
 			
 			
@@ -562,7 +392,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		} else if (event == Event.INVENTORY_TOGGLE){
 			if (on){
 				
-				//toastSubject.notify(e, Event.STOP_TOAST, c);
 				BooleanInput b = (BooleanInput) c;
 				b.value ^= false;
 				if (settingsOn){
@@ -616,6 +445,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 					} else {
 						//Gdx.app.log(TAG, "show inv");
 						showInv = true;
+						hideToast();
 						sides[3].unHide();
 						sides[7].unHide();
 						sides[6].hide();
@@ -652,10 +482,13 @@ public class InventoryScreen extends EdgeUI implements Observer{
 
 	public void dispose() {
 		engine.events.doorsAvailable.remove(doorListener);
+		engine.getSubject(SubjectKeys.HEALTH).remove(healthListener);
 		engine.getSubject(SubjectKeys.SCREEN).remove(this);
 		engine.getSubject(SubjectKeys.RESIZE).remove(this);
 		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).remove(this);
-		invRefreshSubject.remove(this);
+		engine.events.inventoryChanged.remove(inventoryListener);
+		engine.events.aimArrow.remove(arrowListener);
+		engine.events.beltToast.remove(toastListener);
 		roomEditor.dispose();
 	}
 
@@ -1225,12 +1058,60 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		});
 	}
 
-	public void setDrawArrow(Entity e, Vector2 rotation) {
+	private InventoryView inventory;
+	private int toastSlot;
+	private final Listener<InventoryChanged> inventoryListener = (signal, event) -> refreshInventory(event.playerId);
+	private final Listener<BeltToast> toastListener = (signal, event) -> {
+		if (inventory == null || inventory.playerId != event.playerId) return;
+		if (showInv) {
+			hideToast();
+			return;
+		}
+		toastSlot = event.slot;
+		toastOn = true;
+		toastTimer = 0;
+		refreshToast();
+	};
+	private final Listener<AimArrow> arrowListener = (signal, arrow) -> {
 		drawArrow = true;
-		arrowAngle.set(rotation);
-		Inventory in = invM.get(e);
-		Doing doing = in.getActiveDoing(in.activeLimb);
-		arrowType = doing.arrowType;
+		arrowAngle.set(arrow.x, arrow.y);
+		arrowType = arrow.type;
+	};
+
+	private void refreshInventory(long playerId) {
+		inventory = new InventoryView(engine.getEntity(playerId));
+		belt.refresh(inventory);
+		inv.setFor(inventory);
+		if (toastOn) refreshToast();
+	}
+
+	private void hideToast() {
+		toastOn = false;
+		toastTimer = 0;
+		for (DoingLabel label : toastLabels) {
+			label.setTouchable(Touchable.disabled);
+			label.setScale(0);
+		}
+	}
+
+	private void refreshToast() {
+		ItemDef def = inventory.definition(toastSlot);
+		toastTitleLabel.setText(def.name);
+		int doing = 0;
+		for (int i = 0; i < toastLabels.size; i++) {
+			DoingLabel label = toastLabels.get(i);
+			DoingLabel prev = i == 0 ? null : toastLabels.get(i - 1);
+			label.setX(prev == null ? 0 : prev.getX() + prev.getWidth());
+			label.setY(prev == null ? Gdx.graphics.getHeight() - Main.prefs.inventory_button_height - label.getHeight() : prev.getY());
+			while (doing < def.doings.size && !inventory.enabled(def.doings.get(doing).limbIndex)) doing++;
+			if (doing == inventory.doing(toastSlot)) {
+				toastSelectedIndex = i;
+				label.setSelected(skin);
+			}
+			else label.setNotSelected(skin);
+			InventoryView.Entry item = inventory.slot(toastSlot);
+			label.set(def, doing++, inventory.playerId, toastSlot, item == null ? 0 : item.hash);
+		}
 	}
 
 	public void setCutOffButtons(boolean cut_off_jump_button,

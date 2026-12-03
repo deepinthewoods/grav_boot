@@ -4,11 +4,9 @@ import java.util.Iterator;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntMap;
-import com.badlogic.gdx.utils.IntMap.Entries;
 import com.badlogic.gdx.utils.IntMap.Entry;
 import com.badlogic.gdx.utils.IntMap.Values;
 import com.badlogic.gdx.utils.Pool.Poolable;
@@ -23,10 +21,7 @@ import com.niz.item.Doing;
 import com.niz.item.Item;
 import com.niz.item.ItemDef;
 import com.niz.item.ItemModifier;
-import com.niz.observer.Subject;
-import com.niz.ui.edgeUI.InventoryScreen;
 
-import static com.niz.ui.edgeUI.InventoryScreen.BELT_SLOTS;
 
 public class Inventory implements Component, Poolable, KryoSerializable{
 	private static final String TAG = "inv";
@@ -44,7 +39,10 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 
 	@Override
 	public void write(Kryo kryo, Output output) {
-		output.writeInt(primaryItem.length);
+		// Negative length distinguishes saves with limb/doing state from legacy inventories.
+		output.writeInt(-primaryItem.length);
+		output.writeInt(activeLimb);
+		for (int doing : primaryDoing) output.writeInt(doing);
 		for (int i = 0; i < primaryItem.length; i++){
 			output.writeInt(primaryItem[i]);
 		}
@@ -71,6 +69,12 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 	@Override
 	public void read(Kryo kryo, Input input) {
 		int primaryItemsLength = input.readInt();
+		if (primaryItemsLength < 0) {
+			primaryItemsLength = -primaryItemsLength;
+			activeLimb = input.readInt();
+			primaryDoing = new int[primaryItemsLength];
+			for (int i = 0; i < primaryItemsLength; i++) primaryDoing[i] = input.readInt();
+		}
 		if (primaryItem.length != primaryItemsLength){
 			primaryItem = new int[primaryItemsLength];
 		}
@@ -80,25 +84,19 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 		int itemsLength = input.readInt();
 		for (int itemIndex = 0; itemIndex < itemsLength; itemIndex++){
 			Item i = Pools.obtain(Item.class);
-			int key = input.readInt();;
+			int key = input.readInt();
 			i.set(input.readInt(), input.readInt(), input.readFloat());
 			i.hash = key;
 			int modTotal = input.readInt();
 			for (int modCount = 0; modCount < modTotal; modCount++){
-				ItemModifier mod = (ItemModifier) kryo.readClassAndObject(input);
+				i.modifiers.add((ItemModifier) kryo.readClassAndObject(input));
 			}
-			addItem(i);
+			items.put(key, i);
+			nextHash = Math.max(nextHash, key + 1);
+			dirty = true;
 		}
 	}
 	
-	public Inventory(){
-		for (int i = 0; i < BELT_SLOTS; i++){
-			//Item item = Pools.obtain(Item.class);
-			//item.id = 1;
-			//items.add(item);
-		}
-	}
-
 	// Takes ownership of a detached item: keep it in inventory or return it to Pools once stacked.
 	public void addItem(Item item){
 		//Gdx.app.log(TAG, "add item"+item.id);
@@ -338,7 +336,8 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 	public Doing getActiveDoing(int limb) {
 		//Gdx.app.log(TAG, "active doing"+primaryDoing + "  "+primaryItem +
 		//		"  "+ getActiveItem().getDef().doings.size);
-		return getActiveItem(limb).getDef().doings.get(primaryDoing[limb]);
+		Item item = getActiveItem(limb);
+		return item.getDef().doings.get(item == defaultItem ? 0 : primaryDoing[limb]);
 	}
 
 	public int getPrimaryItemKey(int limb) {
@@ -391,7 +390,6 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 			}
 		}
 		dirtyLimbs = true;
-		//invNotifier.notify(e, Subject.Event.EQUIP_ITEM, null);
 	}
 
 

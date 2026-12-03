@@ -21,7 +21,6 @@ import com.badlogic.gdx.utils.Pools;
 import com.niz.Blocks;
 import com.niz.Factory;
 import com.niz.LayerData;
-import com.niz.PlatformerFactory;
 import com.niz.SimplexNoise;
 import com.niz.WorldDefinition;
 import com.niz.action.Action;
@@ -519,7 +518,10 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	}
 	public void startLoadingChunksFor(Array<PooledEntity> arr) {
 
+		eArr.clear();
+		eArr.addAll(arr);
 		updateLoad(entityList);
+		eArr.clear();
 		workSys.setWaitToAddEntities(true);;
 		workSys.addEntities(arr);
 	}

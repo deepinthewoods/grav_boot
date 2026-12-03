@@ -10,8 +10,6 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.RenderSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.niz.Input;
@@ -24,7 +22,8 @@ import com.niz.component.VectorInput4;
 import com.niz.observer.Observer;
 import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
-import com.niz.ui.edgeUI.InventoryScreen;
+import com.niz.component.Inventory;
+import com.niz.game.events.AimArrow;
 
 public class PlayerInputSystem extends RenderSystem implements Observer {
 	private static final String TAG = "player input ys";
@@ -33,17 +32,10 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 	private ImmutableArray<Entity> entities;
 	private ShapeRenderingSystem shape;
 	private CameraSystem cameraSys;
-	private InventoryScreen invScreen;
+	private EngineNiz engine;
 	private ZoomInput zoomInput = new ZoomInput();
 	private Subject zoomSubject;
 
-	public PlayerInputSystem(EngineNiz engine, InventoryScreen invScreen){
-		engine.getSubject(SubjectKeys.PLAYER_CONTROL).add(this);
-		this.invScreen = invScreen;
-	}
-	
-	
-	
 	@SuppressWarnings("unchecked")
 	@Override
 	public void addedToEngine(Engine engine) {
@@ -51,6 +43,8 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 		shape = engine.getSystem(ShapeRenderingSystem.class);
 		cameraSys = engine.getSystem(CameraSystem.class);
 		EngineNiz engineNiz = (EngineNiz) engine;
+		this.engine = engineNiz;
+		engineNiz.getSubject(SubjectKeys.PLAYER_CONTROL).add(this);
 
 		zoomSubject = engineNiz.getSubject(SubjectKeys.ZOOM_INPUT);
 
@@ -59,6 +53,7 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 	@Override
 	public void removedFromEngine(Engine engine) {
 		
+		this.engine.getSubject(SubjectKeys.PLAYER_CONTROL).remove(this);
 		super.removedFromEngine(engine);
 	}
 	Vector2 v = new Vector2();
@@ -70,7 +65,8 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 		
 		if (con.pressed[Input.SCREEN_TOUCH]){
 			
-			invScreen.setDrawArrow(e, con.rotation);
+			Inventory inv = e.getComponent(Inventory.class);
+			engine.events.aimArrow.dispatch(new AimArrow(con.rotation.x, con.rotation.y, inv.getActiveDoing(inv.activeLimb).arrowType));
 			
 			
 			

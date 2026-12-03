@@ -1,99 +1,107 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
-import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.scenes.scene2d.ui.BeltButton;
-import com.badlogic.gdx.utils.IntMap;
+import com.niz.component.Belt;
 import com.niz.component.Inventory;
 import com.niz.component.Player;
+import com.niz.component.Race;
+import com.niz.game.events.InventoryChanged;
 import com.niz.item.Item;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
-import com.niz.ui.edgeUI.InventoryScreen;
 
 public class InventorySystem extends EntitySystem {
-	private static final String TAG = "inv sys ";
-	ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
-	private ImmutableArray<Entity> entities;
-	private ImmutableArray<Entity> playerEntities;
-	private Subject invNotifier;
-    private Subject beltRefreshSubject;
+    private EngineNiz engine;
+    private ImmutableArray<Entity> entities;
 
     @Override
-	public void addedToEngine(Engine engine) {
-		entities = engine.getEntitiesFor(Family.all(Inventory.class).get());
-		playerEntities = engine.getEntitiesFor(Family.all(Inventory.class, Player.class).get());
-		
-		super.addedToEngine(engine);
-		invNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.INVENTORY_REFRESH);
-        beltRefreshSubject = ((EngineNiz) engine).getSubject(SubjectKeys.INVENTORY_REFRESH);
-
+    public void addedToEngine(Engine engine) {
+        this.engine = (EngineNiz) engine;
+        entities = engine.getEntitiesFor(Family.all(Inventory.class).get());
     }
 
-	@Override
-	public void removedFromEngine(Engine engine) {
-		// TODO Auto-generated method stub
-		super.removedFromEngine(engine);
-	}
-
-	@Override
-	public void update(float deltaTime) {
-		for (int i = 0; i < playerEntities.size(); i++){
-			Entity e = playerEntities.get(i);
-			Inventory inv = invM.get(e);
-			if (inv.dirty){
-				
-				invNotifier.notify(e, Event.BELT_REFRESH, inv);
+    @Override
+    public void update(float dt) {
+        for (Entity e : entities) {
+            Inventory inv = e.getComponent(Inventory.class);
+            if (!inv.dirty) continue;
+            inv.update();
+            inv.dirty = false;
+            Belt belt = e.getComponent(Belt.class);
+            if (belt == null || e.getComponent(Player.class) == null) continue;
+            for (int i = 0; i < Belt.SLOTS; i++) {
+                if (belt.hashes[i] != 0 && inv.getItem(belt.hashes[i]) == null) {
+                    belt.clear(i);
+                    inv.dirtyLimbs = true;
+                }
             }
-		}
-		
-		
-		for (int i = 0; i < entities.size(); i++){
-			Entity e = entities.get(i);
-			Inventory inv = invM.get(e);
-			if (inv.dirty){
-				//Gdx.app.log(TAG, "inv "+e.getId() + "  active ");
-				
-				inv.dirty = false;
-				inv.update();
-			}
-		}
-	}
+            changed(e, belt);
+        }
+    }
 
+    private void changed(Entity e, Belt belt) {
+        engine.events.inventoryChanged.dispatch(new InventoryChanged(e.getId(), ++belt.revision));
+    }
 
-	public void equipStartItems(Entity e, InventoryScreen invScr) {
-		Inventory inv = e.getComponent(Inventory.class);
-		IntMap.Values<Item> iter = inv.items.values();
-		int slot = 0;
-		while (iter.hasNext() && slot < InventoryScreen.BELT_SLOTS -1){
-			Item item = iter.next();
-			//Gdx.app.log(TAG, "button " + invScr.belt);
-            BeltButton butt =  invScr.belt.buttons[slot++];
-            //butt.setChecked(true);
-            //int index = beltIndexOF(act2.item.hash, act2.index);
+    private Entity player(long id, int slot) {
+        Entity e = engine.getEntity(id);
+        if (slot < 0 || slot >= Belt.SLOTS || e == null || e.getComponent(Player.class) == null
+                || e.getComponent(Belt.class) == null || e.getComponent(Inventory.class) == null) return null;
+        return e;
+    }
 
-            beltRefreshSubject.notify(e, Event.BELT_REMOVE_DUPES, item);
-            butt.setFrom(item, e);
+    public void equip(long playerId, int itemHash, int slot) {
+        Entity e = player(playerId, slot);
+        if (e == null || e.getComponent(Inventory.class).getItem(itemHash) == null) return;
+        Belt belt = e.getComponent(Belt.class);
+        for (int i = 0; i < Belt.SLOTS; i++) {
+            if (belt.hashes[i] == itemHash) belt.clear(i);
+        }
+        belt.hashes[slot] = itemHash;
+        belt.doings[slot] = 0;
+        activate(e, belt, slot);
+        changed(e, belt);
+    }
 
-            beltRefreshSubject.notify(e, Event.BELT_REFRESH, inv);
-            butt.setChecked(true);
-            //butt.setShaking();
-           // act.setShaking();
+    public void selectBeltSlot(long id, int slot) {
+        Entity e = player(id, slot);
+        if (e == null) return;
+        Belt belt = e.getComponent(Belt.class);
+        activate(e, belt, slot);
+        changed(e, belt);
+    }
 
-            inv.setActiveItem(butt.hash, butt.doingSlot);
-            inv.dirtyLimbs = true;
-            invNotifier.notify(butt.e, Event.EQUIP_ITEM, null);
-		}
-		invNotifier.notify(e, Event.INVENTORY_REFRESH, e.getComponent(Inventory.class));
-		//inv.equipAll(e);
+    public void selectDoing(long id, int slot, int itemHash, int doing) {
+        Entity e = player(id, slot);
+        if (e == null) return;
+        Belt belt = e.getComponent(Belt.class);
+        Item item = e.getComponent(Inventory.class).getItem(itemHash);
+        if (belt.hashes[slot] != itemHash || item == null || doing < 0 || doing >= item.getDef().doings.size) return;
+        Race race = e.getComponent(Race.class);
+        if (race != null && !race.enabledLimb[item.getDef().doings.get(doing).limbIndex]) return;
+        belt.doings[slot] = doing;
+        activate(e, belt, slot);
+        changed(e, belt);
+    }
 
-	}
+    private void activate(Entity e, Belt belt, int slot) {
+        Inventory inv = e.getComponent(Inventory.class);
+        belt.activeSlot = slot;
+        inv.setActiveItem(belt.hashes[slot], belt.doings[slot]);
+        inv.dirtyLimbs = true;
+    }
+
+    public void equipStartItems(Entity e) {
+        Belt belt = e.getComponent(Belt.class);
+        int slot = 0;
+        for (Item item : e.getComponent(Inventory.class).items.values()) {
+            if (slot == Belt.SLOTS - 1) break;
+            belt.hashes[slot] = item.hash;
+            activate(e, belt, slot++);
+        }
+        changed(e, belt);
+    }
 }
