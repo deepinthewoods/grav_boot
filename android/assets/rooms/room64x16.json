@@ -19,7 +19,7 @@ blocks: [
 ]
 distributions: {
 	0: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: EMPTY
@@ -27,7 +27,7 @@ distributions: {
 		]
 	}
 	1: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: BLOCKA
@@ -35,7 +35,7 @@ distributions: {
 		]
 	}
 	2: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: BLOCKB
@@ -45,7 +45,7 @@ distributions: {
 
 	
 	3: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: SLOPEA
@@ -53,7 +53,7 @@ distributions: {
 		]
 	}
 	8: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: ENTRANCE
@@ -64,7 +64,7 @@ distributions: {
 		]
 	}
 	9: {
-		class: com.niz.room.BlockDistributionArray
+		class: com.niz.world.room.BlockDistributionArray
 		val: [
 			{
 				value: EXIT

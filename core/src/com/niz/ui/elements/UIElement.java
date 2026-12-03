@@ -1,12 +1,12 @@
 package com.niz.ui.elements;
 
-import com.niz.GameEngine;
+import com.niz.game.GameEngine;
 import com.niz.game.commands.ScreenInput;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.niz.ui.edgeUI.UITable;
+import com.niz.ui.screens.UITable;
 
 /**
  * Created by niz on 27/05/2014.

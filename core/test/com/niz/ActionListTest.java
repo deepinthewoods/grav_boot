@@ -1,8 +1,8 @@
 package com.niz;
 
-import com.niz.action.Action;
-import com.niz.action.ActionList;
-import com.niz.action.BlankAction;
+import com.niz.game.action.core.Action;
+import com.niz.game.action.core.ActionList;
+import com.niz.game.action.core.BlankAction;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

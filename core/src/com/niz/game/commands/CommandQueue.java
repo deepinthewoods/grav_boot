@@ -1,15 +1,15 @@
 package com.niz.game.commands;
 
-import com.niz.system.RoomSystem;
-import com.niz.system.RaceSystem;
-import com.niz.system.DragControllerSystem;
+import com.niz.game.system.RoomSystem;
+import com.niz.game.system.RaceSystem;
+import com.niz.game.system.DragControllerSystem;
 import com.badlogic.ashley.core.EngineNiz;
-import com.niz.system.DoorSystem;
-import com.niz.system.InventorySystem;
+import com.niz.game.system.DoorSystem;
+import com.niz.game.system.InventorySystem;
 
 import java.util.ArrayDeque;
 import com.badlogic.ashley.core.Entity;
-import com.niz.entity.EntityFactory;
+import com.niz.game.entity.EntityFactory;
 
 /** Game-thread FIFO. Typed command methods enqueue their work here. */
 public final class CommandQueue implements GameCommands {

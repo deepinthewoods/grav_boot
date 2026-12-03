@@ -1,12 +1,14 @@
 package com.niz.game.view;
 
+import com.niz.game.item.ItemDefinitions;
+
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.IntMap;
-import com.niz.component.Belt;
-import com.niz.component.Inventory;
-import com.niz.component.Race;
-import com.niz.item.Item;
-import com.niz.item.ItemDef;
+import com.niz.game.component.Belt;
+import com.niz.game.component.Inventory;
+import com.niz.game.component.Race;
+import com.niz.game.item.Item;
+import com.niz.game.item.ItemDef;
 
 /** A snapshot. Widgets can hold it across ticks, including after an item returns to its pool. */
 public final class InventoryView {
@@ -24,7 +26,7 @@ public final class InventoryView {
             id = item.id;
             count = item.count;
         }
-        public ItemDef definition() { return Inventory.defs.get(id); }
+        public ItemDef definition() { return ItemDefinitions.defs.get(id); }
     }
 
     public InventoryView(Entity e) {
@@ -44,6 +46,6 @@ public final class InventoryView {
     public boolean enabled(int limb) { return enabled[limb]; }
     public ItemDef definition(int slot) {
         Entry entry = slot(slot);
-        return entry == null ? Inventory.defaultItem.getDef() : entry.definition();
+        return entry == null ? ItemDefinitions.defaultItem.getDef() : entry.definition();
     }
 }

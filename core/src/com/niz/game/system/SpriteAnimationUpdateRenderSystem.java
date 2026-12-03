@@ -1,0 +1,19 @@
+package com.niz.game.system;
+
+import com.badlogic.ashley.core.Engine;
+import com.niz.game.FrameSystem;
+
+public class SpriteAnimationUpdateRenderSystem extends FrameSystem {
+    private SpriteAnimationUpdateSystem sys;
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        sys = engine.getSystem(SpriteAnimationUpdateSystem.class);
+    }
+
+    @Override
+    public void update(float deltaTime) {
+        sys.update(0f);
+
+    }
+}

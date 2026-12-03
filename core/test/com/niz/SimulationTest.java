@@ -1,9 +1,13 @@
 package com.niz;
 
+import com.niz.app.Main;
+import com.niz.app.Simulation;
+import com.niz.game.GameEngine;
+
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
-import com.niz.component.Physics;
-import com.niz.component.Position;
+import com.niz.game.component.Physics;
+import com.niz.game.component.Position;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 

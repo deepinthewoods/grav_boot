@@ -1,6 +1,6 @@
 package com.niz.game.commands;
 
-import com.niz.GameEngine;
+import com.niz.game.GameEngine;
 import com.badlogic.ashley.core.EntitySystem;
 import org.junit.jupiter.api.Test;
 

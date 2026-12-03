@@ -4,8 +4,8 @@ import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.niz.component.Player;
-import com.niz.component.Race;
+import com.niz.game.component.Player;
+import com.niz.game.component.Race;
 
 public final class CharacterView {
     private static final Family PLAYERS = Family.one(Player.class).get();

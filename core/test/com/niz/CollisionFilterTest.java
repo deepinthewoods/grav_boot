@@ -1,16 +1,19 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+import com.niz.world.blocks.BlockDefinition;
+
 import com.badlogic.ashley.core.Entity;
-import com.niz.component.Body;
-import com.niz.component.Map;
-import com.niz.component.OnMap;
-import com.niz.component.Physics;
-import com.niz.component.Position;
-import com.niz.system.MapCollisionSystem;
-import com.niz.system.MapSystem;
-import com.niz.component.BitmaskedCollisions;
-import com.niz.component.CollisionComponent;
-import com.niz.physics.BitmaskedCollisionFilter;
+import com.niz.game.component.Body;
+import com.niz.world.map.Map;
+import com.niz.game.component.OnMap;
+import com.niz.game.component.Physics;
+import com.niz.game.component.Position;
+import com.niz.game.system.MapCollisionSystem;
+import com.niz.world.map.MapSystem;
+import com.niz.game.component.BitmaskedCollisions;
+import com.niz.game.component.CollisionComponent;
+import com.niz.game.physics.BitmaskedCollisionFilter;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

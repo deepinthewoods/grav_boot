@@ -1,15 +1,18 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+import com.niz.game.Input;
+
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.signals.Listener;
-import com.niz.component.Control;
-import com.niz.component.DragOption;
-import com.niz.component.Inventory;
-import com.niz.component.Race;
-import com.niz.system.RaceSystem;
-import com.niz.component.Position;
+import com.niz.game.component.Control;
+import com.niz.game.component.DragOption;
+import com.niz.game.component.Inventory;
+import com.niz.game.component.Race;
+import com.niz.game.system.RaceSystem;
+import com.niz.game.component.Position;
 import com.niz.game.commands.CommandSystem;
-import com.niz.system.DragControllerSystem;
+import com.niz.game.system.DragControllerSystem;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

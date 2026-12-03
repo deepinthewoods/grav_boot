@@ -1,6 +1,6 @@
 package com.niz.game.commands;
 
-import com.niz.WorldDefinition;
+import com.niz.world.WorldDefinition;
 
 public interface WorldMenu {
     long tick();

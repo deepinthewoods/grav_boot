@@ -12,7 +12,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.tools.texturepacker.TexturePacker;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.mygdx.game.desktop.bridge.DebugBridge;
-import com.niz.Main;
+import com.niz.app.Main;
 
 public class DesktopLauncher {
 	public static final String BLOCKS_FOLDER = "C:\\Users\\Niall\\_grav_sprites\\blocks";

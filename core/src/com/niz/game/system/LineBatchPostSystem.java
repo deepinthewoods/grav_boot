@@ -1,0 +1,24 @@
+package com.niz.game.system;
+
+import com.badlogic.ashley.core.Engine;
+import com.niz.game.FrameSystem;
+
+public class LineBatchPostSystem extends FrameSystem {
+
+	private LineBatchSystem lineSys;
+
+	@Override
+	public void addedToEngine(Engine engine) {
+		// TODO Auto-generated method stub
+		super.addedToEngine(engine);
+		lineSys = engine.getSystem(LineBatchSystem.class);
+	}
+
+	@Override
+	public void update(float deltaTime) {
+		lineSys.drawLast(deltaTime);
+
+	}
+
+	
+}

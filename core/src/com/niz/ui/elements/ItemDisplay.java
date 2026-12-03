@@ -1,7 +1,7 @@
 package com.niz.ui.elements;
 
 
-import com.niz.GameEngine;
+import com.niz.game.GameEngine;
 import java.util.Iterator;
 
 import com.badlogic.gdx.Gdx;
@@ -10,7 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Button.ButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.ButtonGroup;
-import com.badlogic.gdx.scenes.scene2d.ui.InventoryButton;
+import com.niz.ui.widgets.InventoryButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -18,11 +18,11 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
-import com.niz.Main;
+import com.niz.app.Main;
 import com.niz.game.view.InventoryView;
 import com.niz.game.view.InventoryView.Entry;
-import com.niz.item.ItemDef;
-import com.niz.ui.edgeUI.InventoryScreen;
+import com.niz.game.item.ItemDef;
+import com.niz.ui.screens.InventoryScreen;
 
 public class ItemDisplay extends UIElement {
 

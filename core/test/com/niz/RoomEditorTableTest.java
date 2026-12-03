@@ -1,14 +1,16 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+
 import com.niz.game.events.RoomDefinitionChanged;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
-import com.niz.component.RoomDefinition;
-import com.niz.system.RoomSystem;
-import com.niz.ui.edgeUI.RoomEditorTable;
+import com.niz.game.component.RoomDefinition;
+import com.niz.game.system.RoomSystem;
+import com.niz.ui.screens.RoomEditorTable;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

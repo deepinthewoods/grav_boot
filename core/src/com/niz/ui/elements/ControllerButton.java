@@ -1,6 +1,6 @@
 package com.niz.ui.elements;
 
-import com.badlogic.gdx.scenes.scene2d.ui.MomentaryButton;
+import com.niz.ui.widgets.MomentaryButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 

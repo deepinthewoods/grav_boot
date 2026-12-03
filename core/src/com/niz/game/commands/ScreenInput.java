@@ -3,16 +3,16 @@ package com.niz.game.commands;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.IntArray;
-import com.niz.component.Control;
-import com.niz.system.DragBlockSystem;
-import com.niz.system.DragControllerSystem;
-import com.niz.system.PlayerInputSystem;
+import com.niz.game.component.Control;
+import com.niz.game.system.DragBlockSystem;
+import com.niz.game.system.DragControllerSystem;
+import com.niz.game.system.PlayerInputSystem;
 
 /** Game-thread mailbox for the first player's touch controls. */
 public final class ScreenInput {
     private final EngineNiz engine;
     private final IntArray buttons = new IntArray();
-    private final boolean[] changed = new boolean[com.niz.Input.NUMBER_OF_BUTTONS];
+    private final boolean[] changed = new boolean[com.niz.game.Input.NUMBER_OF_BUTTONS];
     private long appliedTick = -1;
     private float aimX, aimY;
     private boolean hasAim;

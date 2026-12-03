@@ -1,12 +1,14 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.ashley.signals.Listener;
-import com.niz.component.*;
+import com.niz.game.component.*;
 import com.niz.game.commands.CommandSystem;
 import com.niz.game.events.DoorsAvailable;
-import com.niz.system.BucketSystem;
-import com.niz.system.DoorSystem;
+import com.niz.game.system.BucketSystem;
+import com.niz.game.system.DoorSystem;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

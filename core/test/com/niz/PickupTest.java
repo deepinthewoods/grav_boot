@@ -1,16 +1,18 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.utils.Pool;
 import com.badlogic.gdx.utils.Pools;
-import com.niz.component.Body;
-import com.niz.component.Buckets;
-import com.niz.component.Inventory;
-import com.niz.component.PickUp;
-import com.niz.component.Position;
-import com.niz.item.Item;
-import com.niz.system.BucketSystem;
-import com.niz.system.PickUpCollisionsSystem;
+import com.niz.game.component.Body;
+import com.niz.game.component.Buckets;
+import com.niz.game.component.Inventory;
+import com.niz.game.component.PickUp;
+import com.niz.game.component.Position;
+import com.niz.game.item.Item;
+import com.niz.game.system.BucketSystem;
+import com.niz.game.system.PickUpCollisionsSystem;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

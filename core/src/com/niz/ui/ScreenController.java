@@ -1,10 +1,10 @@
 package com.niz.ui;
 
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.niz.ui.edgeUI.CharacterScreen;
-import com.niz.ui.edgeUI.InventoryScreen;
-import com.niz.ui.edgeUI.MainMenu;
-import com.niz.ui.edgeUI.SettingsScreen;
+import com.niz.ui.screens.CharacterScreen;
+import com.niz.ui.screens.InventoryScreen;
+import com.niz.ui.screens.MainMenu;
+import com.niz.ui.screens.SettingsScreen;
 
 public final class ScreenController {
     private final Stage stage;

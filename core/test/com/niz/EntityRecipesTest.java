@@ -1,17 +1,24 @@
 package com.niz;
 
-import com.niz.entity.EntityFactory;
+import com.niz.world.map.Map;
+
+import com.niz.app.WorldSession;
+import com.niz.game.GameEngine;
+
+import com.niz.game.item.ItemDefinitions;
+
+import com.niz.game.entity.EntityFactory;
 
 import com.badlogic.ashley.core.*;
 import com.badlogic.gdx.files.FileHandle;
-import com.niz.action.ActionList;
-import com.niz.anim.*;
-import com.niz.actions.ADestroyFrontHand;
-import com.niz.actions.mapgen.*;
-import com.niz.item.*;
+import com.niz.game.action.core.ActionList;
+import com.niz.render.anim.*;
+import com.niz.game.action.impl.ADestroyFrontHand;
+import com.niz.world.mapgen.*;
+import com.niz.game.item.*;
 import com.badlogic.gdx.math.*;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.niz.component.*;
+import com.niz.game.component.*;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,7 +57,7 @@ class EntityRecipesTest extends HeadlessTest {
 
     @Test void recipesMatchPhaseFour() {
         Animations.anim = new com.badlogic.gdx.utils.IntMap<>();
-        Inventory.initItemDefs();
+        ItemDefinitions.initItemDefs();
         GameEngine engine = new GameEngine();
         EntityFactory factory = new EntityFactory(engine);
         record("body", engine.getEntity(EntityFactory.spawnCharacterBody(engine)));
@@ -83,7 +90,7 @@ class EntityRecipesTest extends HeadlessTest {
         block.doPlace(new LayerGuide(), actor, engine, new GridPoint2(8, 9), 16, 0, new Vector2(4, 5));
         block.startSlashSensor(new LayerGuide(), actor, engine, new Vector2(), 1, 2, 16);
         for (int i = first; i < engine.getEntities().size(); i++) record("world", engine.getEntities().get(i));
-        com.niz.system.RoomSystem editor = new com.niz.system.RoomSystem();
+        com.niz.game.system.RoomSystem editor = new com.niz.game.system.RoomSystem();
         engine.addSystem(editor);
         EngineNiz.PooledEntity definition = engine.createEntity();
         definition.add(RoomDefinition.class).max.set(4, 7);
@@ -91,9 +98,9 @@ class EntityRecipesTest extends HeadlessTest {
         editor.editCorner(false, true);
         editor.update(0);
         record("drag handle", engine.getEntitiesFor(Family.all(DragBlock.class).get()).first());
-        engine.addSystem(new com.niz.system.OnMapSystem());
-        engine.addSystem(new com.niz.system.MapSystem());
-        com.niz.system.OverworldSystem world = new com.niz.system.OverworldSystem(new WorldSession(engine, null));
+        engine.addSystem(new com.niz.game.system.OnMapSystem());
+        engine.addSystem(new com.niz.world.map.MapSystem());
+        com.niz.world.map.OverworldSystem world = new com.niz.world.map.OverworldSystem(new WorldSession(engine, null));
         engine.addSystem(world);
         world.setForNewGameScreen();
         record("map", engine.getEntitiesFor(Family.all(Map.class).get()).first());
@@ -127,7 +134,7 @@ class EntityRecipesTest extends HeadlessTest {
                 float x = i < 2 ? 3.8125f : 4.3125f;
                 float y = i % 2 == 0 ? 5.875f : 6.375f;
                 long id = EntityFactory.spawnGib(engine, new com.badlogic.gdx.graphics.g2d.Sprite(),
-                        x, y, sizes[i][0], sizes[i][1], true, com.niz.actions.AItemFall.class, 16);
+                        x, y, sizes[i][0], sizes[i][1], true, com.niz.game.action.impl.AItemFall.class, 16);
                 record("gib", engine.getEntity(id));
             }
         } finally {

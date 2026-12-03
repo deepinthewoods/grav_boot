@@ -1,11 +1,13 @@
 package com.niz;
 
+import com.niz.game.GameEngine;
+
 import com.badlogic.ashley.core.Entity;
-import com.niz.component.Control;
-import com.niz.component.VectorInput4;
+import com.niz.game.component.Control;
+import com.niz.game.component.VectorInput4;
 import com.niz.render.ViewState;
-import com.niz.system.PlayerInputSystem;
-import com.niz.system.ZoomSystem;
+import com.niz.game.system.PlayerInputSystem;
+import com.niz.game.system.ZoomSystem;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,7 +22,7 @@ class ZoomSystemTest extends HeadlessTest {
         engine.addSystem(zoom);
         PlayerInputSystem input = new PlayerInputSystem();
         engine.addSystem(input);
-        Entity player = new Entity().add(new Control()).add(new com.niz.component.Player());
+        Entity player = new Entity().add(new Control()).add(new com.niz.game.component.Player());
         engine.addEntity(player);
         VectorInput4 pinch = new VectorInput4();
         pinch.v2.set(100, 0);

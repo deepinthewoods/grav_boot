@@ -1,9 +1,9 @@
 package com.niz.ui.elements;
 
-import com.niz.GameEngine;
+import com.niz.game.GameEngine;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.badlogic.gdx.scenes.scene2d.ui.BeltButton;
+import com.niz.ui.widgets.BeltButton;
 import com.badlogic.gdx.scenes.scene2d.ui.ButtonGroup;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -12,7 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.DragListener;
 import com.niz.game.view.InventoryView;
 import com.niz.game.events.BeltToast;
-import com.niz.ui.edgeUI.InventoryScreen;
+import com.niz.ui.screens.InventoryScreen;
 
 public class BeltTable extends UIElement {
 

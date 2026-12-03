@@ -1,0 +1,20 @@
+package com.niz.game.system;
+
+import com.badlogic.ashley.core.Engine;
+import com.niz.game.FrameSystem;
+
+public class RaceRenderSystem extends FrameSystem {
+
+    private RaceSystem raceSys;
+
+    @Override
+    public void update(float deltaTime) {
+        raceSys.update(0f);
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        this.raceSys = engine.getSystem(RaceSystem.class);
+    }
+}

@@ -4,9 +4,9 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.SliderNiz;
-import com.niz.Input;
-import com.niz.Main;
+import com.niz.ui.widgets.SliderNiz;
+import com.niz.game.Input;
+import com.niz.app.Main;
 
 /**
  * Created by niz on 29/05/2014.

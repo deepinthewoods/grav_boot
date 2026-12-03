@@ -15,13 +15,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UiDependencyTest {
     private static final Pattern GAME_IMPORT = Pattern.compile(
-            "(?m)^\\s*import\\s+(?:static\\s+)?(com\\.niz\\.(?:component|system)\\.[\\w.*]+)\\s*;");
+            "(?m)^\\s*import\\s+(?:static\\s+)?(com\\.niz\\.(?:game\\.(?:component|system)|world\\.map)\\.[\\w.*]+)\\s*;");
 
     // InventoryScreen still draws the indexed sprite pass and checks
     // the overworld's menu state. Limit these rendering exceptions to this file.
-    private static final Set<String> HUD_IMPORTS = Set.of("com.niz.system.MapRenderSystem",
-            "com.niz.system.SpriteAnimationSystem",
-            "com.niz.system.OverworldSystem");
+    private static final Set<String> HUD_IMPORTS = Set.of("com.niz.game.system.MapRenderSystem",
+            "com.niz.game.system.SpriteAnimationSystem",
+            "com.niz.world.map.OverworldSystem");
 
     @Test
     void uiUsesGameInterfaces() throws IOException {
@@ -43,7 +43,7 @@ class UiDependencyTest {
                 try (Scanner scanner = new Scanner(file, "UTF-8").useDelimiter("\\A")) {
                     Matcher imports = GAME_IMPORT.matcher(scanner.hasNext() ? scanner.next() : "");
                     while (imports.find()) {
-                        if (path.equals("edgeUI/InventoryScreen.java") && HUD_IMPORTS.contains(imports.group(1))) continue;
+                        if (path.equals("screens/InventoryScreen.java") && HUD_IMPORTS.contains(imports.group(1))) continue;
                         violations.add(path + " imports " + imports.group(1));
                     }
                 }

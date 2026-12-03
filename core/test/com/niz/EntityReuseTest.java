@@ -1,10 +1,14 @@
 package com.niz;
 
+import com.niz.world.map.Map;
+
+import com.niz.game.Input;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.BinaryHeap;
-import com.niz.component.*;
-import com.niz.entity.EntityFactory;
+import com.niz.game.component.*;
+import com.niz.game.entity.EntityFactory;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +45,7 @@ class EntityReuseTest extends HeadlessTest {
 
     @Test void selectionMapCanReuseAChunkBeforeJumpPathsExist() {
         EngineNiz engine = new EngineNiz();
-        int size = com.niz.system.MapRenderSystem.RENDER_SIZE;
+        int size = com.niz.game.system.MapRenderSystem.RENDER_SIZE;
         Map chunk = engine.createComponent(Map.class).size(size, size);
         chunk.dirtyPath.set(7);
         chunk.setLocal(4, 3, 91);
@@ -71,10 +75,10 @@ class EntityReuseTest extends HeadlessTest {
         entity.add(LineBody.class);
         Body body = entity.add(Body.class);
         body.width = body.height = .0005f;
-        com.niz.action.ActionList actions = entity.add(com.niz.action.ActionList.class);
+        com.niz.game.action.core.ActionList actions = entity.add(com.niz.game.action.core.ActionList.class);
         actions.engine = engine;
         actions.e = entity;
-        com.niz.actions.AItemOnGround landed = new com.niz.actions.AItemOnGround();
+        com.niz.game.action.impl.AItemOnGround landed = new com.niz.game.action.impl.AItemOnGround();
         actions.addToStart(landed);
         landed.onStart();
         assertSame(body, entity.getComponent(Body.class));

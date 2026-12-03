@@ -1,0 +1,12 @@
+package com.niz.world.room;
+
+public enum Dist {
+	ENTRANCE, EXIT
+	, BLOCKA, BLOCKB, SLOPEA, SLOPEB
+	, EMPTY
+	, SPAWN_SMALL, SPAWN_MEDIUM, SPAWN_MINOR_BOSS, LADDER,
+
+	FILTER_DOUBLEJUMP
+
+}
+
