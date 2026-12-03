@@ -123,7 +123,7 @@ public class GameInstance implements Screen, Observer {
 		this.headless = headless;
 		batch = new SpriteBatchN(50);
 		uiCamera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		factory =  new PlatformerFactory();//new RunnerFactory();//
+		factory =  new PlatformerFactory();
 		engine = new EngineNiz(factory);
 		logo = new Texture(Gdx.files.internal("logo.png"));
 		final WorkerSystem workSys = new WorkerSystem();

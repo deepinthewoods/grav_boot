@@ -148,43 +148,34 @@ public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
 //			//buffer.currentBuffer.end();
 //		}
 		float originalZoom = cameraSystem.camera.zoom;
-		if (true || originalZoom > 1){
-			cameraSystem.camera.zoom = 1f;
-			//Gdx.app.log(TAG,  "zoom bigger than 1");
-			//LAYER_PARALLAX_FACTORS[0] = 1f/zoom;
-			
-			
-		} else {
-		}
+		cameraSystem.camera.zoom = 1f;
 		startZ = overworld.currentZ;
 		//float zoom = cameraSystem.camera.zoom;
 		
-		if (true || zoom < zoomOutThreshold){
-			//lerp 
-			float zm = zoom;
-			float alpha = zm - 1f;
-			alpha = alpha / (zoomOutThreshold-1f);
-			alpha = Math.min(1f, alpha);
-			//alpha = Math.max(0f, alpha);
-			//Gdx.app.log(TAG, "alpha "+alpha + "  zoom"+zoom);
-			//((x) * (x) * (3 - 2 * (x)))
-			float alphas = alpha * alpha * (3-2*alpha);//smoothstep
-			float alphap = 1 - (1 - alpha) * (1 - alpha);
-			alphap = 1 - (1 - alphap) * (1 - alphap);
-			alphap = 1 - (1 - alphap) * (1 - alphap);
-			float alphap2 = alpha * alpha;
-			for (int i = 0; i < PARALLAX_LAYERS; i++){
+		//lerp
+		float zm = zoom;
+		float alpha = zm - 1f;
+		alpha = alpha / (zoomOutThreshold-1f);
+		alpha = Math.min(1f, alpha);
+		//alpha = Math.max(0f, alpha);
+		//Gdx.app.log(TAG, "alpha "+alpha + "  zoom"+zoom);
+		//((x) * (x) * (3 - 2 * (x)))
+		float alphas = alpha * alpha * (3-2*alpha);//smoothstep
+		float alphap = 1 - (1 - alpha) * (1 - alpha);
+		alphap = 1 - (1 - alphap) * (1 - alphap);
+		alphap = 1 - (1 - alphap) * (1 - alphap);
+		float alphap2 = alpha * alpha;
+		for (int i = 0; i < PARALLAX_LAYERS; i++){
+			LAYER_PARALLAX_FACTORS[i] = MathUtils.lerp(LAYER_PARALLAX_FACTORS_ZOOMED_IN[i], LAYER_PARALLAX_FACTORS_ZOOMED_OUT[i], alpha);
+
+			//if (i == 7){
+				//Gdx.app.log(TAG, "dist  " + alpha + "  " + i + " " + LAYER_PARALLAX_OFFSETS[i]);
+			//}
+
+			if (i > startZ && i < startZ + 1 + PARALLAX_NEAR_LAYERS)
 				LAYER_PARALLAX_FACTORS[i] = MathUtils.lerp(LAYER_PARALLAX_FACTORS_ZOOMED_IN[i], LAYER_PARALLAX_FACTORS_ZOOMED_OUT[i], alpha);
-				
-				//if (i == 7){
-					//Gdx.app.log(TAG, "dist  " + alpha + "  " + i + " " + LAYER_PARALLAX_OFFSETS[i]);
-				//}
-				
-				if (i > startZ && i < startZ + 1 + PARALLAX_NEAR_LAYERS)
-					LAYER_PARALLAX_FACTORS[i] = MathUtils.lerp(LAYER_PARALLAX_FACTORS_ZOOMED_IN[i], LAYER_PARALLAX_FACTORS_ZOOMED_OUT[i], alpha);
-					
-			}
-		} 
+
+		}
 		
 		
 		setFactors(startZ, originalZoom);

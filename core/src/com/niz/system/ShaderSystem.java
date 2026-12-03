@@ -36,7 +36,6 @@ public class ShaderSystem extends RenderSystem implements Observer {
 	private static final float LIGHT_INTENSITY = .628f;
 	public ShaderProgram coeffsShader;
 	public ShaderProgram posShader;
-	public ShaderProgram lightRampShader;
 	public ShaderProgram charShader;
 
 
@@ -160,10 +159,6 @@ public class ShaderSystem extends RenderSystem implements Observer {
 		posShader = new ShaderProgram(Gdx.files.internal("lighting.vert"), Gdx.files.internal("lightingtoonpos.frag"));
 		if (!posShader.isCompiled())
 			throw new GdxRuntimeException("Could not compile shader: "+posShader.getLog());
-
-		lightRampShader = new ShaderProgram(Gdx.files.internal("lighting.vert"), Gdx.files.internal("lightingtoonramp.frag"));
-		if (!lightRampShader.isCompiled())
-			throw new GdxRuntimeException("Could not compile shader: "+lightRampShader.getLog());
 	}
 
 

@@ -104,7 +104,6 @@ private Sprite square;
 	public static  FrameBuffer indexBuffer;
 	private ShaderProgram coefficientsShader;
 	private ShaderProgram positionShader;
-	private ShaderProgram lightRampShader;
 	private Color c = new Color();
 	private BufferStartSystem bufferSys;
 	private int u_texture;
@@ -136,7 +135,6 @@ public void addedToEngine(Engine engine) {
 	lShader = shaderSys.lShader;
 	coefficientsShader = shaderSys.coeffsShader;
 	positionShader = shaderSys.posShader;
-	lightRampShader = shaderSys.lightRampShader;
 	//batch.setShader(shader);
 	//leftBatch.setShader(lShader);
 	

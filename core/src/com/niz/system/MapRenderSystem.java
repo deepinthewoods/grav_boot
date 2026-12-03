@@ -71,7 +71,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	private ShaderProgram coefficientsShader;
 	private ShaderProgram positionShader;
 	public static Texture atlasTexture;// = new Texture(Gdx.files.internal("tilesprocessed.png"));
-	private ShaderProgram lightRampShader;
 	private BufferStartSystem bufferSys;
 
 
@@ -103,7 +102,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		
 		coefficientsShader = shaderSys.coeffsShader;
 		positionShader = shaderSys.posShader;
-		lightRampShader = shaderSys.lightRampShader;
 		//shader = createDefaultShader();
 		bufferSys = engine.getSystem(BufferStartSystem.class);
 
@@ -350,13 +348,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		//any texture
 		batch.draw(indexTexture, 0, 3, indexBuffer.getWidth(), 1);
 		batch.end();
-
-		/*batch.setShader(lightRampShader);
-		//lights.setUniformsNew(coefficientsShader, shader, positionShader);
-		batch.begin();
-		//any texture
-		batch.draw(indexTexture, 0, 4, indexBuffer.getWidth(), 1);
-		batch.end();*/
 
 		batch.setShader(null);
 		batch.setColor(Color.WHITE);

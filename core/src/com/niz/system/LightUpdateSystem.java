@@ -255,14 +255,11 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 //		posShader.setUniform3fv(posLoc, pos, 0, pos.length);
 //		posShader.end();
 
-		if (writeUniforms || true){
-    		lightShader.begin();
-		    lightShader.setUniformf(resolutionLoc, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		    //lightShader.setUniform1fv(ambientLoc, ambient, 0, ambient.length);//maxAmbient);
-		    lightShader.setUniformf(zoomLoc, zoom);
-		    lightShader.end();
-
-        }
+		lightShader.begin();
+		lightShader.setUniformf(resolutionLoc, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		//lightShader.setUniform1fv(ambientLoc, ambient, 0, ambient.length);//maxAmbient);
+		lightShader.setUniformf(zoomLoc, zoom);
+		lightShader.end();
 	}
 	float[] pos = new float[NUM_LIGHTS*3 * N_LAYERS], falloff = new float[NUM_LIGHTS*3* N_LAYERS];
 	@Override
