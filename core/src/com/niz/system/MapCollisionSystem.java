@@ -1,6 +1,6 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
+import com.niz.physics.CollisionFilter;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
@@ -20,8 +20,6 @@ import com.niz.component.MovementData;
 import com.niz.component.OnMap;
 import com.niz.component.Physics;
 import com.niz.component.Position;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 
 public class MapCollisionSystem extends EntitySystem {
 	private static final float SMALL_NUMBER = .002f, SMALLER_NUMBER = .001f;
@@ -33,7 +31,11 @@ public class MapCollisionSystem extends EntitySystem {
 
 	
 	private ImmutableArray<Entity> entities;
-	private Subject collisionNotifier;
+	private final CollisionFilter filter;
+
+	public MapCollisionSystem(CollisionFilter filter) {
+		this.filter = filter;
+	}
 	private EngineNiz engine;
 	private ComponentMapper<OnMap> onMapM;
 	
@@ -42,7 +44,6 @@ public class MapCollisionSystem extends EntitySystem {
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
 		entities = engine.getEntitiesFor(Family.all(Physics.class, Position.class, Body.class, CollidesWithMap.class, OnMap.class).get());
-		collisionNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.MAP_COLLISION);
 		onMapM = ComponentMapper.getFor(OnMap.class);
 	}
 
@@ -58,6 +59,14 @@ public class MapCollisionSystem extends EntitySystem {
 		
 	}
 	CollisionComponent collisionComponent = new CollisionComponent();
+	private boolean shouldCollide(Entity entity) {
+		// Some slope probes inherit disabled from the preceding contact.
+		if (!filter.shouldCollide(entity, collisionComponent.block, collisionComponent.side)) {
+			collisionComponent.disabled = true;
+		}
+		return !collisionComponent.disabled;
+	}
+
 	public final void doX(Physics phys, Entity e) {
 		OnMap onMap = onMapM.get(e);
 		Map map = onMap.map;
@@ -92,8 +101,7 @@ public class MapCollisionSystem extends EntitySystem {
 					offset = x+1+SMALL_NUMBER;
 					collisionComponent.block = b;
 					collisionComponent.side = CollisionComponent.LEFT;
-					collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
-					if (!collisionComponent.disabled)
+					if (shouldCollide(e))
 						hasFoundCollision = true;
 					
 						
@@ -130,8 +138,7 @@ public class MapCollisionSystem extends EntitySystem {
 				offset = x-SMALL_NUMBER;;
 				collisionComponent.block = b;
 				collisionComponent.side = CollisionComponent.RIGHT;
-				collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
-				if (!collisionComponent.disabled)
+				if (shouldCollide(e))
 					hasFoundCollision = true;
 				
 				
@@ -200,8 +207,7 @@ public class MapCollisionSystem extends EntitySystem {
 				offset = y-SMALL_NUMBER;
 				collisionComponent.block = b;
 				collisionComponent.side = CollisionComponent.BOTTOM;
-				collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
-				if (!collisionComponent.disabled)
+				if (shouldCollide(e))
 					hasFoundCollision = true;
 				
 				
@@ -239,8 +245,7 @@ public class MapCollisionSystem extends EntitySystem {
 //				else collisionComponent.disabled = true;
 //				offset = y+1;
 				
-				collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
-				if (!collisionComponent.disabled){
+				if (shouldCollide(e)){
 					hasFoundCollision = true;
 					//if (dy < .5f) 
 						//Gdx.app.log(TAG, "id "+x0 + "  " + x1 + "diff"+dy);
@@ -301,8 +306,7 @@ public class MapCollisionSystem extends EntitySystem {
 				offset = y-SMALL_NUMBER;
 				collisionComponent.block = b;
 				collisionComponent.side = CollisionComponent.BOTTOM;
-				collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
-				if (!collisionComponent.disabled)
+				if (shouldCollide(e))
 					hasFoundCollision = true;
 				
 				
@@ -341,11 +345,10 @@ public class MapCollisionSystem extends EntitySystem {
 //				else collisionComponent.disabled = true;
 //				offset = y+1;
 				
-				collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
 				//if ((collisionComponent.onSlope)){// && (phys.wasOnGround2 || phys.wasOnGround2 || true))){
 				//	Gdx.app.log(TAG, "SLOPEGR");
 				//}
-				if (!collisionComponent.disabled ){
+				if (shouldCollide(e)){
 					hasFoundCollision = true;
 					//if (dy < .5f) 
 						//Gdx.app.log(TAG, "id "+x0 + "  " + x1 + "diff"+dy);

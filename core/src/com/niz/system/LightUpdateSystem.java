@@ -1,10 +1,7 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.RenderSystem;
@@ -17,15 +14,11 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BinaryHeap;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.component.CameraControl;
 import com.niz.component.Light;
 import com.niz.component.Position;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class LightUpdateSystem extends RenderSystem implements Observer{
+public class LightUpdateSystem extends RenderSystem {
 	public static final int NUM_LIGHTS = 4;
 	public static final int N_LAYERS = 7;
 
@@ -44,21 +37,18 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 	private final float[] layerData = new float[N_LAYERS * NUM_LIGHTS * 4];
 	private ShaderProgram shader;
 
-	private float viewportSize;
 
 	private ImmutableArray<Entity> playerEntities;
 
 	private CameraSystem camSys;
 
-	public float resolutionFactor;
 
 
 	public LightUpdateSystem(SpriteBatchN batch, LightRenderSystem lightRender) {
 		this.batch = batch;
 		this.lightRender = lightRender;
 	}
-	
-	private float zoom;
+
 
 
 	@Override
@@ -66,20 +56,7 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 		shader = engine.getSystem(ShaderSystem.class).shader;
 		lights = engine.getEntitiesFor(Family.all(Light.class, Position.class).get());
 		playerEntities = engine.getEntitiesFor(Family.all(CameraControl.class, Position.class).get());
-		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
 		camSys = engine.getSystem(CameraSystem.class);
-		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				zoom = resolutionFactor;
-				//Gdx.app.log(TAG, "resolutionFactor: "+resolutionFactor + " Z:" + zoom);
-				//zoom = 1f;
-				//zoom = (float) Math.sqrt(zoom);
-				//zoom = z.zoom;
-			}
-		});
 
 
 	}
@@ -171,18 +148,11 @@ public class LightUpdateSystem extends RenderSystem implements Observer{
 		shader.setUniform3fv("LightPos[0]", positions, 0, positions.length);
 		shader.setUniform4fv("LayerLight[0]", layerData, 0, layerData.length);
 		shader.setUniformi("ActiveLights", count);
-		float width = Gdx.graphics.getWidth();
-		float height = Gdx.graphics.getHeight();
+		float width = camSys.viewState.width;
+		float height = camSys.viewState.height;
 		shader.setUniformf("InvResolution", 1f / width, 1f / height);
 		shader.setUniformf("Aspect", width / height);
-		shader.setUniformf("Zoom", zoom);
+		shader.setUniformf("Zoom", Math.min(width, height) / LIGHT_DIAMETER_MAX_PIXELS);
 		shader.end();
 	}
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		viewportSize = Math.min(in.v.x, in.v.y);// * .25f;
-		resolutionFactor = viewportSize / LIGHT_DIAMETER_MAX_PIXELS;
-	}
-
 }

@@ -10,10 +10,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.niz.component.BooleanInput;
 import com.niz.component.Player;
 import com.niz.component.Race;
-import com.niz.observer.Observer;
 import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
 import com.niz.ui.elements.BackgroundTouchNone;
@@ -21,7 +19,7 @@ import com.niz.ui.elements.RaceSelector;
 import com.niz.ui.elements.SkillSelector;
 import com.niz.ui.elements.UIElement;
 
-public class CharacterScreen extends EdgeUI implements Observer {
+public class CharacterScreen extends EdgeUI {
 	private static final String TAG = "character screen"
 			;
 	public boolean on;
@@ -34,7 +32,6 @@ public class CharacterScreen extends EdgeUI implements Observer {
 
 	public CharacterScreen(EngineNiz engine, Skin skin){
 		this.engine = engine;
-        engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
         raceNotifier = engine.getSubject(SubjectKeys.POPULATE_PAPERDOLL);
 		 sides[0] = new UITable();
 		 sides[0].min = new UIElement[1];
@@ -140,16 +137,4 @@ public class CharacterScreen extends EdgeUI implements Observer {
 		theStage = stage;
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		BooleanInput b = (BooleanInput) c;
-		if (!b.value && on){
-			close();
-			b.value = true;
-			invScreen.on = true;
-		}
-	}
-	
-	
-	
 }

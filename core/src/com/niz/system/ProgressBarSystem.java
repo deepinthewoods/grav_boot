@@ -1,11 +1,7 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.RenderSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -15,11 +11,9 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.utils.Bits;
 import com.badlogic.gdx.utils.FloatArray;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
+import com.niz.render.Resizable;
 
-public class ProgressBarSystem extends RenderSystem implements Observer, IDisposeable {
+public class ProgressBarSystem extends RenderSystem implements Resizable, IDisposeable {
 	
 	private static final String TAG = "progress bar system";
 	FloatArray progressBars = new FloatArray();
@@ -58,7 +52,6 @@ public class ProgressBarSystem extends RenderSystem implements Observer, IDispos
 	}
 	@Override
 	public void addedToEngine(Engine engine) {
-        ((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
         engine.getSystem(WorkerSystem.class).progressSys = this;
 		
 	}
@@ -115,13 +108,10 @@ public class ProgressBarSystem extends RenderSystem implements Observer, IDispos
 	}
 
 	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		if (event == Event.RESIZE){
-			VectorInput in = (VectorInput) c;
-			width = in.v.x;
-			y = -in.v.y /2f;
-			height = in.v.y;
-		}
+	public void resize(int width, int height) {
+		this.width = width;
+		y = -height /2f;
+		this.height = height;
 	}
 	
 	

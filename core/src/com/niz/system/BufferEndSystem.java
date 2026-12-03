@@ -1,10 +1,6 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.RenderSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -12,13 +8,9 @@ import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.component.Light;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class BufferEndSystem extends RenderSystem implements Observer{
+public class BufferEndSystem extends RenderSystem {
 
 	
 	private static final String TAG = "buffer end sys";
@@ -26,7 +18,7 @@ public class BufferEndSystem extends RenderSystem implements Observer{
 	private MapRenderSystem map;
 	private SpriteBatchN batch;
 	private BufferStartSystem startBuffer;
-	private float viewportSize;
+
 	private CameraSystem camSys;
 	private LightRenderSystem lightSys;
 	private ShaderProgram shader;
@@ -41,20 +33,6 @@ public class BufferEndSystem extends RenderSystem implements Observer{
 	public void addedToEngine(Engine engine) {
 		map = engine.getSystem(MapRenderSystem.class);
 		startBuffer = engine.getSystem(BufferStartSystem.class);
-		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
-//        ((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-//
-//			@Override
-//			public void onNotify(Entity e, Event event, Object c) {
-//				ZoomInput z = (ZoomInput) c;
-//				zoom = z.zoom;
-//				if (z.zoom > 1.01f){
-//					//zoom = Main.PPM;
-//				}
-//				//zoom = 1f;
-//			}
-//
-//		});
         camSys = engine.getSystem(CameraSystem.class);
 		lightSys = engine.getSystem(LightRenderSystem.class);
 		shader = engine.getSystem(ShaderSystem.class).shader;
@@ -68,12 +46,6 @@ public class BufferEndSystem extends RenderSystem implements Observer{
 		super.removedFromEngine(engine);
 	}
 	
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		viewportSize = in.v.x;
-		
-	}
 	
 	@Override
 	public void update(float deltaTime) {

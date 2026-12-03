@@ -1,21 +1,14 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.RenderSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class ShaderSystem extends RenderSystem implements Observer, IDisposeable {
+public class ShaderSystem extends RenderSystem implements IDisposeable {
 	//ShaderProgram spriteShader;
 
 	//ShaderProgram backShader;
@@ -41,8 +34,6 @@ public class ShaderSystem extends RenderSystem implements Observer, IDisposeable
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		EngineNiz niz = (EngineNiz)engine;
-		niz.getSubject(SubjectKeys.RESIZE).add(this);
 		setupShader();
 	}
 
@@ -139,12 +130,6 @@ public class ShaderSystem extends RenderSystem implements Observer, IDisposeable
 
 
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in =  (VectorInput) c;
-		int resolution = (int) in.v.x;
-		if (shader == null) return;
-	}
 	@Override
 	public void dispose() {
 		shader.dispose();

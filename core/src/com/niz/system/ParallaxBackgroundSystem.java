@@ -1,7 +1,5 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -17,17 +15,13 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
 import com.niz.Data;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.component.CameraControl;
 import com.niz.component.Map;
 import com.niz.component.Position;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
+import com.niz.render.Resizable;
 
-public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
-	public static float zoom = 1f, zoomOutThreshold = 16f;
-	public static float ZOOM_OUT_MAX;
+public class ParallaxBackgroundSystem extends RenderSystem implements Resizable {
+	private static final float zoomOutThreshold = 16f;
 	public static final int PARALLAX_LAYERS = 6, PARALLAX_NEAR_LAYERS = 0;
 	public static final float[] LAYER_PARALLAX_FACTORS = new float[PARALLAX_LAYERS];
 	public static final float[] LAYER_PARALLAX_FACTORS_ZOOMED_IN = new float[PARALLAX_LAYERS];
@@ -92,28 +86,6 @@ public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
 				//slices[x][z].setHeight(overworld, x, z);
 			}
 		}
-		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
-		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				zoom = z.zoom;
-				ZOOM_OUT_MAX = 16f;
-				float width = overworld.SCROLLING_MAP_TOTAL_SIZE * overworld.SCROLLING_MAP_WIDTH;
-				
-				ZOOM_OUT_MAX = Gdx.graphics.getWidth() / width; 
-				ZOOM_OUT_MAX = 1f/ZOOM_OUT_MAX* Main.PPM*2;
-				ZOOM_OUT_MAX = 48;
-				
-				float f = Gdx.graphics.getWidth() / Main.PPM;//meters the screen displays
-				ZOOM_OUT_MAX = width / f * 1.2f;
-				//ZOOM_OUT_MAX = 1f/ZOOM_OUT_MAX;
-				//Gdx.app.log(TAG, "zoom out max"+ZOOM_OUT_MAX);
-			}
-			
-		});;
 		
 		camEntities = engine.getEntitiesFor(Family.all(Position.class, CameraControl.class).get());
 
@@ -155,7 +127,7 @@ public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
 		//float zoom = cameraSystem.camera.zoom;
 		
 		//lerp
-		float zm = zoom;
+		float zm = cameraSystem.viewState.zoom;
 		float alpha = zm - 1f;
 		alpha = alpha / (zoomOutThreshold-1f);
 		alpha = Math.min(1f, alpha);
@@ -594,9 +566,8 @@ public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
 
 
 	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		viewportSize = in.v.x;
+	public void resize(int width, int height) {
+		viewportSize = width;
 		radius = viewportSize / Main.PPM / 2 +1;
 	}
 }

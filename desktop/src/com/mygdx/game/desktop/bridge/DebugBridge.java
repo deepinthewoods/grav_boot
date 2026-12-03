@@ -1,6 +1,5 @@
 package com.mygdx.game.desktop.bridge;
 
-import com.niz.observer.SubjectKeys;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -17,14 +16,13 @@ import com.mygdx.game.desktop.bridge.BridgeServer.Conflict;
 import com.mygdx.game.desktop.bridge.BridgeServer.Params;
 import com.niz.GameInstance;
 import com.niz.Main;
-import com.niz.ZoomInput;
+import com.niz.system.ZoomSystem;
 import com.niz.component.Light;
 import com.niz.component.Physics;
 import com.niz.component.Player;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
 import com.niz.system.WorkerSystem;
-import com.niz.system.ParallaxBackgroundSystem;
 import com.niz.ui.edgeUI.MainMenu;
 
 import java.io.File;
@@ -263,7 +261,7 @@ public final class DebugBridge {
 					if (golden) {
 						Physics physics = players.get(0).getComponent(Physics.class);
 						m.put("grounded", physics != null && physics.onGround);
-						m.put("zoom", ParallaxBackgroundSystem.zoom);
+						m.put("zoom", g.viewState.zoom);
 						m.put("facing", players.get(0).getComponent(SpriteAnimation.class).left ? "left" : "right");
 					}
 					Position pos = players.get(0).getComponent(Position.class);
@@ -380,10 +378,9 @@ public final class DebugBridge {
 				out.complete(BridgeJson.obj("x", pos.pos.x, "y", pos.pos.y));
 			});
 			s.route("/golden/zoom", (p, out) -> {
-				ZoomInput input = new ZoomInput();
-				input.zoom = p.getFloat("factor", 1f);
-				main.getGames().first().engine.getSubject(SubjectKeys.ZOOM_INPUT).notify(null, null, input);
-				out.complete(BridgeJson.obj("factor", input.zoom));
+				float factor = p.getFloat("factor", 1f);
+				main.getGames().first().engine.getSystem(ZoomSystem.class).scaleBy(factor);
+				out.complete(BridgeJson.obj("factor", factor));
 			});
 		}
 

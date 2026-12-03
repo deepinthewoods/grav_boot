@@ -3,7 +3,6 @@ package com.niz.editor;
 import com.niz.observer.SubjectKeys;
 
 import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -36,9 +35,7 @@ import com.badlogic.gdx.utils.reflect.Method;
 import com.badlogic.gdx.utils.reflect.ReflectionException;
 import com.niz.Styles;
 import com.niz.anim.Range;
-import com.niz.component.BooleanInput;
 import com.niz.component.TestComponent;
-import com.niz.observer.Observer;
 import com.niz.ui.edgeUI.EdgeUI;
 import com.niz.ui.edgeUI.InventoryScreen;
 import com.niz.ui.edgeUI.UITable;
@@ -47,7 +44,7 @@ import com.niz.ui.elements.EditorTableDisplay;
 import com.niz.ui.elements.UIElement;
 
 
-public class EditorScreen extends EdgeUI implements Observer{
+public class EditorScreen extends EdgeUI{
 	Array<EditorStackActor> stack = new Array<EditorStackActor>(true, 16);
 	EditorTableDisplay disp =  new EditorTableDisplay(), nav = new EditorTableDisplay();
 	public EditorTable navTable;// = new Table();
@@ -93,7 +90,6 @@ public class EditorScreen extends EdgeUI implements Observer{
 	
 	public EditorScreen(Skin skin, EngineNiz engine){
 		super();
-		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
 		
 		final EditorScreen ed = this;
 		
@@ -1003,26 +999,16 @@ public class EditorScreen extends EdgeUI implements Observer{
 		expandedStore.clear();
 	}
 	
-	@Override
-	public void onNotify(Entity e, com.niz.observer.Subject.Event event,
-			Object c) {
-		BooleanInput b = (BooleanInput) c;
-		if (!b.value && on){
-			if (backMethod != null)
+	public void back() {
+		if (backMethod != null) {
 			try {
 				backMethod.invoke(stack.peek().self);
-			} catch (ReflectionException e1) {
-				// TODO Auto-generated catch block
-				//e1.printStackTrace();
-				Gdx.app.log(TAG, "failed to invoke back()"+e1.getMessage());
+			} catch (ReflectionException e) {
+				Gdx.app.log(TAG, "failed to invoke back()" + e.getMessage());
 			}
-			close();
-			b.value = true;
-			invScreen.on = true;
-			
 		}
+		close();
 	}
-
 
 	private void close() {
 		theStage.clear();

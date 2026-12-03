@@ -1,10 +1,7 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.RenderSystem;
@@ -19,16 +16,12 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BinaryHeap;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.anim.Animations;
 import com.niz.component.CameraControl;
 import com.niz.component.Light;
 import com.niz.component.Position;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
-public class LightRenderSystem extends RenderSystem implements Observer{
+public class LightRenderSystem extends RenderSystem {
 	public static final int NUM_LIGHTS = 4;
 	public static final int N_LAYERS = 7;
 
@@ -50,9 +43,6 @@ public class LightRenderSystem extends RenderSystem implements Observer{
 	private ShaderSystem shaderSys;
 
 
-
-	private float viewportSize;
-
 	private ImmutableArray<Entity> playerEntities;
 
 	private CameraSystem camSys;
@@ -67,8 +57,7 @@ public class LightRenderSystem extends RenderSystem implements Observer{
 		//colorLoc[0] = shader.getUniformLocation("LightColor[0]");
 		//falloffLoc[0] = shader.getUniformLocation("Falloff[0]");
 	}
-	
-	private float zoom;
+
 
 
 	@Override
@@ -81,26 +70,8 @@ public class LightRenderSystem extends RenderSystem implements Observer{
 		lights = engine.getEntitiesFor(Family.all(Light.class, Position.class).get());
 		startBuffer = engine.getSystem(BufferStartSystem.class);
 		playerEntities = engine.getEntitiesFor(Family.all(CameraControl.class, Position.class).get());
-		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
 		camSys = engine.getSystem(CameraSystem.class);
 		
-		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				zoom = z.zoom;
-				zoom = 1f;
-				//zoom = (float) Math.sqrt(zoom);
-
-
-
-				//zoom = z.zoom;
-			}
-			
-		});;
 
 		mapR = engine.getSystem(MapRenderSystem.class);
 		//mapR.lights = this;
@@ -150,12 +121,6 @@ public class LightRenderSystem extends RenderSystem implements Observer{
 	float[] resolutionArr = {0,0}, ambient = new float[N_LAYERS];
 
 	float[] pos = new float[NUM_LIGHTS*3 * N_LAYERS], falloff = new float[NUM_LIGHTS*3* N_LAYERS];
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		viewportSize = in.v.x;// * .25f;		
-		
-	}
 
 
 }

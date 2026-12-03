@@ -1,7 +1,5 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -22,7 +20,6 @@ import com.niz.component.Map;
 import com.niz.component.OnMap;
 import com.niz.component.Physics;
 import com.niz.component.Position;
-import com.niz.observer.Subject;
 
 public class LineMapCollisionSystem extends EntitySystem {
 	private static final float SMALL_NUMBER = .002f, SMALLER_NUMBER = .001f;;
@@ -32,7 +29,6 @@ public class LineMapCollisionSystem extends EntitySystem {
 	
 	
 	private ImmutableArray<Entity> entities;
-	private Subject collisionNotifier;
 	private EngineNiz engine;
 	private ComponentMapper<OnMap> onMapM;
 	
@@ -41,7 +37,6 @@ public class LineMapCollisionSystem extends EntitySystem {
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
 		entities = engine.getEntitiesFor(Family.all(Physics.class, Position.class, LineBody.class, CollidesWithMap.class, OnMap.class).get());
-		collisionNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.MAP_COLLISION);
 		onMapM = ComponentMapper.getFor(OnMap.class);
 	}
 
@@ -109,7 +104,6 @@ public class LineMapCollisionSystem extends EntitySystem {
 			//offset = pt.y-SMALL_NUMBER;
 			collisionComponent.block = b;
 			collisionComponent.side = CollisionComponent.BOTTOM;
-			//collisionNotifier.notify(e, Event.MAP_COLLISION, collisionComponent);
 			if (!collisionComponent.disabled){
 				hasFoundCollision = true;
 				//Gdx.app.log("collide", ": "+e.getId() + "  @ "+ pt.x+","+pt.y);

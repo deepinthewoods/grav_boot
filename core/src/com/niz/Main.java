@@ -90,9 +90,7 @@ public class Main extends ApplicationAdapter {
 	@Override
 	public void resize(int width, int height) {
 		for (int i = 0; i < games.size; i++){
-			int min = Math.max(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-			int max = min + 1;
-			games.get(i).resize(width,  height, min, max);
+			games.get(i).resize(width, height);
 		}
 	}
 

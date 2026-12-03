@@ -46,7 +46,6 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.niz.Input;
 import com.niz.Main;
 import com.niz.anim.Animations;
-import com.niz.component.BooleanInput;
 import com.niz.component.HealthChangeInfo;
 import com.niz.game.events.AimArrow;
 import com.niz.game.events.InventoryChanged;
@@ -176,8 +175,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
         engine.events.inventoryChanged.add(inventoryListener);
         engine.events.aimArrow.add(arrowListener);
         engine.events.beltToast.add(toastListener);
-        engine.getSubject(SubjectKeys.RESIZE).add(this);
-        engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
         engine.getSubject(SubjectKeys.SCREEN).add(this);
 
 
@@ -312,152 +309,131 @@ public class InventoryScreen extends EdgeUI implements Observer{
 			toastLabels.add(lab);
 		}
 		
-		invToggleComponent.value = false;
-		this.onNotify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
-		this.onNotify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
+		toggleInventory();
+		toggleInventory();
 		//table.getCell(sides[7].table).left();
 	}
-	BooleanInput invToggleComponent = new BooleanInput();
 	private DoorsAvailable availableDoors;
 	private final Listener<DoorsAvailable> doorListener = (signal, doors) -> {
 		if (doors.size() > 1) availableDoors = doors;
 		else if (availableDoors != null && availableDoors.playerId == doors.playerId) availableDoors = null;
 	};
 	private final transient EngineNiz engine;
+	public void resize() {
+		Slider s = (Slider) slider.actor;
+		SliderStyle style = skin.get("default-horizontal", Slider.SliderStyle.class);
+		if (Main.prefs == null) return;
+		style.background.setMinHeight(Main.prefs.control_button_height);
+		s.setStyle(style);
+
+		ControllerButton s2 = btnPad;
+		ButtonStyle jumpButtonStyle = skin.get("momentaryButton", Button.ButtonStyle.class);
+		//if (Main.prefs == null) return;
+		//Gdx.app.log(TAG, "RESIZE"+Main.prefs.control_button_height);
+		jumpButtonStyle.up.setMinHeight(Main.prefs.control_button_height);
+		jumpButtonStyle.down.setMinHeight(0);
+
+		jumpButtonStyle.checked.setMinHeight(0);
+		jumpButtonStyle.up.setMinWidth(Main.prefs.jump_button_width);
+		jumpButtonStyle.down.setMinWidth(Main.prefs.jump_button_width);
+		jumpButtonStyle.checked.setMinWidth(Main.prefs.jump_button_width);
+		MomentaryButton m = (MomentaryButton) s2.actor;
+
+		m.setStyle(jumpButtonStyle);
+		m.setHeight(Main.prefs.control_button_height);
+		//sides[5].hide();
+
+		ButtonStyle bStyle = skin.get("inventory", Button.ButtonStyle.class);
+		//if (Main.prefs == null) return;
+		//bStyle.up.setMinHeight(Main.prefs.inventory_button_height);
+		//bStyle.down.setMinHeight(Main.prefs.inventory_button_height);
+		//bStyle.checked.setMinHeight(Main.prefs.inventory_button_height);
+		//bStyle.up.setMinWidth(Main.prefs.inventory_button_width);
+		//bStyle.down.setMinWidth(Main.prefs.inventory_button_width);
+		//bStyle.checked.setMinWidth(Main.prefs.inventory_button_width);
+		//*/
+		Viewport v = stage.getViewport();
+		inv.resize(v.getScreenWidth()/2, v.getScreenHeight()/2, bStyle);
+		//inv.actor.setSize(stage.getViewport().getWorldWidth()/2, stage.getViewport().getWorldHeight()/2);
+		//invDisplay.actor.setSize(v.getScreenWidth()/2 , v.getScreenHeight()/2);
+		//Gdx.app.log(TAG,  "gutter"+v.getLeftGutterWidth() + "  " + v.getRightGutterWidth());
+		//invDisplay.actor.setSize(Gdx.graphics.getWidth()/2, Gdx.graphics.getHeight());
+		backgroundDragger.actor.setSize(v.getScreenWidth(), v.getScreenHeight());
+
+		toastTitleLabel.setX(0);
+		toastTitleLabel.setWidth(v.getScreenWidth());
+		toastTitleLabel.setY(v.getScreenHeight()/3*2);
+		toastTitleLabel.setAlignment(Align.center);
+		for (int i = 0; i < TOTAL_TOAST_LABELS; i++){
+			DoingLabel lab = toastLabels.get(i);
+
+			lab.resize(v.getScreenWidth(), Main.prefs.action_label_size, v.getScreenHeight());
+
+		}
+
+		//*/
+		//table.setSize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		//table.layout();
+		//table.invalidate();
+		table.invalidateHierarchy();
+		table.layout();
+	}
+
+	public void closeSettings() {
+		Main.savePrefs();
+		for (BeltButton bu : belt.buttons){
+			Array<EventListener> arr;
+			if (cachedListeners.containsKey(bu)){
+				arr = cachedListeners.get(bu);
+			}else {
+				//Gdx.app.log(TAG, "no cached listeners");
+				continue;
+			}
+			bu.clearListeners();
+
+			for (EventListener o : arr){
+				bu.addListener(o);
+			}
+			arr.clear();
+		}
+
+		Actor bu = slider.actor;
+		Array<EventListener> arr;
+		if (cachedListeners.containsKey(bu)){
+			arr = cachedListeners.get(bu);
+		}else {
+			//Gdx.app.log(TAG, "no cached listeners");
+			arr = new Array<EventListener>();
+		}
+		bu.clearListeners();
+
+		for (EventListener o : arr){
+			bu.addListener(o);
+		}
+		arr.clear();
+
+
+		settingsOn = false;
+		changeToHUD();
+	}
+
+	public void toggleInventory() {
+		if (showInv) {
+			changeToHUD();
+		} else {
+			//Gdx.app.log(TAG, "show inv");
+			showInv = true;
+			hideToast();
+			sides[3].unHide();
+			sides[7].unHide();
+			sides[6].hide();
+			sides[8].hide();
+		}
+	}
+
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
-		//Gdx.app.log(TAG,  "notify " + event);
-		if (event == Event.RESIZE){
-		
-			
-			
-			//Gdx.app.log(TAG,  "resize");
-			Slider s = (Slider) slider.actor;
-			SliderStyle style = skin.get("default-horizontal", Slider.SliderStyle.class);
-			if (Main.prefs == null) return;
-			style.background.setMinHeight(Main.prefs.control_button_height);
-			s.setStyle(style);
-			
-			ControllerButton s2 = btnPad;
-			ButtonStyle jumpButtonStyle = skin.get("momentaryButton", Button.ButtonStyle.class);
-			//if (Main.prefs == null) return;
-			//Gdx.app.log(TAG, "RESIZE"+Main.prefs.control_button_height);
-			jumpButtonStyle.up.setMinHeight(Main.prefs.control_button_height);
-			jumpButtonStyle.down.setMinHeight(0);
-			
-			jumpButtonStyle.checked.setMinHeight(0);
-			jumpButtonStyle.up.setMinWidth(Main.prefs.jump_button_width);
-			jumpButtonStyle.down.setMinWidth(Main.prefs.jump_button_width);
-			jumpButtonStyle.checked.setMinWidth(Main.prefs.jump_button_width);
-			MomentaryButton m = (MomentaryButton) s2.actor;
-			
-			m.setStyle(jumpButtonStyle);
-			m.setHeight(Main.prefs.control_button_height);
-			//sides[5].hide();
-			
-			ButtonStyle bStyle = skin.get("inventory", Button.ButtonStyle.class);
-			//if (Main.prefs == null) return;
-			//bStyle.up.setMinHeight(Main.prefs.inventory_button_height);
-			//bStyle.down.setMinHeight(Main.prefs.inventory_button_height);
-			//bStyle.checked.setMinHeight(Main.prefs.inventory_button_height);
-			//bStyle.up.setMinWidth(Main.prefs.inventory_button_width);
-			//bStyle.down.setMinWidth(Main.prefs.inventory_button_width);
-			//bStyle.checked.setMinWidth(Main.prefs.inventory_button_width);
-			//*/
-			Viewport v = stage.getViewport();
-			inv.resize(v.getScreenWidth()/2, v.getScreenHeight()/2, bStyle);
-			//inv.actor.setSize(stage.getViewport().getWorldWidth()/2, stage.getViewport().getWorldHeight()/2);
-			//invDisplay.actor.setSize(v.getScreenWidth()/2 , v.getScreenHeight()/2);
-			//Gdx.app.log(TAG,  "gutter"+v.getLeftGutterWidth() + "  " + v.getRightGutterWidth());
-			//invDisplay.actor.setSize(Gdx.graphics.getWidth()/2, Gdx.graphics.getHeight());
-			backgroundDragger.actor.setSize(v.getScreenWidth(), v.getScreenHeight());
-			
-			toastTitleLabel.setX(0);
-			toastTitleLabel.setWidth(v.getScreenWidth());
-			toastTitleLabel.setY(v.getScreenHeight()/3*2);
-			toastTitleLabel.setAlignment(Align.center);
-			for (int i = 0; i < TOTAL_TOAST_LABELS; i++){
-				DoingLabel lab = toastLabels.get(i);
-				
-				lab.resize(v.getScreenWidth(), Main.prefs.action_label_size, v.getScreenHeight());
-				
-			}
-			
-			//*/
-			//table.setSize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-			//table.layout();
-			//table.invalidate();
-			table.invalidateHierarchy();
-			table.layout();
-		} else if (event == Event.INVENTORY_TOGGLE){
-			if (on){
-				
-				BooleanInput b = (BooleanInput) c;
-				b.value ^= false;
-				if (settingsOn){
-					Main.savePrefs();
-					for (BeltButton bu : belt.buttons){
-						Array<EventListener> arr;
-						if (cachedListeners.containsKey(bu)){
-							arr = cachedListeners.get(bu);
-						}else {
-							//Gdx.app.log(TAG, "no cached listeners");
-							continue;
-						}						
-						bu.clearListeners();
-						
-						for (EventListener o : arr){
-							bu.addListener(o);
-						}						
-						arr.clear();
-					}
-					
-					Actor bu = slider.actor;
-					Array<EventListener> arr;
-					if (cachedListeners.containsKey(bu)){
-						arr = cachedListeners.get(bu);
-					}else {
-						//Gdx.app.log(TAG, "no cached listeners");
-						arr = new Array<EventListener>();
-					}						
-					bu.clearListeners();
-					
-					for (EventListener o : arr){
-						bu.addListener(o);
-					}		
-					arr.clear();
-					
-					
-					settingsOn = false;
-					showInv = false;
-					sides[3].hide();
-					sides[7].hide();
-					sides[6].unHide();
-					sides[8].unHide();
-				} else {
-					
-					if (showInv){
-						showInv = false;
-						sides[3].hide();
-						sides[7].hide();
-						sides[6].unHide();
-						sides[8].unHide();
-					} else {
-						//Gdx.app.log(TAG, "show inv");
-						showInv = true;
-						hideToast();
-						sides[3].unHide();
-						sides[7].unHide();
-						sides[6].hide();
-						sides[8].hide();
-						
-					}
-				}
-				
-
-			}
-			
-		} else if (event == Event.OK_BUTTON_ENABLE){
+		if (event == Event.OK_BUTTON_ENABLE){
 			enableOkButton();
 		} else if (event == Event.OK_BUTTON_DISABLE){
 			disableOkButton();
@@ -484,8 +460,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		engine.events.doorsAvailable.remove(doorListener);
 		engine.getSubject(SubjectKeys.HEALTH).remove(healthListener);
 		engine.getSubject(SubjectKeys.SCREEN).remove(this);
-		engine.getSubject(SubjectKeys.RESIZE).remove(this);
-		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).remove(this);
 		engine.events.inventoryChanged.remove(inventoryListener);
 		engine.events.aimArrow.remove(arrowListener);
 		engine.events.beltToast.remove(toastListener);
@@ -1050,7 +1024,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 				Main.prefs.control_button_height = size;
 				Main.prefs.move_slider_width =  width;
 				super.drag(event, x, y, pointer);
-				onNotify(null, Event.RESIZE, null);
+				resize();
 				
 				prevX = Gdx.input.getX(pointer);
 				prevY = Gdx.input.getY(pointer);

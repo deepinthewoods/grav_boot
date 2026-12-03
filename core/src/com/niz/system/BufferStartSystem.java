@@ -1,9 +1,6 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.IDisposeable;
@@ -17,13 +14,10 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.math.Vector3;
-import com.niz.ZoomInput;
 import com.niz.component.Light;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
+import com.niz.render.Resizable;
 
-public class BufferStartSystem extends RenderSystem implements Observer, IDisposeable{
+public class BufferStartSystem extends RenderSystem implements Resizable, IDisposeable{
 	//public static int BUFFER_SIZE = 256;
 	private static final String TAG = "buffer start system";
 	private FrameBuffer buffer;
@@ -33,30 +27,16 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 	public boolean disabled = false;
 	public boolean hasStarted;
 	private float viewportHeight;
-	private VectorInput tmpVecInput = new VectorInput();
 
 	public BufferStartSystem() {
-		tmpVecInput.v.set(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		onNotify(null, Event.RESIZE, tmpVecInput);
-
+		resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 	}
-	float zoom = 1f;
+
 	private CameraSystem camSys;
 	@Override
 	public void addedToEngine(Engine engine) {
 		lights = engine.getEntitiesFor(Family.all(Light.class).get());
 		camSys = engine.getSystem(CameraSystem.class);
-		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
-		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				zoom = z.zoom;
-			}
-			
-		});;
 		//disabled = true;
 	}
 
@@ -94,11 +74,10 @@ public class BufferStartSystem extends RenderSystem implements Observer, IDispos
 
 	}
 	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		if (in.v.x > 0 && in.v.y > 0 && (viewportWidth != in.v.x || viewportHeight != in.v.y)){
-			viewportWidth = in.v.x;// * .25f;
-			viewportHeight = in.v.y;
+	public void resize(int width, int height) {
+		if (width > 0 && height > 0 && (viewportWidth != width || viewportHeight != height)){
+			viewportWidth = width;// * .25f;
+			viewportHeight = height;
 			if (buffer != null){
 				buffer.dispose();
 			}

@@ -1,7 +1,5 @@
 package com.niz.actions;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -12,7 +10,6 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.action.Action;
 import com.niz.component.DragBlock;
 import com.niz.component.Physics;
@@ -20,11 +17,9 @@ import com.niz.component.Player;
 import com.niz.component.Position;
 import com.niz.component.Race;
 import com.niz.component.SpriteAnimation;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 import com.niz.system.CameraSystem;
 
-public class ACameraFollowPlayer extends Action implements Observer {
+public class ACameraFollowPlayer extends Action {
 	private static final float _SPEED_FACTOR = 0.03f;
 	private static final String TAG = "cam follow action";
 	transient Entity player;
@@ -73,6 +68,7 @@ public class ACameraFollowPlayer extends Action implements Observer {
 		p.set(posM.get(player).pos);//.add(0, CAMERA_OFFSET * zoom);
 		
 		
+		float zoom = parent.engine.getSystem(CameraSystem.class).viewState.zoom;
 		pos.y = Math.max(pos.y, playerPos.y - range * zoom);
 		pos.y = Math.min(pos.y, playerPos.y + range * zoom);
 		
@@ -118,10 +114,6 @@ public class ACameraFollowPlayer extends Action implements Observer {
 		pos.y += v;
 		if (v != v) throw new GdxRuntimeException("nan"+targetY + pos);
 		
-		if (zoomedOut){
-			//pos.set(OverworldSystem.SCROLLING_MAP_WIDTH/2, OverworldSystem.SCROLLING_MAP_HEIGHT/2);
-			//pos.scl(Main.PPM);
-		}
 		//pos.set(playerPos);
 		//playerPos = posM.get(player).pos;
 
@@ -134,23 +126,14 @@ public class ACameraFollowPlayer extends Action implements Observer {
 
 	@Override
 	public void onEnd() {
-		parent.engine.getSubject(SubjectKeys.ZOOM).remove(this);
 	}
-	private float zoom;
 
-	private boolean zoomedOut;
 	@Override
 	public void onStart() {
 		fast = false;
-		parent.engine.getSubject(SubjectKeys.ZOOM).add(this);
 		range = Gdx.graphics.getHeight() / Main.PPM;
 		range /= 6;
 		
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		zoom = ((ZoomInput)c).zoom;
-		zoomedOut = zoom > 1.01f;
-	}
 }

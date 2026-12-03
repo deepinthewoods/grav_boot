@@ -13,14 +13,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.niz.Input;
-import com.niz.ZoomInput;
 import com.niz.component.ButtonInput;
 import com.niz.component.Control;
 import com.niz.component.Player;
 import com.niz.component.VectorInput2;
 import com.niz.component.VectorInput4;
 import com.niz.observer.Observer;
-import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
 import com.niz.component.Inventory;
 import com.niz.game.events.AimArrow;
@@ -33,8 +31,7 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 	private ShapeRenderingSystem shape;
 	private CameraSystem cameraSys;
 	private EngineNiz engine;
-	private ZoomInput zoomInput = new ZoomInput();
-	private Subject zoomSubject;
+	private ZoomSystem zoomSystem;
 
 	@SuppressWarnings("unchecked")
 	@Override
@@ -46,7 +43,7 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 		this.engine = engineNiz;
 		engineNiz.getSubject(SubjectKeys.PLAYER_CONTROL).add(this);
 
-		zoomSubject = engineNiz.getSubject(SubjectKeys.ZOOM_INPUT);
+		zoomSystem = engine.getSystem(ZoomSystem.class);
 
 	}
 
@@ -109,20 +106,13 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 		if (event == Event.PINCH){
 			VectorInput4 vec = (VectorInput4) c;
 			float d = vec.v3.dst(vec.v4);
-		    if (vec.v.equals(oldInitial1) && vec.v2.equals(oldInitial2)) {
-            } else {
-		        zoomDist = d;
-
+			if (!vec.v.equals(oldInitial1) || !vec.v2.equals(oldInitial2)) {
+				zoomDist = d;
 			}
-
-			zoomInput.zoom = zoomDist/d;
+			zoomSystem.scaleBy(zoomDist/d);
 			zoomDist = d;
-
-
-			zoomSubject.notify(null, null, zoomInput);
-			Gdx.app.log(TAG, "NOTRIFY ZOOM " + zoomInput.zoom);
-            oldInitial1.set(vec.v);
-            oldInitial2.set(vec.v2);
+			oldInitial1.set(vec.v);
+			oldInitial2.set(vec.v2);
 		}
 	}
 	float zoomDist = 1f;

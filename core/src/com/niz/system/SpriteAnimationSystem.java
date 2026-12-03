@@ -1,11 +1,8 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
@@ -42,14 +39,11 @@ import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.SpriteIsMapTexture;
 import com.niz.component.SpriteStatic;
-import com.niz.component.VectorInput;
 import com.niz.item.Item;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
 import static com.niz.system.LightRenderSystem.NUM_LIGHTS;
 
-public class SpriteAnimationSystem extends RenderSystem implements Observer, EntityListener, IDisposeable {
+public class SpriteAnimationSystem extends RenderSystem implements EntityListener, IDisposeable {
 	private static final String TAG = "sprite anim system";
 
 private static final Vector3 LIGHT_POS = new Vector3(.5f,.5f, 1f/200f);
@@ -162,7 +156,6 @@ public void addedToEngine(Engine engine) {
 	//Family family = new Family();
 	//Gdx.app.log(TAG, "added "+(staticEntities == null));
 	//Family.all;
-	((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
 	engine.addEntityListener(Family.one(SpriteAnimation.class).get(), this);
 
 	indexTexture = new Texture(Gdx.files.internal("playerindexTexture.png"));
@@ -183,7 +176,6 @@ private Vector2 v3 = new Vector2();
 
 private Vector2 tmpV = new Vector2(), zeroVector = new Vector2();;
 
-private float viewportSize;
 
 	private void start() {
 
@@ -499,9 +491,7 @@ public void drawMap(Sprite s, SpriteBatchN theBatch, boolean left, Entity entity
 
 public void drawLowLOD(){
 	batch.setProjectionMatrix(camSys.camera.combined);
-	float sc = Gdx.graphics.getWidth()/viewportSize;
-	sc *= 2;
-	sc = 1f;
+	float sc = 1f;
 	//batch.setColor(Color.RED);
 	batch.getProjectionMatrix().scale(sc, sc, sc);batch.begin();
 	processSpritesLowLOD();
@@ -650,12 +640,6 @@ private void processSpritesLowLOD() {
 	//batch.setColor(Color.WHITE);
 }
 
-@Override
-public void onNotify(Entity e, Event event, Object c) {
-	VectorInput in = (VectorInput) c;
-	viewportSize = in.v.x;
-	
-}
 
 @Override
 public void entityAdded(Entity entity) {

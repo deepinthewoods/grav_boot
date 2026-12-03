@@ -1,7 +1,5 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -29,12 +27,9 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.niz.Main;
-import com.niz.ZoomInput;
 import com.niz.anim.Animations;
 import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.Map;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
 
 
 public class MapRenderSystem extends RenderSystem implements EntityListener, IDisposeable {
@@ -66,7 +61,7 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 	private final SpriteCacheNiz cache = new SpriteCacheNiz();
 	private ShaderSystem shaderSys;
 	private EngineNiz engine;
-	float zoom = 1f;
+
 	private boolean skippedDraw;
 	private MapSystem mapSys;
 	private CameraSystem camSys;
@@ -110,16 +105,6 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		mapM = ComponentMapper.getFor(Map.class);
 		entities = engine.getEntitiesFor(family);
 		this.engine = (EngineNiz) engine;
-		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				zoom = z.zoom;
-
-			}
-			
-		});;
 		camSys = engine.getSystem(CameraSystem.class);
 		mapSys = engine.getSystem(MapSystem.class);
 		OnMapSystem onMap = engine.getSystem(OnMapSystem.class);

@@ -1,10 +1,7 @@
 package com.niz.system;
 
-import com.niz.observer.SubjectKeys;
-
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.RenderSystem;
@@ -14,16 +11,14 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.niz.Main;
-import com.niz.ZoomInput;
+import com.niz.render.ViewState;
 import com.niz.component.CameraControl;
 import com.niz.component.DragController;
 import com.niz.component.Player;
 import com.niz.component.Position;
-import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject.Event;
+import com.niz.render.Resizable;
 
-public class CameraSystem extends RenderSystem implements Observer {
+public class CameraSystem extends RenderSystem implements Resizable {
 
 	private static final float CAMERA_SPEED = 3.5f;
 
@@ -43,7 +38,7 @@ public class CameraSystem extends RenderSystem implements Observer {
 
 	private ComponentMapper<CameraControl> camC = ComponentMapper.getFor(CameraControl.class);
 
-	float zoom = 1f;
+	public final ViewState viewState;
 
 	public ParallaxBackgroundSystem parallaxSys;
 
@@ -59,7 +54,8 @@ public class CameraSystem extends RenderSystem implements Observer {
 	private float menuZoom;
 
 
-	public CameraSystem() {
+	public CameraSystem(ViewState viewState) {
+		this.viewState = viewState;
 		camera = new OrthographicCamera();
 		mapDrawCamera = new OrthographicCamera();
 		adjustedCamera = new OrthographicCamera();
@@ -74,28 +70,6 @@ public class CameraSystem extends RenderSystem implements Observer {
 
 		playerEntities = engine.getEntitiesFor(Family.all(Position.class, Player.class).get());
 		super.addedToEngine(engine);
-		((EngineNiz)engine).getSubject(SubjectKeys.RESIZE).add(this);
-		((EngineNiz)engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
-
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				//zoom = Math.max(1,  z.zoom);
-				if (z.zoom < 1.001f){
-					zoom  = z.zoom;//
-//					zoomedOut = false;
-				}
-				else{
-//					zoomedOut = true;
-					zoom = z.zoom;
-				}
-				//zoom = 1f;
-				//Gdx.app.log(TAG , "zoomed " +zoom + "  " );
-
-			}
-
-		});
 
 	}
 
@@ -154,7 +128,7 @@ Vector2 tmpV = new Vector2();
 
 		//Gdx.app.log(TAG , "zoomed " +zoom + "  " + camera.position);
 		camera.position.set((int)(pos.x*Main.PPM), (int)(pos.y*Main.PPM), 0);//*/
-		camera.zoom = zoom;
+		camera.zoom = viewState.zoom;
 		camera.update();
 
 		mapDrawCamera.zoom = camera.zoom;
@@ -167,18 +141,11 @@ Vector2 tmpV = new Vector2();
 	}
 
 	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		VectorInput in = (VectorInput) c;
-		float VIEWPORT_SIZE = in.v.x;
-        camera.setToOrtho(false, Gdx.graphics.getWidth()
-				, Gdx.graphics.getHeight()
-		);
-		mapDrawCamera.setToOrtho(false, Gdx.graphics.getWidth() //* Main.PPM
-				, Gdx.graphics.getHeight() //* Main.PPM
-		);
-		adjustedCamera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		//gameCamera = new OrthographicCamera(10, 10);//Main.PPM*Main.VIEWPORT_SIZE, (int)(Main.PPM*Main.VIEWPORT_SIZE/Main.ar));
-		menuZoom = 300f / Gdx.graphics.getHeight();
+	public void resize(int width, int height) {
+		camera.setToOrtho(false, width, height);
+		mapDrawCamera.setToOrtho(false, width, height);
+		adjustedCamera.setToOrtho(false, width, height);
+		menuZoom = 300f / height;
 		Gdx.app.log(TAG, "menuZ " + menuZoom);
 	}
 

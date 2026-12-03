@@ -1,8 +1,11 @@
 package com.niz;
 
-import com.niz.observer.SubjectKeys;
 import com.niz.game.commands.CommandSystem;
 import com.niz.render.ViewState;
+import com.niz.render.Resizable;
+import com.niz.ui.ScreenController;
+import com.badlogic.ashley.core.EntitySystem;
+import com.niz.physics.BitmaskedCollisionFilter;
 
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -40,7 +43,6 @@ import com.niz.actions.ANotRun;
 import com.niz.actions.AStand;
 import com.niz.anim.Animations;
 import com.niz.anim.SpriteCacheNiz;
-import com.niz.component.BooleanInput;
 import com.niz.component.Control;
 import com.niz.component.DragController;
 import com.niz.component.Pathfind;
@@ -49,9 +51,6 @@ import com.niz.component.Player;
 import com.niz.component.DragOption;
 import com.niz.component.Position;
 import com.niz.component.SelectedPlayer;
-import com.niz.component.VectorInput;
-import com.niz.observer.Subject;
-import com.niz.observer.Subject.Event;
 import com.niz.system.*;
 import com.niz.ui.edgeUI.CharacterScreen;
 import com.niz.ui.edgeUI.InventoryScreen;
@@ -94,13 +93,10 @@ public class GameInstance implements Screen {
 	private Viewport viewport;
 	InventoryScreen invScreen;
 	private ShapeRenderer shapeR;
-	private Subject menuKeySubject;
+	private ScreenController screens;
 	private CharacterScreen charScreen;
-	BooleanInput invToggleComponent = new BooleanInput();
 	private MainMenu mainMenuScreen;
 	private SettingsScreen settingsScreen;
-	private Subject zoomSubject;
-	private ZoomInput zoomInput;
 	private SpriteBatchN mapBatch;
 	private SpriteBatchN rightBatch;
 	private OrthographicCamera defaultCam;
@@ -113,6 +109,7 @@ public class GameInstance implements Screen {
     private LightRenderSystem lightRender = null;
 	private ProgressBarSystem progBar;
 	public final ViewState viewState = new ViewState();
+	private final ZoomSystem zoomSystem = new ZoomSystem(viewState);
 	public static boolean paused;
 
 	public void create (boolean headless, boolean newGame) {
@@ -181,10 +178,7 @@ public class GameInstance implements Screen {
 						public boolean keyDown(int keycode) {
 							switch (keycode){
 							case Keys.ESCAPE:case Keys.BACK:
-								invToggleComponent.value = false;
-								if (stage.getActors().contains(mainMenuScreen.getTable(), false)) return false;
-								menuKeySubject.notify(null, Event.INVENTORY_TOGGLE, invToggleComponent);
-								return true;
+								return screens.back();
 							case Keys.C:
 								engine.getSystem(MapRenderSystem.class).setProcessing(false);
 								return true;
@@ -223,21 +217,13 @@ public class GameInstance implements Screen {
 						public boolean mouseMoved(int screenX, int screenY) {return false;				}
 						@Override
 						public boolean scrolled(int amount) {
-							if (amount > 0) zoomInput.zoom = 1.2f;
-							else zoomInput.zoom = 1f/1.2f;
-							//Gdx.app.log("zoom", " " + zoomInput.zoom);
-							zoomSubject.notify(null, null, zoomInput);
+							zoomSystem.scaleBy(amount > 0 ? 1.2f : 1f/1.2f);
 							return false;				}
 
 					});
 					mux.addProcessor(stage);
 					defaultCam = new OrthographicCamera(1f, 1f);
 					defaultCam.setToOrtho(true, 1f, 1f);
-					menuKeySubject = engine.getSubject(SubjectKeys.INVENTORY_TOGGLE);
-					zoomSubject = engine.getSubject(SubjectKeys.ZOOM_INPUT);
-					zoomInput = new ZoomInput();
-					zoomInput.zoom = 1f;
-					zoomSubject.notify(null, null, zoomInput);
 
 					shaderSys = new ShaderSystem();
 					engine.addSystem(shaderSys);
@@ -254,7 +240,7 @@ public class GameInstance implements Screen {
 					engine.addSystem(new SpawnSystem(factory));
 
 					engine.addSystem(new OnMapSystem());
-					engine.addSystem(new MapCollisionSystem());
+					engine.addSystem(new MapCollisionSystem(new BitmaskedCollisionFilter()));
 					engine.addSystem(new ActionSystem());
 					engine.addSystem(new SpriteAnimationUpdateSystem());
 					//engine.addSystem(new SpriteAnimationUpdateRenderSystem());
@@ -262,7 +248,6 @@ public class GameInstance implements Screen {
 					engine.addSystem(new Physics2dSystem());
 					engine.addSystem(new LineMapCollisionSystem());
 					break;case 5:
-					engine.addSystem(new BitmaskedCollisionsSystem());
 					engine.addSystem(new BucketSystem());
 					engine.addSystem(new PickUpCollisionsSystem());
 					engine.addSystem(new HealthSystem());
@@ -276,13 +261,13 @@ public class GameInstance implements Screen {
 					engine.addSystem(new EntitySerializationSystem());
 					break;case 11:
 					engine.addSystem(new RandomMapUpdateSystem());
-					engine.addSystem(new ZoomSystem());
+					engine.addSystem(zoomSystem);
 					engine.addSystem(new PathfindingSystem());
 					engine.addSystem(new PathfindingUpdateSystem());
 
 					break;case 12:
 					engine.addSystem(new PreRenderSystem());
-					engine.addSystem(new CameraSystem());
+					engine.addSystem(new CameraSystem(viewState));
 					engine.addSystem(new ParallaxBackgroundRenderNoBufferSystem());
 
 					engine.addSystem(new BufferStartSystem());
@@ -346,6 +331,7 @@ public class GameInstance implements Screen {
 					mainMenuScreen.create(skin, stage, engine);
 					mainMenuScreen.init(skin, stage, engine);
 					mainMenuScreen.addTo(stage);
+					screens = new ScreenController(stage, mainMenuScreen, charScreen, settingsScreen, invScreen);
 
 					break;case 25:
 
@@ -432,9 +418,7 @@ public class GameInstance implements Screen {
 	}
 
 	protected void resize() {
-		int min = Math.max(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		int max = min + 1;
-		resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), min, max);
+		resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		
 	}
 
@@ -446,38 +430,29 @@ public class GameInstance implements Screen {
 	
 	//int[] tileHeights = {32, 28, 27, 25, 24,   20, 24};
 	
-	public void resize(int width, int height, int min, int max) {
+	@Override
+	public void resize(int width, int height) {
+		viewState.width = width;
+		viewState.height = height;
 		Main.ar = (float)width/(float)height;
-		int lowestIndex = 0, lowestError = 9999999;
-		for (int i = max; i > min; i--){
-			
-			int error1 = width % (i)
-					, error2 = height % ((int)(i*Main.ar));
-			int error = error1 + error2;
-			if (error < lowestError){
-				lowestError = error;
-				lowestIndex = i;
-			}
-		}
-		//Gdx.app.log(TAG, "resize");
 		if (uiCamera != null){
 			uiCamera.setToOrtho(false, width, height);
 			uiCamera.position.set(width/2, height/2, 0);
 			//uiCamera.position.set(0, 0, 0);
 			uiCamera.update();
 		}
-		//Gdx.app.log(TAG, "resize"+lowestIndex);
-		resC.v.x = lowestIndex;
 		if (stage != null){
 			viewport = new ScalingViewport(Scaling.none, width, height, uiCamera);
 			stage.setViewport(viewport);
 			stage.getViewport().update(width, height, true);
 		}
-		resC.v.x = width;
-		resC.v.y = height;
-		engine.getSubject(SubjectKeys.RESIZE).notify(null, Event.RESIZE, resC);
+		// After the stage viewport: progress bar, camera, framebuffer,
+		// parallax (in loader order, as each becomes available), then the HUD.
+		for (EntitySystem system : engine.getSystems()) {
+			if (system instanceof Resizable) ((Resizable) system).resize(width, height);
+		}
+		if (invScreen != null) invScreen.resize();
 	}
-	private VectorInput resC = new VectorInput();
 	private boolean showingLogo = true
 			;
 	@Override
@@ -646,13 +621,6 @@ public class GameInstance implements Screen {
 		
 	}
 
-	@Override
-	public void resize(int width, int height) {
-		
-	}
-
-
-	
 	private void enterWorld(WorldDefinition def, boolean restore){
 		stage.clear();
 		invScreen.addTo(stage);
