@@ -119,14 +119,11 @@ public class DoublyLinkedList {
   /** Returns whether a given node has a next node */
   public boolean hasNext(Action v) { return v != trailer; }
 
-public void clear() {
-	 Action a = header;
-	  while (a.next != trailer){
-		  a = a.next;
-		  this.remove(a);
-		  
-	  }
-}
+  public void clear() {
+    while (!isEmpty()) {
+      remove(getFirst());
+    }
+  }
   
   /** Returns a string representation of the list */
   /*public String toString() {

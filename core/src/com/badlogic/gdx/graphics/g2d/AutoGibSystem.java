@@ -41,25 +41,20 @@ import com.niz.component.SpriteIsMapTexture;
 import com.niz.component.SpriteStatic;
 import com.niz.item.Item;
 import com.niz.system.LightRenderSystem;
-import com.niz.system.LightUpdateSystem;
 import com.niz.system.MapRenderSystem;
 import com.niz.system.MapSystem;
 
 public class AutoGibSystem extends EntitySystem {
 	private static final String TAG = "Auto gib system";
-    private final SpriteBatchN batch;
-    private final SpriteBatchN leftBatch;
     private Pool<Sprite> spritePool;
 	public ComponentMapper<Position> posM = ComponentMapper.getFor(Position.class);
 	public ComponentMapper<SpriteAnimation> spriteM = ComponentMapper.getFor(SpriteAnimation.class);
 	public ComponentMapper<SpriteStatic> spriteStaticM = ComponentMapper.getFor(SpriteStatic.class);
 	protected ComponentMapper<Body> bodyM = ComponentMapper.getFor(Body.class);
 	
-	public AutoGibSystem(SpriteBatchN batch, SpriteBatchN leftBatch, LightUpdateSystem lights) {
+	public AutoGibSystem() {
 
 		makeTables();
-		this.batch = batch;
-		this.leftBatch = leftBatch;
 		
 		spritePool = Pools.get(Sprite.class);
 	}
@@ -240,14 +235,12 @@ public class AutoGibSystem extends EntitySystem {
                 s.setPosition((int)v3.x, (int)v3.y);
                 s.setColor(Data.colors[spr.colors[index]]);
 
-                SpriteBatchN theBatch = left?leftBatch:batch;
-
-                draw(s, theBatch, left, e);//, layerI);
+                draw(s, left, e);//, layerI);
             }
         }
     }
 
-    public void draw(Sprite s, SpriteBatchN theBatch, boolean left, Entity entity) {
+    public void draw(Sprite s, boolean left, Entity entity) {
 		Vector2 basePos = posM.get(entity).pos;
 		Body eBody = bodyM.get(entity);
 		makeGibs(s, left, basePos, false, null, Blocks.STONE, 0);

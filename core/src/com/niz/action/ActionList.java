@@ -167,33 +167,16 @@ public String toString() {
 
 
     public boolean containsAction(Class<? extends Action> clas) {
-    	Action a = actions.getFirst();
-		 while (a.getNext() != null){
-            if (clas.isAssignableFrom(a.getClass())) return true;
-            a = a.getNext();
-        }
-        return false;
+        return getAction(clas) != null;
     }
 
     public <T extends Action> T getAction(Class<T> clas) {
-    	Action a = actions.getFirst();
-		 while (a.getNext() != null){
-            if (a.getClass().isAssignableFrom(clas)) return (T) a;
-            a = a.getNext();
-        }
-        return null;
+        return actions.get(clas);
     }
-    
+
     public void remove(Class<? extends Action> clas) {
-    	Action a = actions.getFirst();
-		 while (a.getNext() != null){
-            if (a.getClass().isAssignableFrom(clas)) {
-            	actions.remove(a);            	
-            	return;
-            }
-            a = a.getNext();
-        }
-        
+        Action action = getAction(clas);
+        if (action != null) actions.remove(action);
     }
 
     public void addToStart(Class<? extends Action> clas) {
@@ -201,27 +184,12 @@ public String toString() {
     }
 
     public void clear() {
-		Action a = actions.getFirst();
-		 while (a.getNext() != null){
-			 Action nxt = a.getNext();
-			 actions.remove(a);
-			 a = nxt;
-       }
-		
-	}
+        actions.clear();
+    }
 
-	public int size() {
-		
-		int c = 0;
-		Action a = actions.getFirst();
-		 while (a.getNext() != null){
-			 
-			 Action nxt = a.getNext();
-			 c++;
-			 a = nxt;
-      }
-		return c;
-	}
+    public int size() {
+        return actions.size();
+    }
 
 	@Override
 	public void write(Kryo kryo, Output output) {

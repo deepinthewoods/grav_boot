@@ -10,7 +10,6 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -20,8 +19,6 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.graphics.profiling.GLProfiler;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -106,7 +103,6 @@ public class GameInstance implements Screen, Observer {
 	private Subject zoomSubject;
 	private ZoomInput zoomInput;
 	private SpriteBatchN mapBatch;
-	private SpriteBatchN leftBatch;
 	private SpriteBatchN rightBatch;
 	private OrthographicCamera defaultCam;
 	private LightUpdateSystem lights;
@@ -235,7 +231,6 @@ public class GameInstance implements Screen, Observer {
 
 					});
 					mux.addProcessor(stage);
-					Gdx.input.setInputProcessor(mux);
 					defaultCam = new OrthographicCamera(1f, 1f);
 					defaultCam.setToOrtho(true, 1f, 1f);
 					menuKeySubject = engine.getSubject("inventoryToggle");
@@ -318,7 +313,7 @@ public class GameInstance implements Screen, Observer {
 					break;case 19:
 					engine.addSystem(new LineBatchPostSystem());
 					//engine.addSystem(new ParallaxBackgroundFrontLayersRenderingSystem());
-					engine.addSystem(new AutoGibSystem(rightBatch, leftBatch,  lights));;
+					engine.addSystem(new AutoGibSystem());
 					resize();
 					break;case 20:
 					engine.addSystem(new DragBlockSystem());
@@ -357,7 +352,8 @@ public class GameInstance implements Screen, Observer {
 
 					playerInput = new PlayerInputSystem(engine, invScreen);
 					engine.addSystem(playerInput);
-					engine.addSystem(new PlayerSystem());;
+					engine.addSystem(new PlayerSystem());
+					Gdx.input.setInputProcessor(mux);
 					//break;case 26:
 
 					boolean newGame = true;
@@ -444,8 +440,11 @@ public class GameInstance implements Screen, Observer {
 		
 	}
 
-	float highestDelta = 4f;
-	private float lowestDelta;
+	public static boolean DEBUG_HUD = !Main.isRelease;
+	private static final Family HUD_PLAYERS = Family.one(Player.class).get();
+	private static final int HUD_REFRESH_FRAMES = 10;
+	private int hudFramesUntilRefresh;
+	private String hudText;
 	
 	//int[] tileHeights = {32, 28, 27, 25, 24,   20, 24};
 	
@@ -491,6 +490,7 @@ public class GameInstance implements Screen, Observer {
 //		if (playerNormalTex != null)playerNormalTex.dispose();// = playerAtlas.findRegion("normal/player", 0).getTexture();
 //		if (mapDiffuseTex != null)mapDiffuseTex.dispose();// = atlas.findRegion("diff/tile", 0).getTexture();
 //		if (mapNormalTex != null)mapNormalTex.dispose();// = atlas.findRegion("normal/tile", 0).getTexture();
+		saveActiveWorld();
 		engine.dispose();
 		if (atlas != null){
 			
@@ -574,70 +574,7 @@ public class GameInstance implements Screen, Observer {
 
 		//if (isClient)Gdx.app.log(TAG,  "stepped"); else Gdx.app.log(TAG,  "stepped server");
 		if (camera != null){
-			batch.setProjectionMatrix(camera.combined);
-			batch.setColor(Color.WHITE);;
-			batch.begin();
-			if (deltaTime < highestDelta || MathUtils.random(100) == 0){
-				highestDelta = deltaTime;
-			}
-			if (deltaTime < lowestDelta || MathUtils.random(100) == 0){
-				lowestDelta = deltaTime;
-			}
-			ImmutableArray<Entity> playerArr = engine.getEntitiesFor(Family.one(Player.class).get());
-			if (playerArr.size() != 0){
-				Entity player = playerArr.get(0);
-//				String.format("%.2f", player.getComponent(Position.class).pos.x)
-//				+"\ny:" +String.format("%.2f", player.getComponent(Position.class).pos.y);
-				
-				String s = "";
-				if (player.getComponent(Physics.class) != null){
-					s += "\n"+ (player.getComponent(Physics.class).onGround?"ground":"");
-					s += "\n"+ (player.getComponent(Physics.class).wasOnGround2?"wasGround":"");
-					s += "\n"+ (player.getComponent(Physics.class).onSlope?"slope":"");
-					s += "\n"+ (player.getComponent(ActionList.class));
-					//String s = ""+Gdx.graphics.getFramesPerSecond() + "\n"+
-					s += "\n" + String.format("%.1f", player.getComponent(Position.class).pos.x);
-					s += "," +String.format("%.1f", player.getComponent(Position.class).pos.y);
-					//s += "\n"+ (player.getComponent(Physics.class).onGround?"ground":"");
-					//s += "\n"+ (player.getComponent(Physics.class).wasOnGround2?"wasGround":"");
-					//s += "\n"+ (player.getComponent(Physics.class).onSlope?"slope":"");
-					//s += "fps:"+String.format("%.1f",1f/deltaTime);
-					//
-				}//*/
-
-			/*String s = "fps:"+Gdx.graphics.getFramesPerSecond() ;//+ " " + GLProfiler.calls + " drawc:" + GLProfiler.drawCalls
-
-			 */
-//					+ "\nbind: " + GLProfiler.textureBindings + "  shad: " + GLProfiler.shaderSwitches
-//					+ " vcount:" + GLProfiler.vertexCount.total
-//					;
-//			GLProfiler.reset();
-
-			/*s += " sw:"+GLProfiler.shaderSwitches;
-			s += " tex:"+GLProfiler.textureBindings;
-			s += " vert:"+GLProfiler.vertexCount.average;
-			/*s += "\n";
-			s += Gdx.app.getJavaHeap()>>20 ;
-			s += " ";
-			s += Gdx.app.getNativeHeap()>>20;*/
-			font.draw(batch,
-						s, 100, font.getLineHeight()*8);
-				
-			
-			//*/
-			}
-			/*""
-					+ "  high"+(""+(1f/highestDelta)).substring(0,4)
-					+ " \n  low"+(""+(1f/lowestDelta)).substring(0,4)
-					+ (player.getComponent(ActionList.class).actions.get(AWallSlide.class) != null)
-					+ player.getComponent(Position.class).pos
-					+ "\n entities:"+engine.getEntities().size()
-					+ "\n tick:"+engine.tick
-					, 100, 100);//*/
-			batch.end();
-			
-			//uiAtlas.getTextures().iterator().next().bind();
-			//batch.setColor(Color.WHITE);
+			if (DEBUG_HUD) drawDebugHud();
 			if (settingsScreen != null)settingsScreen.update();
 			camera.update();
 			if (shapeR != null)shapeR.setProjectionMatrix(uiCamera.combined);
@@ -658,9 +595,40 @@ public class GameInstance implements Screen, Observer {
 
 	}
 
+	private void drawDebugHud() {
+		ImmutableArray<Entity> players = engine.getEntitiesFor(HUD_PLAYERS);
+		if (players.size() == 0) return;
+		if (hudFramesUntilRefresh == 0){
+			Entity player = players.get(0);
+			Physics physics = player.getComponent(Physics.class);
+			if (physics == null) return;
+			Vector2 pos = player.getComponent(Position.class).pos;
+			hudText = "\n" + (physics.onGround ? "ground" : "")
+					+ "\n" + (physics.wasOnGround2 ? "wasGround" : "")
+					+ "\n" + (physics.onSlope ? "slope" : "")
+					+ "\n" + player.getComponent(ActionList.class)
+					+ "\n" + String.format("%.1f,%.1f", pos.x, pos.y);
+			hudFramesUntilRefresh = HUD_REFRESH_FRAMES;
+		}
+		hudFramesUntilRefresh--;
+		batch.setProjectionMatrix(camera.combined);
+		batch.setColor(Color.WHITE);
+		batch.begin();
+		font.draw(batch, hudText, 100, font.getLineHeight()*8);
+		batch.end();
+	}
+
+	private void saveActiveWorld() {
+		if (invScreen == null || playerEntities.size() == 0) return;
+		EntitySerializationSystem saves = engine.getSystem(EntitySerializationSystem.class);
+		if (saves != null && saves.worldDef != null && saves.worldDef.folder != null){
+			saves.saveAllNow(invScreen.belt);
+		}
+	}
+
 	@Override
 	public void pause() {
-
+		saveActiveWorld();
 	}
 
 	@Override
@@ -716,16 +684,13 @@ public class GameInstance implements Screen, Observer {
 	}
 
 	public void startWorld(WorldDefinition def) {
-		FileHandle playerFile = def.folder.child("player.e");
-		if (playerFile.exists()){
-			//loadGame(def, playerFile);//TODO
-		} else {
-			DragControllerSystem drag = engine.getSystem(DragControllerSystem.class);
-			Entity player = drag.getSelectedPlayerEntity();
-			SelectedPlayer sel = new SelectedPlayer();
-			sel.def = def;
-			player.add(sel);
-		}
+		// TODO(B9): Restore player.e when available. For now every world uses the selected character.
+		DragControllerSystem drag = engine.getSystem(DragControllerSystem.class);
+		Entity player = drag.getSelectedPlayerEntity();
+		if (player == null) return;
+		SelectedPlayer sel = new SelectedPlayer();
+		sel.def = def;
+		player.add(sel);
 		startNewGame(def);
 	}
 }

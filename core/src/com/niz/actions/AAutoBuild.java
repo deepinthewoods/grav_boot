@@ -25,7 +25,7 @@ public class AAutoBuild extends BuildAction {
 	public void update(float dt) {
 		
 		ARandomRunTowards runA = parent.getAction(ARandomRunTowards.class);
-		if (runA.up){
+		if (runA != null && runA.up){
 			Physics phys = physM.get(parent.e);
 			//if (phys.vel.y > 0) return;
 			//box.b = false;
@@ -76,7 +76,7 @@ public class AAutoBuild extends BuildAction {
 			case 0:
 				posM.get(parent.e).pos.set(startPos);
 				ARandomRun runa = parent.getAction(ARandomRun.class);
-				runa.time = 0f;
+				if (runa != null) runa.time = 0f;
 				physM.get(parent.e).setLinearVelocity(0, 0);
 				//Gdx.app.log("TAGGA", "RETURNRNN");
 				targetTraversed = totalBlocksTraversed;
@@ -90,7 +90,7 @@ public class AAutoBuild extends BuildAction {
 				//Gdx.app.log("TAGGA", "RETURNRNN");
 				posM.get(parent.e).pos.set(startPos);
 				ARandomRun run = parent.getAction(ARandomRun.class);
-				run.time = 0f;
+				if (run != null) run.time = 0f;
 				break;
 			}
 			
@@ -115,7 +115,8 @@ public class AAutoBuild extends BuildAction {
 		//parent.addToStart(new ARandomRun());;
 		//parent.addToStart(new AHold());
 		//parent.addToStart(new ANotRun());
-		parent.getAction(ARandomRun.class).time = 0f;
+		ARandomRun run = parent.getAction(ARandomRun.class);
+		if (run != null) run.time = 0f;
 		//Gdx.app.log(TAG,  "end"+posM.get(parent.e).pos);;
 
 	}

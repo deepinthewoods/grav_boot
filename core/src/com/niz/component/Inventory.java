@@ -99,6 +99,7 @@ public class Inventory implements Component, Poolable, KryoSerializable{
 		}
 	}
 
+	// Takes ownership of a detached item: keep it in inventory or return it to Pools once stacked.
 	public void addItem(Item item){
 		//Gdx.app.log(TAG, "add item"+item.id);
 		dirty = true;

@@ -22,13 +22,16 @@ public class Main extends ApplicationAdapter {
 	//private ClientInstance client;
 	//private ServerInstance server;
 	public static Prefs prefs;
+	public static boolean DEV_WIPE_WORLDS_ON_START = false;
 	public static boolean isRelease = !false;;
 	@Override
 	public void create() {
-		Gdx.files.local(Data.FILE_PATH_PREFIX).child(Data.WORLDS_SUBFOLDER_PATH).deleteDirectory();
+		if (DEV_WIPE_WORLDS_ON_START){
+			Gdx.files.local(Data.FILE_PATH_PREFIX).child(Data.WORLDS_SUBFOLDER_PATH).deleteDirectory();
+		}
 		
 		Gdx.input.setCatchBackKey(true);
-		FileHandle prefsFile = Gdx.files.local(Data.FILE_PATH_PREFIX + "prefs");
+		FileHandle prefsFile = Gdx.files.local(Data.FILE_PATH_PREFIX).child("prefs");
 		if (prefsFile.exists()){
 			//prefsFile.delete();
 			//if (true) return;
@@ -121,7 +124,8 @@ public class Main extends ApplicationAdapter {
 	}
 
 	public static void savePrefs() {
-		FileHandle prefsFile = Gdx.files.local(Data.FILE_PATH_PREFIX + "/prefs");
+		FileHandle prefsFile = Gdx.files.local(Data.FILE_PATH_PREFIX).child("prefs");
+		prefsFile.parent().mkdirs();
 
 		Kryo kryo = Data.kryoPool.borrow();
 		com.esotericsoftware.kryo.io.Output output = new com.esotericsoftware.kryo.io.Output(100

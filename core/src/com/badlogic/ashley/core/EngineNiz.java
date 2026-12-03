@@ -322,18 +322,20 @@ public class EngineNiz extends Engine{
 	 */
 	public void update(float deltaTime){
 		updating = true;
-		for(int i=0; i<systems.size; i++){
-			EntitySystem system = systems.get(i);
-			if (system.checkProcessing()) {
-				if (debug)Gdx.app.log(TAG, "updating "+system.getClass());
-				if (system instanceof RenderSystem == render)system.update(deltaTime);
+		try {
+			for(int i=0; i<systems.size; i++){
+				EntitySystem system = systems.get(i);
+				if (system.checkProcessing()) {
+					if (debug)Gdx.app.log(TAG, "updating "+system.getClass());
+					if (system instanceof RenderSystem == render)system.update(deltaTime);
+				}
+
+				processComponentOperations();
+				processPendingEntityOperations();
 			}
-
-			processComponentOperations();
-			processPendingEntityOperations();
+		} finally {
+			updating = false;
 		}
-
-		updating = false;
 	}
 
 	private void updateFamilyMembership(Entity entity){
@@ -542,6 +544,11 @@ public class EngineNiz extends Engine{
 		public EngineNiz engine;
 		public PooledEntity(EngineNiz engine) {
 			this.engine = engine;
+		}
+
+		// Transfer ownership immediately, including the normal component-removed notification.
+		public <T extends Component> T detachComponent(Class<T> componentType) {
+			return componentType.cast(super.removeInternal(componentType));
 		}
 
 		@Override
@@ -781,8 +788,11 @@ public class EngineNiz extends Engine{
 
 	public void render(float deltaTime) {
 		render = true;
-		update(deltaTime);
-		render = false;
+		try {
+			update(deltaTime);
+		} finally {
+			render = false;
+		}
 	}
 
 	public void freeEntity(PooledEntity e) {

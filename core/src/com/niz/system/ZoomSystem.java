@@ -50,15 +50,12 @@ public class ZoomSystem extends RenderSystem implements Observer {
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		ZoomInput z = (ZoomInput) c;
-		zoom *= z.zoom;
-		//zoom = Math.min(ParallaxBackgroundSystem.ZOOM_OUT_MAX, zoom);
-		//if (zoom > ParallaxBackgroundSystem.ZOOM_OUT_MAX){
-		//	zoom = ParallaxBackgroundSystem.ZOOM_OUT_MAX;
-		//}
-		//Gdx.app.log("zoom onNotify ", "" + zoom);
-//		if (zoom < 1f)
-//			zoom = 1f;
-//
+		if (!Float.isNaN(z.zoom)){
+			// B17: clamp to [1, map-width-based max]. ZOOM_OUT_MAX is computed by
+			// ParallaxBackgroundSystem; fall back to the detent until it is known.
+			float max = Math.max(ZOOM_DETENT_MAX, ParallaxBackgroundSystem.ZOOM_OUT_MAX);
+			zoom = Math.max(1f, Math.min(max, zoom * z.zoom));
+		}
 	}
 	
 	

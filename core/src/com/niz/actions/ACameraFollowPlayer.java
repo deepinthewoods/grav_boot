@@ -1,7 +1,6 @@
 package com.niz.actions;
 
 import com.badlogic.ashley.core.ComponentMapper;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
@@ -23,7 +22,7 @@ import com.niz.observer.Observer;
 import com.niz.observer.Subject.Event;
 import com.niz.system.CameraSystem;
 
-public class ACameraFollowPlayer extends Action {
+public class ACameraFollowPlayer extends Action implements Observer {
 	private static final float _SPEED_FACTOR = 0.03f;
 	private static final String TAG = "cam follow action";
 	transient Entity player;
@@ -133,7 +132,7 @@ public class ACameraFollowPlayer extends Action {
 
 	@Override
 	public void onEnd() {
-		
+		parent.engine.getSubject("zoom").remove(this);
 	}
 	private float zoom;
 
@@ -141,25 +140,15 @@ public class ACameraFollowPlayer extends Action {
 	@Override
 	public void onStart() {
 		fast = false;
-		((EngineNiz) parent.engine).getSubject("zoom").add(new Observer(){
-
-			@Override
-			public void onNotify(Entity e, Event event, Object c) {
-				ZoomInput z = (ZoomInput) c;
-				
-				if (z.zoom > 1.01f){
-					zoomedOut = true;
-					zoom = z.zoom;
-				} else {
-					zoomedOut = false;
-					zoom = z.zoom;
-				}
-			}
-		}
-		);
+		parent.engine.getSubject("zoom").add(this);
 		range = Gdx.graphics.getHeight() / Main.PPM;
 		range /= 6;
 		
 	}
 
+	@Override
+	public void onNotify(Entity e, Event event, Object c) {
+		zoom = ((ZoomInput)c).zoom;
+		zoomedOut = zoom > 1.01f;
+	}
 }

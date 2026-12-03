@@ -69,18 +69,10 @@ public class PickUpCollisionsSystem extends IteratingSystem {
 				Body collBody = bodyM.get(colle);
 				float w = collBody.width + body.width, h = collBody.height + body.height;;
 				if (Math.abs(pos.x - collPos.x) < w + OVER_COLLIDE_AMOUNT && Math.abs(pos.y - collPos.y) < h + OVER_COLLIDE_AMOUNT){
-					//Gdx.app.log(TAG, "PICKUPKPCKDSPKcsadOU");
 					Inventory inv = invM.get(colle);
-					//inv.addItem(pick.itemID, 1);
-					
-					//e.removeAll();
-					//engine.removeEntity(e);
-					engine.removeEntityNoPool((PooledEntity) e);
-					Item item = 
-							(Item) e.remove(Item.class);
+					Item item = ((PooledEntity) e).detachComponent(Item.class);
 					inv.addItem(item);
-					engine.freeEntity((PooledEntity) e);
-					
+					engine.removeEntity(e);
 					return;
 				}
 			}

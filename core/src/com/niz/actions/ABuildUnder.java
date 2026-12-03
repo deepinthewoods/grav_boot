@@ -21,7 +21,7 @@ public class ABuildUnder extends BuildAction {
 		Physics phys = physM.get(parent.e);
 		//if (currentX > map.width)Gdx.app.log("tha", "buuild "+currentX + "," + currentY);
 		//if (time > duration && runA.jumping){
-		if (time > duration && !runA.jumping){
+		if (time > duration && (runA == null || !runA.jumping)){
 			//Gdx.app.log("kljl;", "done"+isFinished);
 			isFinished = true;
 			return;
@@ -70,7 +70,7 @@ public class ABuildUnder extends BuildAction {
 		//Gdx.app.log("build", "onStrat");;
 		totalBlocksTraversed = 0;
 		ARandomRunTowards runA = parent.getAction(ARandomRunTowards.class);
-		if (!runA.up){
+		if (runA != null && !runA.up){
 			int f = MathUtils.random(8);
 			start.y -= f;
 			h0 += f;

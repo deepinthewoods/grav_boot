@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Bresenham2;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Intersector;
@@ -36,7 +35,6 @@ import com.niz.item.Item;
 import com.niz.system.MapSystem;
 
 public abstract class APlace extends LimbAction {
-	private static final String TAG = "place action";
 	private static ComponentMapper<Physics> physM = ComponentMapper.getFor(Physics.class);
 	private static ComponentMapper<Control> controlM = ComponentMapper.getFor(Control.class);
 	private static ComponentMapper<MovementData> moveM = ComponentMapper.getFor(MovementData.class);
@@ -70,7 +68,6 @@ public abstract class APlace extends LimbAction {
 	private long lineEntityID;
 	@Override
 	public void update(float dt) {
-		Gdx.app.log(TAG, "update ");
 		SpriteAnimation anim = animM .get(parent.e);
 		Position pos = posM.get(parent.e);
 		limb_index = getLimbIndex(anim);
@@ -197,7 +194,6 @@ public abstract class APlace extends LimbAction {
 		int newIndex = (int)angle/20;
 
 		if (newIndex != angleIndex){
-			Gdx.app.log(TAG, "update aim " + newIndex);
 			//Gdx.app.log(TAG, "klj  "+newIndex);
 			angleIndex = newIndex;
 			int animID = Data.hash("throw"+angleIndex);

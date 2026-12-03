@@ -91,7 +91,7 @@ public class ABuildBox extends BuildAction {
 		//Gdx.app.log("build", "onStrat");;
 		totalBlocksTraversed = 0;
 		ARandomRunTowards runA = parent.getAction(ARandomRunTowards.class);
-		if (!runA.up){
+		if (runA != null && !runA.up){
 			int f = MathUtils.random(8);
 			start.y -= f;
 			h0 += f;
