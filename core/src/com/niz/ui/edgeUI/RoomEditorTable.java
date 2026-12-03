@@ -1,6 +1,6 @@
 package com.niz.ui.edgeUI;
 
-import com.badlogic.ashley.core.EngineNiz;
+import com.niz.GameEngine;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -27,16 +27,16 @@ public class RoomEditorTable extends Window {
 	private TextButton borderButtonU;
 	private TextButton borderButtonD;
 	public static final String TAG = "room editor table";
-	private EngineNiz engine;
+	private GameEngine engine;
 	private TextButton borderButtonMin;
 	private TextButton borderButtonMax;
 	private TextButton patchButtonMin;
 	private TextButton patchButtonMax;
 	
-	public RoomEditorTable(EngineNiz engine, Skin skin){
+	public RoomEditorTable(GameEngine engine, Skin skin){
 		super("room details", skin);
 		this.engine = engine;
-		engine.events.roomDefinitionChanged.add(roomListener);
+		this.engine.events.roomDefinitionChanged.add(roomListener);
 		onInit(skin);
 	}
 	

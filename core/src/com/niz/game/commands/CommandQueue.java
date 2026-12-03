@@ -8,6 +8,8 @@ import com.niz.system.DoorSystem;
 import com.niz.system.InventorySystem;
 
 import java.util.ArrayDeque;
+import com.badlogic.ashley.core.Entity;
+import com.niz.entity.EntityFactory;
 
 /** Game-thread FIFO. Typed command methods enqueue their work here. */
 public final class CommandQueue implements GameCommands {
@@ -17,6 +19,14 @@ public final class CommandQueue implements GameCommands {
 
     public CommandQueue(EngineNiz engine) {
         this.engine = engine;
+    }
+
+    @Override
+    public void requestPath(long playerId, int x, int y) {
+        enqueue(() -> {
+            Entity player = engine.getEntity(playerId);
+            if (player != null) EntityFactory.requestPath(engine, player, x, y);
+        });
     }
 
     @Override

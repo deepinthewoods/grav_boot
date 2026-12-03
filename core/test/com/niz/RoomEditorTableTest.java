@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RoomEditorTableTest extends HeadlessTest {
     @Test
     void unchangedFramesKeepMenuAndEditsOrReplacementRebuildIt() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         engine.addSystem(new RoomSystem());
         Skin skin = new Skin();
         BitmapFont font = new BitmapFont(new BitmapFont.BitmapFontData(), new TextureRegion(), false);

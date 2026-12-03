@@ -1,8 +1,8 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
@@ -26,14 +26,14 @@ public class DoorSystem extends EntitySystem implements EntityListener {
 	private ImmutableArray<Entity> doorEntities;
 	private ImmutableArray<Entity> playerEntities;
 	private BucketSystem buckets;
-	private EngineNiz engine;
+	private GameEngine engine;
 	private final ComponentMapper<Position> posM = ComponentMapper.getFor(Position.class);
 	private final ComponentMapper<Body> bodyM = ComponentMapper.getFor(Body.class);
 	private final ComponentMapper<OnDoor> onDoorM = ComponentMapper.getFor(OnDoor.class);
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		this.engine = (EngineNiz) engine;
+		this.engine = (GameEngine) engine;
 		playerEntities = engine.getEntitiesFor(players);
 		doorEntities = engine.getEntitiesFor(Family.all(Door.class, Position.class, Body.class).get());
 		buckets = engine.getSystem(BucketSystem.class);

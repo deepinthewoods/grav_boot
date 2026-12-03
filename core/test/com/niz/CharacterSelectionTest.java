@@ -1,6 +1,5 @@
 package com.niz;
 
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.signals.Listener;
 import com.niz.component.Control;
@@ -21,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CharacterSelectionTest extends HeadlessTest {
     @Test
     void rapidTouchEdgesReachSuccessiveSimulationTicksInOrder() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         Control control = new Control();
         engine.screenInput.button(Input.JUMP, true);
         engine.screenInput.button(Input.JUMP, false);
@@ -39,7 +38,7 @@ class CharacterSelectionTest extends HeadlessTest {
 
     @Test
     void queuedPaperdollCopiesTheSelectionBeforeTheNextTick() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         engine.addSystem(new CommandSystem(engine.commandQueue));
         RaceSystem races = new RaceSystem();
         engine.addSystem(races);
@@ -61,7 +60,7 @@ class CharacterSelectionTest extends HeadlessTest {
 
     @Test
     void bothInitialAndQueuedSelectionsReferToAnAddedSelectedEntity() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         engine.addSystem(new CommandSystem(engine.commandQueue));
         DragControllerSystem choices = new DragControllerSystem();
         engine.addSystem(choices);

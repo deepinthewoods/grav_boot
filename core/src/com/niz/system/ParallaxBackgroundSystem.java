@@ -5,7 +5,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -20,7 +20,7 @@ import com.niz.component.Map;
 import com.niz.component.Position;
 import com.niz.render.Resizable;
 
-public class ParallaxBackgroundSystem extends RenderSystem implements Resizable {
+public class ParallaxBackgroundSystem extends FrameSystem implements Resizable {
 	private static final float zoomOutThreshold = 16f;
 	public static final int PARALLAX_LAYERS = 6, PARALLAX_NEAR_LAYERS = 0;
 	public static final float[] LAYER_PARALLAX_FACTORS = new float[PARALLAX_LAYERS];

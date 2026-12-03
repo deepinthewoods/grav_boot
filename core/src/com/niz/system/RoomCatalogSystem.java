@@ -25,16 +25,22 @@ public class RoomCatalogSystem extends EntitySystem {
 	private static final String TAG = "room catalog system";
 	IntMap<Array<Room>> roomsByTag = new IntMap<Array<Room>>();
 	
+	private final FileHandle assets;
+
+	public RoomCatalogSystem(FileHandle assets) {
+		this.assets = assets;
+	}
+
 	@Override
 	public void addedToEngine(Engine engine) {
 		super.addedToEngine(engine);
 		//writeTemplates();
 		//readRooms(Gdx.files.internal(Data.FILE_PATH_PREFIX).child("/rooms/"));
 		
-		readRooms(Gdx.files.internal("assets/rooms"));
+		readRooms();
 	}
 	
-	private void readRooms(FileHandle child) {
+	private void readRooms() {
 		//child.mkdirs();
 		/*FileHandle vfile = child.child("version.nfo");
 		boolean copy = false;
@@ -91,12 +97,12 @@ public class RoomCatalogSystem extends EntitySystem {
 		}
 		
 		Json json = Data.json;
-		String fileList = Gdx.files.internal("roomslist.t").readString();
+		String fileList = assets.child("roomslist.t").readString();
 		//String fileList = Gdx.files.internal("player.atlas").readString();
 		String[] names = fileList.split("\n");
 		//Gdx.app.log(TAG, "ttitititi " + names.length);
 		for (String name : names){
-			FileHandle f = Gdx.files.internal(name);
+			FileHandle f = assets.child(name);
 			if (!f.extension().contains("json")){
 				//Gdx.app.log(TAG, "skipping " + f.name() + "  extension " + f.extension());
 				continue;

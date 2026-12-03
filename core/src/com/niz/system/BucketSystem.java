@@ -1,10 +1,10 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.niz.game.events.LargeBucketChanged;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
@@ -33,14 +33,14 @@ public class BucketSystem extends EntitySystem implements EntityListener {
 
 	LongArray[] buckets = new LongArray[tot], largeBuckets = new LongArray[tot];
 	private Array<LongArray> arr = new Array<LongArray>();
-	private EngineNiz engine;
+	private GameEngine engine;
 	@Override
 	public void addedToEngine(Engine engine) {
 		Family family = Family.all(Position.class, Buckets.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
 		super.addedToEngine(engine);
-		this.engine = (EngineNiz) engine;
+		this.engine = (GameEngine) engine;
 	}
 
 	@Override

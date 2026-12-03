@@ -1,5 +1,6 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -16,11 +17,11 @@ public class CharacterScreen extends EdgeUI {
 	public boolean on;
 	public InventoryScreen invScreen;
 	private Stage theStage;
-	private EngineNiz engine;
+	private GameEngine engine;
 	RaceSelector raceSelector;
 	public StartGameButton startGameButton;
 
-	public CharacterScreen(EngineNiz engine, Skin skin){
+	public CharacterScreen(GameEngine engine, Skin skin){
 		this.engine = engine;
 		 sides[0] = new UITable();
 		 sides[0].min = new UIElement[1];

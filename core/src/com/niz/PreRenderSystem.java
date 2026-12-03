@@ -1,10 +1,10 @@
 package com.niz;
 
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 
-public class PreRenderSystem extends RenderSystem {
+public class PreRenderSystem extends FrameSystem {
 	@Override
 	public void update(float deltaTime) {
 		super.update(deltaTime);

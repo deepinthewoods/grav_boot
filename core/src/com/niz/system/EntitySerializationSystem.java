@@ -17,7 +17,6 @@ import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.niz.Data;
-import com.niz.WorldDefinition;
 import com.niz.actions.mapgen.ASaveEntities;
 import com.niz.component.Inventory;
 import com.niz.component.Player;
@@ -30,7 +29,6 @@ public class EntitySerializationSystem extends EntitySystem {
 
 	private EngineNiz engine;
 	private ImmutableArray<Entity> entities;
-	public WorldDefinition worldDef;
 
 	@Override
 	public void addedToEngine(Engine engine) {
@@ -39,9 +37,9 @@ public class EntitySerializationSystem extends EntitySystem {
 		entities = engine.getEntitiesFor(family);
 	}
 
-	public void saveAllNow() {
-		if (worldDef == null || entities.size() == 0) return;
-		FileHandle file = worldDef.folder.child("player.e");
+	public void saveAllNow(FileHandle folder) {
+		if (entities.size() == 0) return;
+		FileHandle file = folder.child("player.e");
 		Kryo kryo = Data.kryoPool.borrow();
 		FileHandle temp = file.sibling("player.e.tmp");
 		try (Output output = new Output(temp.write(false))) {
@@ -55,10 +53,10 @@ public class EntitySerializationSystem extends EntitySystem {
 		temp.moveTo(file);
 	}
 
-	public void loadGame(Array<PooledEntity> players) {
+	public void loadGame(FileHandle folder, Array<PooledEntity> players) {
 		players.clear();
 		Kryo kryo = Data.kryoPool.borrow();
-		try (Input input = new Input(worldDef.folder.child("player.e").read())) {
+		try (Input input = new Input(folder.child("player.e").read())) {
 			int size = input.readInt();
 			for (int i = 0; i < size; i++) {
 				PooledEntity player = EntityRestorer.read(input, kryo, engine);

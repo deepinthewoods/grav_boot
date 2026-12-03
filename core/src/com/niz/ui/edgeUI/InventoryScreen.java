@@ -1,5 +1,6 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.Gdx;
@@ -97,7 +98,7 @@ public class InventoryScreen extends EdgeUI{
 		if (info.isPlayer()) playerHealth = info.health() / (float)info.maxHealth();
 	};
 
-	public InventoryScreen(final EngineNiz engine, Skin skin, CharacterScreen charScr, SettingsScreen setScr, ShaderProgram indexedShader){
+	public InventoryScreen(final GameEngine engine, Skin skin, CharacterScreen charScr, SettingsScreen setScr, ShaderProgram indexedShader){
 		this.engine = engine;
 		engine.events.healthChanged.add(healthListener);
 		this.shader = indexedShader;
@@ -291,7 +292,7 @@ public class InventoryScreen extends EdgeUI{
 		
 		for (int i = 0; i < TOTAL_TOAST_LABELS; i++){
 			//Label lab = new Label("--"+i, skin, "iteminfo");
-			DoingLabel lab = new DoingLabel(i, skin, engine);
+			DoingLabel lab = new DoingLabel(i, skin, this.engine);
 			lab.setTouchable(Touchable.enabled);
 			stage.addActor(lab);
 			toastLabels.add(lab);
@@ -306,7 +307,7 @@ public class InventoryScreen extends EdgeUI{
 		if (doors.size() > 1) availableDoors = doors;
 		else if (availableDoors != null && availableDoors.playerId == doors.playerId) availableDoors = null;
 	};
-	private final transient EngineNiz engine;
+	private final transient GameEngine engine;
 	public void resize() {
 		Slider s = (Slider) slider.actor;
 		SliderStyle style = skin.get("default-horizontal", Slider.SliderStyle.class);

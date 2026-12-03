@@ -1,6 +1,6 @@
 package com.niz.ui.elements;
 
-import com.badlogic.ashley.core.EngineNiz;
+import com.niz.GameEngine;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.BeltButton;
@@ -19,9 +19,9 @@ public class BeltTable extends UIElement {
 	protected static final String TAG = "belt table";
 	public BeltButton[] buttons;
 	public ButtonGroup group = new ButtonGroup();
-	private final EngineNiz engine;
+	private final GameEngine engine;
 	private long playerId;
-	public BeltTable(EngineNiz engine) {
+	public BeltTable(GameEngine engine) {
 		this.engine = engine;
 	}
 

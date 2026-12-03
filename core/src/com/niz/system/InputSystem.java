@@ -1,10 +1,10 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
@@ -20,7 +20,7 @@ import com.niz.component.Player;
  */
 public class InputSystem extends EntitySystem {
     private static final String TAG = "Input System";
-    private EngineNiz engine;
+    private GameEngine engine;
     Entity[] players = new Entity[Input.MAX_PLAYERS];
     /**
      * Creates an entity system that uses the specified filter
@@ -42,7 +42,7 @@ public class InputSystem extends EntitySystem {
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		this.engine = (EngineNiz) engine;
+		this.engine = (GameEngine) engine;
 		entities = engine.getEntitiesFor(Family.all(Player.class).get());
     }
 

@@ -1,5 +1,6 @@
 package com.niz.ui.elements;
 
+import com.niz.GameEngine;
 import com.niz.game.commands.ScreenInput;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -24,7 +25,7 @@ public abstract class UIElement {
     }
     public void init(Skin skin, UITable parent, EngineNiz engine){
         this.parent = parent;
-        input = engine.screenInput;
+        input = ((GameEngine)engine).screenInput;
         onInit(skin);
     }
 

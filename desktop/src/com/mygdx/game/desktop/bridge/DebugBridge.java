@@ -1,6 +1,7 @@
 package com.mygdx.game.desktop.bridge;
 
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
@@ -23,10 +24,8 @@ import com.niz.component.Health;
 import com.niz.component.Position;
 import com.niz.component.SpriteAnimation;
 import com.niz.system.WorkerSystem;
-import com.niz.ui.edgeUI.MainMenu;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -250,6 +249,11 @@ public final class DebugBridge {
 		if (main.getGames().size > 0) {
 			GameInstance g = main.getGames().get(0);
 			if (g.engine != null) {
+				if (golden) {
+					List<String> systems = new ArrayList<>();
+					for (EntitySystem system : g.engine.getSystems()) systems.add(system.getClass().getSimpleName());
+					m.put("systems", systems);
+				}
 				m.put("tick", g.engine.tick);
 				m.put("entities", g.engine.getEntities().size());
 				WorkerSystem ws = g.engine.getSystem(WorkerSystem.class);
@@ -270,34 +274,11 @@ public final class DebugBridge {
 			}
 			Stage st = g.getStage();
 			m.put("stageActors", st == null ? 0 : UiDump.countActors(st.getRoot()));
-			m.put("mainMenuShowing", mainMenuShowing(g, st));
-			m.put("showingLogo", readBool(g, "showingLogo"));
+			m.put("mainMenuShowing", g.mainMenuShowing());
+			m.put("showingLogo", g.showingLogo());
 			m.put("gamePaused", g.engine != null && g.engine.loop.paused);
 		}
 		return m;
-	}
-
-	private static Boolean readBool(Object o, String field) {
-		try {
-			Field f = o.getClass().getDeclaredField(field);
-			f.setAccessible(true);
-			return f.getBoolean(o);
-		} catch (Throwable t) {
-			return null;
-		}
-	}
-
-	private static Boolean mainMenuShowing(GameInstance g, Stage st) {
-		if (st == null) return false;
-		try {
-			Field f = GameInstance.class.getDeclaredField("mainMenuScreen");
-			f.setAccessible(true);
-			MainMenu mm = (MainMenu) f.get(g);
-			if (mm == null) return false;
-			return st.getActors().contains(mm.getTable(), false);
-		} catch (Throwable t) {
-			return null;
-		}
 	}
 
 	private File resolveShotPath(String param) {

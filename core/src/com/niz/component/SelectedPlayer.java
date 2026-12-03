@@ -6,7 +6,8 @@ import com.badlogic.ashley.core.Component;
 import com.niz.WorldDefinition;
 
 public class SelectedPlayer implements Component, Poolable {
-public WorldDefinition def;
+	// Retained for Kryo compatibility with existing component streams.
+	public WorldDefinition def;
 
 	@Override
 	public void reset() {

@@ -51,7 +51,7 @@ class EntityRecipesTest extends HeadlessTest {
     @Test void recipesMatchPhaseFour() {
         Animations.anim = new com.badlogic.gdx.utils.IntMap<>();
         Inventory.initItemDefs();
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         EntityFactory factory = new EntityFactory(engine);
         record("body", engine.getEntity(EntityFactory.spawnCharacterBody(engine)));
         record("camera", engine.getEntity(EntityFactory.spawnCamera(engine)));
@@ -93,7 +93,7 @@ class EntityRecipesTest extends HeadlessTest {
         record("drag handle", engine.getEntitiesFor(Family.all(DragBlock.class).get()).first());
         engine.addSystem(new com.niz.system.OnMapSystem());
         engine.addSystem(new com.niz.system.MapSystem());
-        com.niz.system.OverworldSystem world = new com.niz.system.OverworldSystem();
+        com.niz.system.OverworldSystem world = new com.niz.system.OverworldSystem(new WorldSession(engine, null));
         engine.addSystem(world);
         world.setForNewGameScreen();
         record("map", engine.getEntitiesFor(Family.all(Map.class).get()).first());
@@ -106,7 +106,7 @@ class EntityRecipesTest extends HeadlessTest {
     }
 
     @Test void editorRecipesMatchPhaseFourBridge(@org.junit.jupiter.api.io.TempDir java.io.File directory) {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         record("dragger", engine.getEntity(EntityFactory.spawnDragger(engine)));
         record("room", engine.getEntity(EntityFactory.spawnRoomDefinition(engine,
                 new FileHandle(directory).child(RoomDefinition.FILE_NAME), 128)));

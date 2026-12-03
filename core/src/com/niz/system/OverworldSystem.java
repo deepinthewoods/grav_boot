@@ -6,7 +6,7 @@ import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.ai.pfa.indexed.AStar;
@@ -34,7 +34,7 @@ import com.niz.component.PlaceAtStartPoint;
 import com.niz.component.Player;
 import com.niz.component.Position;
 
-public class OverworldSystem extends RenderSystem implements EntityListener {
+public class OverworldSystem extends FrameSystem implements EntityListener {
 	public static final int SCROLLING_MAP_WIDTH = 256, SCROLLING_MAP_HEIGHT = 256;
 
 	public static final int SCROLLING_MAP_TOTAL_SIZE = 1;
@@ -183,7 +183,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		ASaveMap abuild = Pools.obtain(ASaveMap.class);
 		abuild.bit = bit;
 		abuild.map = map;
-		abuild.def = worldDef;
+		abuild.def = definition();
 		abuild.z = currentZ;
 		abuild.after = createEntitySaveAction(map, bit);
 		return abuild;
@@ -228,7 +228,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		abuild.bit = bit;
 		abuild.entities = saveEntities;
 		abuild.map = map;
-		abuild.def = worldDef;
+		abuild.def = definition();
 		return abuild;
 	}
 	
@@ -237,7 +237,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		ALoadEntities abuild = new ALoadEntities();
 		abuild.bit = bit;
 		abuild.map = map;
-		abuild.def = worldDef;
+		abuild.def = definition();
 		return abuild;
 	}
 
@@ -281,10 +281,10 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	
 	private ALoadMap loadMapAction(Map map, int bit, FileHandle mapFile) {
 		ALoadMap abuild = new ALoadMap();
-		//abuild.seed = mapSystem.worldDef.seed;
+		//abuild.seed = mapSystem.definition().seed;
 		abuild.bit = bit;
 		abuild.map = map;
-		abuild.def = worldDef;
+		abuild.def = definition();
 		abuild.z = currentZ;
 		abuild.after = createEntityDeserializationAgent(map, bit, mapFile);
 		return abuild;
@@ -295,7 +295,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		//if (bit != 0 || true) return;
 		int x = bit * SCROLLING_MAP_WIDTH;
 		
-		FileHandle mapFile = worldDef.folder.child("map"+bit);
+		FileHandle mapFile = definition().folder.child("map"+bit);
 		if (mapFile.exists()){
 			Map map = obtainChunk();
 			//highest point
@@ -320,7 +320,7 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 			//Gdx.app.log(TAG, "start gen"+x);
 			map.offset.set(x, y);
 			
-			workSys.addWorker(EntityFactory.mapGenerationWorker(engine, map, bit, currentZ, worldDef));
+			workSys.addWorker(EntityFactory.mapGenerationWorker(engine, map, bit, currentZ, definition()));
 			
 			
 			
@@ -339,7 +339,13 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	Array<Entity> eArr = new Array<Entity>();
 	private ImmutableArray<Entity> entityList = new ImmutableArray<Entity>(eArr);
 
-	public WorldDefinition worldDef;
+	private final com.niz.WorldSession session;
+
+	public OverworldSystem(com.niz.WorldSession session) {
+		this.session = session;
+	}
+
+	public WorldDefinition definition() { return session.definition(); }
 
 
 	
@@ -378,9 +384,9 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		
 		float multiplier = 16f, xmultiplier = 1f/64f, zMultiplier = 1f/16f;
 		float noise = 0f;
-		//if (worldDef == null) throw new GdxRuntimeException("null worlddef");
-		//else Gdx.app.log(TAG, "worlddef not null " + worldDef.overworldLayers.length + " z " + z);
-		LayerData data = worldDef.overworldLayers[z];
+		//if (definition() == null) throw new GdxRuntimeException("null worlddef");
+		//else Gdx.app.log(TAG, "worlddef not null " + definition().overworldLayers.length + " z " + z);
+		LayerData data = definition().overworldLayers[z];
 		int fx = x / SCROLLING_MAP_WIDTH;
 		//Gdx.app.log(TAG, "h " + fx + "  " + data.heights.length);
 		int height = lerp(data.heights[fx], data.heights[fx+1], x % SCROLLING_MAP_WIDTH);
@@ -532,15 +538,14 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 			e.add(placer);
 			e.remove(Buckets.class);
 			e.add(engine.createComponent(Buckets.class));
-			if (worldDef.overworldLayers == null) throw new GdxRuntimeException("jdksfljfd;sl");
+			if (definition().overworldLayers == null) throw new GdxRuntimeException("jdksfljfd;sl");
 		}
 		
 		workSys.setWaitToAddEntities(true);
 		//workSys.addEntities(arr);;
 	}
 
-	public void changeToRoomEditor(WorldDefinition def) {
-		if (def != worldDef) throw new GdxRuntimeException("fdjslk");
+	public void changeToRoomEditor() {
 		changeZLevel(0);
 		
 	}

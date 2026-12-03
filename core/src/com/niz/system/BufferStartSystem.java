@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.IDisposeable;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
@@ -17,7 +17,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.niz.component.Light;
 import com.niz.render.Resizable;
 
-public class BufferStartSystem extends RenderSystem implements Resizable, IDisposeable{
+public class BufferStartSystem extends FrameSystem implements Resizable, IDisposeable{
 	//public static int BUFFER_SIZE = 256;
 	private static final String TAG = "buffer start system";
 	private FrameBuffer buffer;

@@ -1,6 +1,5 @@
 package com.niz;
 
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.niz.component.Control;
 import com.niz.component.VectorInput4;
@@ -16,7 +15,7 @@ class ZoomSystemTest extends HeadlessTest {
     void pinchChangesTargetImmediatelyAndViewOnTheNextZoomUpdate() {
         ViewState view = new ViewState();
         view.width = 1201;
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         ZoomSystem zoom = new ZoomSystem(view);
         engine.addSystem(zoom);
         PlayerInputSystem input = new PlayerInputSystem();

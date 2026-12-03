@@ -1,6 +1,6 @@
 package com.niz.game.commands;
 
-import com.badlogic.ashley.core.EngineNiz;
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.EntitySystem;
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CommandQueueTest {
     @Test
     void queuedCommandsRunInOrderBeforeSimulationAndOnlyOnTheNextTick() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         CommandQueue queue = engine.commandQueue;
         StringBuilder order = new StringBuilder();
         engine.addSystem(new CommandSystem(queue));

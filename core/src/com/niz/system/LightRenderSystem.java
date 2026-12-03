@@ -4,9 +4,8 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -21,7 +20,7 @@ import com.niz.component.CameraControl;
 import com.niz.component.Light;
 import com.niz.component.Position;
 
-public class LightRenderSystem extends RenderSystem {
+public class LightRenderSystem extends FrameSystem {
 	public static final int NUM_LIGHTS = 4;
 	public static final int N_LAYERS = 7;
 

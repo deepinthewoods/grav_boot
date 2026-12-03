@@ -1,5 +1,6 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.signals.Listener;
 import com.niz.game.events.LargeBucketChanged;
 
@@ -27,7 +28,7 @@ public class OnMapSystem extends EntitySystem implements EntityListener {
 	private BucketSystem bucketSystem;
 	private ComponentMapper<Buckets> bucketM;
 	private ComponentMapper<Position> posM;
-	private EngineNiz engine;
+	private GameEngine engine;
 	@Override
 	public void addedToEngine(Engine engine) {
 		family = Family.one(OnMap.class).get();
@@ -37,10 +38,10 @@ public class OnMapSystem extends EntitySystem implements EntityListener {
 		posM = ComponentMapper.getFor(Position.class);
 		
 		bucketSystem = engine.getSystem(BucketSystem.class);
-		((EngineNiz)engine).events.largeBucketChanged.add(bucketListener);
+		((GameEngine)engine).events.largeBucketChanged.add(bucketListener);
         emptyMap = ((EngineNiz)engine).createComponent(Map.class).size(1, 1);
 		engine.addEntityListener(this);
-		this.engine = (EngineNiz) engine;
+		this.engine = (GameEngine) engine;
 		
 
 	}

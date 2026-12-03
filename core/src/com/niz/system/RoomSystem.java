@@ -1,12 +1,12 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.niz.entity.EntityFactory;
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.Vector2;
 import com.niz.component.DragBlock;
@@ -15,13 +15,13 @@ import com.niz.game.events.RoomDefinitionChanged;
 import com.niz.component.Position;
 import com.niz.component.RoomDefinition;
 
-public class RoomSystem extends RenderSystem {
+public class RoomSystem extends FrameSystem {
 
 	private static final String TAG = "Room System";
 	private ImmutableArray<Entity> entities;
 	private RoomDefinition previousDefinition;
 	private RoomDefinitionChanged previous;
-	private EngineNiz engine;
+	private GameEngine engine;
 	private int requestedCorner = -1;
 	private long handleId = -1;
 
@@ -29,7 +29,7 @@ public class RoomSystem extends RenderSystem {
 	public void addedToEngine(Engine engine) {
 		entities = engine.getEntitiesFor(Family.all(RoomDefinition.class).get());
 
-		this.engine = ((EngineNiz)engine);
+		this.engine = ((GameEngine)engine);
 	}
 
 	@Override
@@ -147,6 +147,6 @@ public class RoomSystem extends RenderSystem {
 		if (entities.size() == 0) return;
 		commitHandle();
 		RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
-		RoomCatalogSystem.writeRoomFile(engine.getSystem(OverworldSystem.class).worldDef.folder.child(RoomDefinition.FILE_NAME), def);
+		RoomCatalogSystem.writeRoomFile(engine.getSystem(OverworldSystem.class).definition().folder.child(RoomDefinition.FILE_NAME), def);
 	}
 }

@@ -1,11 +1,11 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.Vector2;
 import com.niz.Input;
@@ -14,17 +14,17 @@ import com.niz.component.Player;
 import com.niz.component.Inventory;
 import com.niz.game.events.AimArrow;
 
-public class PlayerInputSystem extends RenderSystem {
+public class PlayerInputSystem extends FrameSystem {
 	ComponentMapper<Control> conC = ComponentMapper.getFor(Control.class);
 	private ImmutableArray<Entity> entities;
-	private EngineNiz engine;
+	private GameEngine engine;
 	private ZoomSystem zoomSystem;
 
 	@SuppressWarnings("unchecked")
 	@Override
 	public void addedToEngine(Engine engine) {
 		entities = engine.getEntitiesFor(Family.all(Control.class, Player.class).get());
-		this.engine = (EngineNiz) engine;
+		this.engine = (GameEngine) engine;
 
 		zoomSystem = engine.getSystem(ZoomSystem.class);
 

@@ -6,7 +6,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -43,7 +43,7 @@ import com.niz.item.Item;
 
 import static com.niz.system.LightRenderSystem.NUM_LIGHTS;
 
-public class SpriteAnimationSystem extends RenderSystem implements EntityListener, IDisposeable {
+public class SpriteAnimationSystem extends FrameSystem implements EntityListener, IDisposeable {
 	private static final String TAG = "sprite anim system";
 
 private static final Vector3 LIGHT_POS = new Vector3(.5f,.5f, 1f/200f);

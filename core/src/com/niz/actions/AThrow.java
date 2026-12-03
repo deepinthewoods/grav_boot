@@ -1,5 +1,6 @@
 package com.niz.actions;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.Gdx;
@@ -67,7 +68,7 @@ public abstract class AThrow extends LimbAction {
 			started = true;
 		}
 		if (started){
-			if (playerFamily.matches(parent.e))parent.engine.loop.unPause = true;
+			if (playerFamily.matches(parent.e))((GameEngine)parent.engine).loop.unPause = true;
 			AnimationContainer layer = anim.overriddenAnimationLayers[limb_index];
 			if (layer == null || layer.layers.get(0).isAnimationFinished(anim.time[limb_index])){
 				if (cooldown)

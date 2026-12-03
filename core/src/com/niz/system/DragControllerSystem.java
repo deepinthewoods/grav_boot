@@ -1,9 +1,9 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
@@ -24,7 +24,7 @@ public class DragControllerSystem extends EntitySystem {
 	private static ComponentMapper<DragOption> dragoM = ComponentMapper.getFor(DragOption.class);
 
 	private ImmutableArray<Entity> entities;
-	private EngineNiz engine;
+	private GameEngine engine;
 	long dragID;
 	Vector2 delta = new Vector2();
 	private ImmutableArray<Entity> selectableEntities;
@@ -43,9 +43,8 @@ public class DragControllerSystem extends EntitySystem {
 	public void addedToEngine(Engine engine) {
 		selectableEntities = engine.getEntitiesFor(Family.all(Position.class, DragOption.class).get());
 		entities = engine.getEntitiesFor(Family.all(Position.class, DragController.class).get());
-		EngineNiz en = (EngineNiz) engine;
-		en.addEntityListener(Family.all(Position.class, DragOption.class).get(), initialSelection);
-		this.engine = en;
+		this.engine = (GameEngine) engine;
+		engine.addEntityListener(Family.all(Position.class, DragOption.class).get(), initialSelection);
 	}
 
 	@Override

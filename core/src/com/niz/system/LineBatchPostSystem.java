@@ -1,9 +1,9 @@
 package com.niz.system;
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 
-public class LineBatchPostSystem extends RenderSystem {
+public class LineBatchPostSystem extends FrameSystem {
 
 	private LineBatchSystem lineSys;
 

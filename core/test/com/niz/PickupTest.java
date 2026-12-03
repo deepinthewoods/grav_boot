@@ -1,6 +1,5 @@
 package com.niz;
 
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.utils.Pool;
 import com.badlogic.gdx.utils.Pools;
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PickupTest {
-    private final EngineNiz engine = new EngineNiz();
+    private final GameEngine engine = new GameEngine();
 
     @Test
     void repeatedPickupsLeaveOnlyTheCollectorAndReturnStackedItemsOnce() {

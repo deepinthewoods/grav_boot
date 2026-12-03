@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -18,7 +18,7 @@ import com.niz.component.Player;
 import com.niz.component.Position;
 import com.niz.render.Resizable;
 
-public class CameraSystem extends RenderSystem implements Resizable {
+public class CameraSystem extends FrameSystem implements Resizable {
 
 	private static final float CAMERA_SPEED = 3.5f;
 

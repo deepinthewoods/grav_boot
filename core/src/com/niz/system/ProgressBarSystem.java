@@ -2,7 +2,7 @@ package com.niz.system;
 
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.Bits;
 import com.badlogic.gdx.utils.FloatArray;
 import com.niz.render.Resizable;
 
-public class ProgressBarSystem extends RenderSystem implements Resizable, IDisposeable {
+public class ProgressBarSystem extends FrameSystem implements Resizable, IDisposeable {
 	
 	private static final String TAG = "progress bar system";
 	FloatArray progressBars = new FloatArray();
@@ -24,6 +24,9 @@ public class ProgressBarSystem extends RenderSystem implements Resizable, IDispo
 	private float width, progressBarsTotal;
 	private float y;
 	private float height;
+
+	/** Headless workers still track completion. */
+	public ProgressBarSystem() {}
 
 	public ProgressBarSystem(OrthographicCamera uiCamera, SpriteBatchN batch) {
 		camera = uiCamera;
@@ -69,7 +72,7 @@ public class ProgressBarSystem extends RenderSystem implements Resizable, IDispo
 			progressBars.clear();
 		}
 		
-		if (progressBars.size == 0) return;
+		if (progressBars.size == 0 || s == null) return;
 		
 		alpha =  progressBarsTotal / (float)progressBars.size;
 		float w = width * alpha;
@@ -96,7 +99,7 @@ public class ProgressBarSystem extends RenderSystem implements Resizable, IDispo
 	}
 
 	public void drawNew(SpriteBatchN batch) {
-		if (progressBars.size == 0) return;
+		if (progressBars.size == 0 || s == null) return;
 		float h = Gdx.graphics.getWidth()/20, ww = h*3,  x = Gdx.graphics.getWidth()/2 - ww/2, y = Gdx.graphics.getHeight()/2 - h/2;
 		float alpha =  progressBarsTotal / (float)progressBars.size;
 		alpha %= 1f;
@@ -118,6 +121,6 @@ public class ProgressBarSystem extends RenderSystem implements Resizable, IDispo
 	
 	@Override
 	public void dispose() {
-		s.getTexture().dispose();
+		if (s != null) s.getTexture().dispose();
 	}
 }

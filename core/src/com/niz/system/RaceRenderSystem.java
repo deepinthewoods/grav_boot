@@ -1,9 +1,9 @@
 package com.niz.system;
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 
-public class RaceRenderSystem extends RenderSystem {
+public class RaceRenderSystem extends FrameSystem {
 
     private RaceSystem raceSys;
 

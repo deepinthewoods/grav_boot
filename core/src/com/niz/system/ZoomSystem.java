@@ -1,10 +1,10 @@
 package com.niz.system;
 
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.niz.Main;
 import com.niz.render.ViewState;
 
-public class ZoomSystem extends RenderSystem {
+public class ZoomSystem extends FrameSystem {
     private static final float ZOOM_DETENT_MAX = 1.3f;
     private final ViewState view;
     private float target = 1f;

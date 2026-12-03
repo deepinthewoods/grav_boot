@@ -1,666 +1,97 @@
 package com.niz;
 
-import com.niz.entity.EntityFactory;
-
-import com.niz.game.commands.WorldMenu;
-import com.niz.game.commands.CommandSystem;
-import com.niz.render.ViewState;
-import com.niz.render.Resizable;
-import com.niz.ui.ScreenController;
 import com.badlogic.ashley.core.EntitySystem;
-import com.niz.physics.BitmaskedCollisionFilter;
-
-import com.badlogic.ashley.core.EngineNiz;
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.EngineNiz.PooledEntity;
-import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Keys;
-import com.badlogic.gdx.InputMultiplexer;
-import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.AutoGibSystem;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
-import com.badlogic.gdx.graphics.g2d.TextureAtlas;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.GdxRuntimeException;
-import com.badlogic.gdx.utils.Scaling;
-import com.badlogic.gdx.utils.viewport.ScalingViewport;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
-import com.badlogic.gdx.utils.viewport.Viewport;
-import com.niz.action.ActionList;
-import com.niz.action.ProgressAction;
-import com.niz.actions.ANotRun;
-import com.niz.actions.AStand;
-import com.niz.anim.Animations;
-import com.niz.anim.SpriteCacheNiz;
-import com.niz.component.Control;
-import com.niz.component.PathfinderPreLog;
-import com.niz.component.Physics;
-import com.niz.component.Player;
-import com.niz.component.DragOption;
-import com.niz.component.Position;
-import com.niz.component.SelectedPlayer;
-import com.niz.system.*;
-import com.niz.ui.edgeUI.CharacterScreen;
-import com.niz.ui.edgeUI.InventoryScreen;
-import com.niz.ui.edgeUI.MainMenu;
-import com.niz.ui.edgeUI.SettingsScreen;
+import com.niz.game.commands.WorldMenu;
+import com.niz.render.Resizable;
+import com.niz.render.ViewState;
+import com.niz.system.ProgressBarSystem;
+import com.niz.system.WorkerSystem;
 
 public class GameInstance implements Screen, WorldMenu {
-
-
-	SpriteBatchN batch;
-	public EngineNiz engine;
-	//private OrthographicCamera gameCamera;
-	private OrthographicCamera uiCamera;
-	
-	public static float accum;
-	private float deltaTime;
-	private InputMultiplexer mux;
-	//private Texture playerDiffuseTex;
-	//private Texture playerNormalTex;
-	//private Texture mapDiffuseTex;
-	//private Texture mapNormalTex;
-	private String[] numberStrings = new String[1000];
-	private BitmapFont font;
-	private OrthographicCamera camera;
-	private Skin skin;
-	private Stage stage;
-	private PlayerInputSystem playerInput;
-	private TextureAtlas uiAtlas;
-	TextureAtlas playerAtlas;
-	private TextureAtlas atlas;
-	private static final String TAG = "game instance";
-
-	public static boolean pixelScrolling = false;
-	
-	EntityFactory factory;
-	private boolean headless;
-	private boolean isServer = true;
-	private boolean isClient = true;
-	private Viewport viewport;
-	InventoryScreen invScreen;
-	private ShapeRenderer shapeR;
-	private ScreenController screens;
-	private CharacterScreen charScreen;
-	private MainMenu mainMenuScreen;
-	private SettingsScreen settingsScreen;
-	private SpriteBatchN mapBatch;
-	private SpriteBatchN rightBatch;
-	private OrthographicCamera defaultCam;
-	private LightUpdateSystem lights;
-	private Texture logo, blankNormalTexture, tileTexture;
-	private ImmutableArray<Entity> playerEntities;
-	private InputSystem inputSys;
-	private static Vector3 tmpV = new Vector3();
-	private ShaderSystem shaderSys;
-    private LightRenderSystem lightRender = null;
-	private ProgressBarSystem progBar;
+	public static boolean DEBUG_HUD = !Main.isRelease;
 	public final ViewState viewState = new ViewState();
-	private final ZoomSystem zoomSystem = new ZoomSystem(viewState);
+	public GameEngine engine;
+	private GameLoop loop;
+	private Assets assets;
+	private UiShell ui;
+	private WorldSession world;
+	private ProgressBarSystem progress;
+	private boolean showingLogo = true;
+	private boolean accelerated;
 
-	public void create (boolean headless, boolean newGame) {
-
-		//Log.DEBUG();
-//		GLProfiler.enable();
-		final GameInstance inst = this;
-		this.headless = headless;
-		batch = new SpriteBatchN(50);
-		uiCamera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		engine = new EngineNiz();
-		factory = new EntityFactory(engine);
-		logo = new Texture(Gdx.files.internal("logo.png"));
-		final WorkerSystem workSys = new WorkerSystem();
-		// Equal-priority systems run in registration order on every fixed tick.
-		engine.addSystem(new CommandSystem(engine.commandQueue));
-		engine.addSystem(workSys);
-		progBar = new ProgressBarSystem(uiCamera, batch);
-		progBar.priority = 100000;
-		engine.addSystem(progBar);
-		playerEntities = engine.getEntitiesFor(Family.all(Player.class, Position.class).get());
-		inputSys = new InputSystem();
-		inputSys.addedToEngine(engine);
-		
-		workSys.addWorker(new ProgressAction(){
-
-			private ProgressBarSystem progressSys;
-			private int progress, total = 30;
-
-			@Override
-			public void update(float dt) {
-				switch (progress++){
-				case 1:
-					uiAtlas = new TextureAtlas(Gdx.files.internal("ui.atlas"));
-					break;case 2:
-					playerAtlas = new TextureAtlas(Gdx.files.internal("player.atlas"));
-					break;case 3:
-					atlas = new TextureAtlas(Gdx.files.internal("tiles.atlas"));
-					break;case 4:
-					tileTexture = new Texture(Gdx.files.internal("tilesprocessed.png"));
-					SpriteCacheNiz.setAtlas(atlas, tileTexture);
-					Animations.init(playerAtlas, engine, uiAtlas, atlas);
-					blankNormalTexture = new Texture(Gdx.files.internal("blanknormaltexture.png"));
-					skin = new Skin();
-					camera = new OrthographicCamera();
-					camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-					//mapRenderCam = new OrthographicCamera();
-					//mapRenderCam.setToOrtho(false, Gdx.graphics.getWidth() * Main.PPM, Gdx.graphics.getHeight() * Main.PPM);
-					//mapRenderCam.position.set(OverworldSystem.SCROLLING_MAP_WIDTH * Main.PPM / 2, OverworldSystem.SCROLLING_MAP_WIDTH * Main.PPM / 2, 0);
-					for (int i = 0; i < 1000; i++){
-						numberStrings [i] = ""+i;
-					}
-					font = new BitmapFont(Gdx.files.internal("font/Pixel-12.fnt"), Gdx.files.internal("font/pixelfonts.png"), false);
-					font.setUseIntegerPositions(false);
-					//font.getData().setScale(2f);
-					viewport = new ScreenViewport(uiCamera);
-					stage = new Stage(viewport, batch);
-					mapBatch = new SpriteBatchN(1000);
-					rightBatch = new SpriteBatchN(5460);
-					//gameCamera = new OrthographicCamera(10, 10);//Main.PPM*Main.VIEWPORT_SIZE, (int)(Main.PPM*Main.VIEWPORT_SIZE/Main.ar));
-					if (uiAtlas.createSprite("button") == null) throw new GdxRuntimeException("kjl");
-					Styles.makeSkin(skin, uiAtlas);
-					mux = new InputMultiplexer();
-					mux.addProcessor(new InputProcessor(){
-						@Override
-						public boolean keyDown(int keycode) {
-							switch (keycode){
-							case Keys.ESCAPE:case Keys.BACK:
-								return screens.back();
-							case Keys.C:
-								engine.getSystem(MapRenderSystem.class).setProcessing(false);
-								return true;
-							case Keys.X:
-								engine.getSystem(MapRenderSystem.class).setProcessing(true);
-								
-								return true;
-								
-							}
-							return false;				}
-						@Override
-						public boolean keyUp(int keycode) {return false;				}
-						@Override
-						public boolean keyTyped(char character) {return false;				}
-						@Override
-						public boolean touchDown(int screenX, int screenY, int pointer,	int button) {
-							if (playerEntities.size() == 0) return false;
-							Entity player = playerEntities.get(0);
-							tmpV.set(screenX, screenY, 0);
-							engine.getSystem(CameraSystem.class).mapDrawCamera.unproject(tmpV);
-							EntityFactory.requestPath(engine, player, (int) tmpV.x / Main.PPM, (int) tmpV.y / Main.PPM);
-							Gdx.app.log(TAG,  "path");
-							return false;				}
-						@Override
-						public boolean touchUp(int screenX, int screenY, int pointer, int button) {return false;				}
-						@Override
-						public boolean touchDragged(int screenX, int screenY,
-								int pointer) {return false;				}
-						@Override
-						public boolean mouseMoved(int screenX, int screenY) {return false;				}
-						@Override
-						public boolean scrolled(int amount) {
-							zoomSystem.scaleBy(amount > 0 ? 1.2f : 1f/1.2f);
-							return false;				}
-
-					});
-					mux.addProcessor(stage);
-					defaultCam = new OrthographicCamera(1f, 1f);
-					defaultCam.setToOrtho(true, 1f, 1f);
-
-					shaderSys = new ShaderSystem();
-					engine.addSystem(shaderSys);
-
-
-					lightRender = new LightRenderSystem(batch);
-					lights = new LightUpdateSystem(batch, lightRender);
-
-					engine.addSystem(new RoomSystem());
-					engine.addSystem(new RoomCatalogSystem());
-					engine.addSystem(new DragControllerSystem());
-
-					engine.addSystem(new PlaceAtStartSystem());
-					engine.addSystem(new SpawnSystem());
-
-					engine.addSystem(new OnMapSystem());
-					engine.addSystem(new MapCollisionSystem(new BitmaskedCollisionFilter()));
-					engine.addSystem(new ActionSystem());
-					engine.addSystem(new SpriteAnimationUpdateSystem());
-					//engine.addSystem(new SpriteAnimationUpdateRenderSystem());
-
-					engine.addSystem(new Physics2dSystem());
-					engine.addSystem(new LineMapCollisionSystem());
-					break;case 5:
-					engine.addSystem(new BucketSystem());
-					engine.addSystem(new PickUpCollisionsSystem());
-					engine.addSystem(new HealthSystem());
-					engine.addSystem(new MapSystem());
-					OverworldSystem overworld = new OverworldSystem();
-					overworld.setProcessing(false);
-					engine.addSystem(overworld);
-					break;case 10:
-					engine.addSystem(new DoorSystem());
-					engine.addSystem(new SpeedLimitSystem());
-					engine.addSystem(new EntitySerializationSystem());
-					break;case 11:
-					engine.addSystem(new RandomMapUpdateSystem());
-					engine.addSystem(zoomSystem);
-					engine.addSystem(new PathfindingSystem());
-					engine.addSystem(new PathfindingUpdateSystem());
-
-					break;case 12:
-					engine.addSystem(new PreRenderSystem());
-					engine.addSystem(new CameraSystem(viewState));
-					engine.addSystem(new ParallaxBackgroundRenderNoBufferSystem());
-
-					engine.addSystem(new BufferStartSystem());
-					break;case 13:
-					break;case 14:
-					engine.addSystem(lights);
-					engine.addSystem(lightRender);
-					break;case 15:
-					shapeR = new ShapeRenderer();			
-					engine.addSystem(new ShapeRenderingSystem());
-					engine.addSystem(new ParallaxBackgroundSystem());
-					break;case 16:
-					engine.addSystem(new MapRenderSystem(mapBatch, tileTexture, lights));
-
-					break;case 17:
-					engine.addSystem(new RaceSystem());
-					engine.addSystem(new RaceRenderSystem());
-					engine.addSystem(new WeaponSensorSystem());
-					break;case 18:
-					engine.addSystem(new SpriteAnimationSystem(rightBatch, lights));
-
-
-
-
-                    engine.addSystem(new BufferEndSystem(batch, blankNormalTexture));
-					engine.addSystem(new LineBatchSystem(lights));
-					break;case 19:
-					engine.addSystem(new LineBatchPostSystem());
-					//engine.addSystem(new ParallaxBackgroundFrontLayersRenderingSystem());
-					engine.addSystem(new AutoGibSystem());
-					resize();
-					break;case 20:
-					engine.addSystem(new DragBlockSystem());
-					engine.addSystem(new InventorySystem());
-					engine.addSystem(new AgentSystem());
-					//resize();
-					break;case 21:
-
-					charScreen = new CharacterScreen(engine, skin);
-					charScreen.create(skin, stage, engine);
-					charScreen.init(skin, stage, engine);
-					break;case 22:
-
-					settingsScreen = new SettingsScreen(skin, engine);
-					settingsScreen.create(skin, stage, engine);
-					settingsScreen.init(skin, stage, engine);
-					settingsScreen.setObject(Main.prefs, "Settings");
-					break;case 23:
-
-					invScreen = new InventoryScreen(engine, skin, charScreen, settingsScreen, shaderSys.shader);
-					invScreen.create(skin, stage, engine);
-					invScreen.init(skin, stage, engine);
-
-					charScreen.invScreen = invScreen;
-					settingsScreen.invScreen = invScreen;
-					engine.addSystem(new SelectedPlayerSystem());
-
-						break;case 24:
-
-					mainMenuScreen = new MainMenu(inst, skin);
-					mainMenuScreen.create(skin, stage, engine);
-					mainMenuScreen.init(skin, stage, engine);
-					mainMenuScreen.addTo(stage);
-					screens = new ScreenController(stage, mainMenuScreen, charScreen, settingsScreen, invScreen);
-
-					break;case 25:
-
-					playerInput = new PlayerInputSystem();
-					engine.addSystem(playerInput);
-					Gdx.input.setInputProcessor(mux);
-					//break;case 26:
-
-					boolean newGame = true;
-					if (newGame){
-						EntityFactory.spawnDragger(engine);
-						
-						EntityFactory.spawnCamera(engine);
-						
-						OverworldSystem over = engine.getSystem(OverworldSystem.class);
-						over.setForNewGameScreen();
-
-						ProgressAction lvlSelect = new ProgressAction(){
-
-							@Override
-							public void update(float dt) {
-								factory.makeLevelSelection(engine);
-								isFinished = true;
-							}
-
-							@Override
-							public void onEnd() {
-								parent.engine.getSystem(ProgressBarSystem.class).deregisterProgressBar(progressBarIndex);
-
-							}
-
-							@Override
-							public void onStart() {
-							}
-							
-						};
-						workSys.addWorker(lvlSelect);
-					}
-					resize();
-
-					break;
-					case 26:
-
-						break;
-					case 30:
-					isFinished = true;
-
-				}
-				float progressDelta = (float)progress / (float)total;
-				//Gdx.app.log(TAG,  "creating engine " + progressDelta);
-				progressSys.setProgressBar(progressBarIndex, progressDelta );
-
-			}
-
-			@Override
-			public void onStart() {
-				progress = 0;
-				super.onStart();
-				progressSys = parent.engine.getSystem(ProgressBarSystem.class);
-			}
-
-			@Override
-			public void onEnd() {
-				super.onEnd();
-				
-			}
-			
-		});
+	public void create(boolean accelerated, boolean newGame) {
+		this.accelerated = accelerated;
+		engine = new GameEngine();
+		assets = new Assets();
+		ui = new UiShell();
+		world = new WorldSession(engine, ui);
+		loop = new GameLoop(engine);
+		progress = new ProgressBarSystem(ui.uiCamera, assets.batch);
+		SystemPhases.inputAndLoading(engine, progress);
+		engine.getSystem(WorkerSystem.class).addWorker(new Bootstrap(this, assets, ui, world, progress));
 		resize();
 	}
-	
-	/** May be null until the loading worker has created it. */
-	public Stage getStage() {
-		return stage;
+
+	public Stage getStage() { return ui.stage; }
+	public boolean showingLogo() { return showingLogo; }
+	public boolean mainMenuShowing() {
+		return ui.mainMenuScreen != null && ui.stage.getActors().contains(ui.mainMenuScreen.getTable(), false);
 	}
 
-	protected void resize() {
-		resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		
-	}
+	void resize() { resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()); }
 
-	public static boolean DEBUG_HUD = !Main.isRelease;
-	private static final Family HUD_PLAYERS = Family.one(Player.class).get();
-	private static final int HUD_REFRESH_FRAMES = 10;
-	private int hudFramesUntilRefresh;
-	private String hudText;
-	
-	//int[] tileHeights = {32, 28, 27, 25, 24,   20, 24};
-	
 	@Override
 	public void resize(int width, int height) {
 		viewState.width = width;
 		viewState.height = height;
-		Main.ar = (float)width/(float)height;
-		if (uiCamera != null){
-			uiCamera.setToOrtho(false, width, height);
-			uiCamera.position.set(width/2, height/2, 0);
-			//uiCamera.position.set(0, 0, 0);
-			uiCamera.update();
-		}
-		if (stage != null){
-			viewport = new ScalingViewport(Scaling.none, width, height, uiCamera);
-			stage.setViewport(viewport);
-			stage.getViewport().update(width, height, true);
-		}
-		// After the stage viewport: progress bar, camera, framebuffer,
-		// parallax (in loader order, as each becomes available), then the HUD.
+		ui.resize(width, height);
 		for (EntitySystem system : engine.getSystems()) {
 			if (system instanceof Resizable) ((Resizable) system).resize(width, height);
 		}
-		if (invScreen != null) invScreen.resize();
-	}
-	private boolean showingLogo = true
-			;
-	@Override
-	public void dispose() {
-		saveActiveWorld();
-		if (invScreen != null) invScreen.dispose();
-		if (mainMenuScreen != null) mainMenuScreen.dispose();
-		engine.dispose();
-		Animations.dispose();
-		if (stage != null) stage.dispose();
-		if (skin != null) skin.dispose();
-		if (font != null) font.dispose();
-		if (shapeR != null) shapeR.dispose();
-		if (mapBatch != null) mapBatch.dispose();
-		if (rightBatch != null) rightBatch.dispose();
-		batch.dispose();
-		logo.dispose();
-		if (blankNormalTexture != null) blankNormalTexture.dispose();
-		if (tileTexture != null) {
-			SpriteCacheNiz.setAtlas(null, null);
-			tileTexture.dispose();
-		}
-		if (atlas != null) atlas.dispose();
-		if (uiAtlas != null) uiAtlas.dispose();
-		if (playerAtlas != null) playerAtlas.dispose();
-	}
-
-	@Override
-	public void show() {
-		
+		if (ui.invScreen != null) ui.invScreen.resize();
 	}
 
 	@Override
 	public void render(float delta) {
-		if (headless) delta *= 8f;
-		//Gdx.app.log(TAG, "render");
-		//delta *= .1f;
-		//if (isClient){Gdx.app.log(TAG,  "render cl"+accum);} else Gdx.app.log(TAG,  "render serv"+accum);
-		{
-			Gdx.gl.glClearColor(0, 0, 0, 1);
-			Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-			batch.setColor(Color.WHITE);
-			
-		}
-		deltaTime = delta;//Gdx.graphics.getDeltaTime();
-		inputSys.update(deltaTime);
-		ActionSystem actionSys = engine.getSystem(ActionSystem.class);
-		if (actionSys != null && playerEntities.size() > 0){
-			actionSys.updateRender(delta);
-			engine.loop.paused = false;
-			Entity player = playerEntities.get(0);
-			Control con = player.getComponent(Control.class);
-			ActionList act = player.getComponent(ActionList.class);
-			if (
-					(act.containsAction(AStand.class) && act.containsAction(ANotRun.class))
-					&& 
-					(!con.pressed[Input.JUMP] && !con.pressed[Input.WALK_LEFT] && !con.pressed[Input.WALK_RIGHT])
-					//&& (!act.containsAction(AThrow.class) && !act.containsAction(ADestroy.class) )
-
-					) engine.loop.paused = true;
-			Physics phys = player.getComponent(Physics.class);
-			if (!phys.onGround)
-				engine.loop.paused = false;
-			if (engine.loop.unPause){
-			    engine.loop.paused = false;
-			    engine.loop.unPause = false;
-            }
-			//if (engine.loop.paused) deltaTime = 0f;
-		}
-		if (deltaTime > .1f) deltaTime = .1f;
-		
-		accum += deltaTime;
-		float timeStep = Main.timeStep;
-		while (accum > timeStep){
-			inputSys.applyTouch();
-			engine.tick++;
-			accum -= timeStep;
-			//Gdx.app.log(TAG,  "render"+accum + isClient + deltaTime);;
-			engine.update(timeStep);
-			if (engine.simulating ){
-				//Gdx.app.log(TAG,  "sim"+accum);;
-				//if (MathUtils.random(100) > 39)
-					//accum += timeStep;	
-			}
-		}
-
-        engine.render(deltaTime);
-		if (!engine.getSystem(WorkerSystem.class).allPaused){
-			if (showingLogo ){
-				float h = Gdx.graphics.getWidth()/20, w = h*3,  x = Gdx.graphics.getWidth()/2 - w/2, y = Gdx.graphics.getHeight()/2 - h/2;
-				batch.getProjectionMatrix().setToOrtho2D(0,  0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-				batch.begin();
-				batch.draw(logo, x, y, w, h);
-				batch.end();
-				//Gdx.app.log(TAG,  "logo");
-				progBar.drawNew(batch);
-				return;
-			}
-		} else showingLogo = false;//*/
-
-		//if (isClient)Gdx.app.log(TAG,  "stepped"); else Gdx.app.log(TAG,  "stepped server");
-		if (camera != null){
-			if (DEBUG_HUD) drawDebugHud();
-			if (settingsScreen != null)settingsScreen.update();
-			camera.update();
-			if (shapeR != null)shapeR.setProjectionMatrix(uiCamera.combined);
-			//stage.setDebugAll(true);
-			//stage.act(1f);
-			if (stage != null)stage.act(delta);
-			//stage.getBatch().setShader(shaderSys.shader);
-			stage.getBatch().setShader(null);
-			batch.enableBlending();
-			stage.draw();
-			if (invScreen != null){
-				SpriteBatchN bat = (SpriteBatchN) stage.getBatch();
-				invScreen.update(delta);
-				invScreen.draw(shapeR, bat, Styles.inventoryFont);
-			}
-            progBar.drawNew(batch);
-		}
-
-	}
-
-	private void drawDebugHud() {
-		ImmutableArray<Entity> players = engine.getEntitiesFor(HUD_PLAYERS);
-		if (players.size() == 0) return;
-		if (hudFramesUntilRefresh == 0){
-			Entity player = players.get(0);
-			Physics physics = player.getComponent(Physics.class);
-			if (physics == null) return;
-			Vector2 pos = player.getComponent(Position.class).pos;
-			hudText = "\n" + (physics.onGround ? "ground" : "")
-					+ "\n" + (physics.wasOnGround2 ? "wasGround" : "")
-					+ "\n" + (physics.onSlope ? "slope" : "")
-					+ "\n" + player.getComponent(ActionList.class)
-					+ "\n" + String.format("%.1f,%.1f", pos.x, pos.y);
-			hudFramesUntilRefresh = HUD_REFRESH_FRAMES;
-		}
-		hudFramesUntilRefresh--;
-		batch.setProjectionMatrix(camera.combined);
+		if (accelerated) delta *= 8f;
+		Gdx.gl.glClearColor(0, 0, 0, 1);
+		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+		SpriteBatchN batch = assets.batch;
 		batch.setColor(Color.WHITE);
-		batch.begin();
-		font.draw(batch, hudText, 100, font.getLineHeight()*8);
-		batch.end();
-	}
-
-	private void saveActiveWorld() {
-		if (playerEntities == null || playerEntities.size() == 0) return;
-		EntitySerializationSystem saves = engine.getSystem(EntitySerializationSystem.class);
-		if (saves != null && saves.worldDef != null && saves.worldDef.folder != null){
-			saves.saveAllNow();
+		loop.frame(delta);
+		if (engine.getSystem(WorkerSystem.class).allPaused) showingLogo = false;
+		if (showingLogo) {
+			float h = Gdx.graphics.getWidth()/20, w = h*3;
+			float x = Gdx.graphics.getWidth()/2 - w/2, y = Gdx.graphics.getHeight()/2 - h/2;
+			batch.getProjectionMatrix().setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+			batch.begin();
+			batch.draw(assets.logo, x, y, w, h);
+			batch.end();
+		} else {
+			ui.draw(delta, engine, assets);
 		}
+		progress.drawNew(batch);
 	}
 
-	@Override
-	public void pause() {
-		saveActiveWorld();
-	}
+	@Override public long tick() { return world.tick(); }
+	@Override public boolean readyToStart() { return world.readyToStart(); }
+	@Override public void startWorld(WorldDefinition def) { world.startWorld(def); }
+	@Override public void pause() { world.save(); }
+	@Override public void resume() {}
+	@Override public void show() {}
+	@Override public void hide() {}
 
 	@Override
-	public void resume() {
-		
-	}
-
-	@Override
-	public void hide() {
-		
-	}
-
-	private void enterWorld(WorldDefinition def, boolean restore){
-		stage.clear();
-		invScreen.addTo(stage);
-		invScreen.changeToHUD();
-		if (def.isRoomEditor){
-			invScreen.setRoomEditor(true);
-			
-		}
-		else {
-			invScreen.setRoomEditor(false);
-		}
-		engine.getSystem(EntitySerializationSystem.class).worldDef = def;
-		
-		OverworldSystem overworld = engine.getSystem(OverworldSystem.class);
-		overworld.simplexNoise = new SimplexNoise(def.seed);
-		overworld.setProcessing(true);
-		overworld.worldDef = def;
-		ParallaxBackgroundSystem parall = engine.getSystem(ParallaxBackgroundSystem.class);
-		if (parall != null) parall.setProcessing(true);
-		Array<PooledEntity> playerArr = Data.entityArrayPool.obtain();
-		if (restore) {
-			engine.getSystem(EntitySerializationSystem.class).loadGame(playerArr);
-			ImmutableArray<Entity> choices = engine.getEntitiesFor(Family.all(DragOption.class).get());
-			for (int i = choices.size() - 1; i >= 0; i--) engine.removeEntity(choices.get(i));
-			overworld.stopNewGameScreen();
-		}
-
-		overworld.startLoadingChunksFor(playerArr);
-		engine.getSystem(PathfindingUpdateSystem.class).setJumpPaths();
-	}
-	
-
-
-	private static final Family PATH_LOGGERS = Family.one(PathfinderPreLog.class).get();
-
-	@Override
-	public long tick() { return engine.tick; }
-
-	@Override
-	public boolean readyToStart() {
-		return engine.getEntitiesFor(PATH_LOGGERS).size() == 0;
-	}
-
-	@Override
-	public void startWorld(WorldDefinition def) {
-		if (def.folder.child("player.e").exists()) {
-			enterWorld(def, true);
-			return;
-		}
-		DragControllerSystem drag = engine.getSystem(DragControllerSystem.class);
-		Entity player = drag.getSelectedPlayerEntity();
-		if (player == null) return;
-		SelectedPlayer sel = engine.createComponent(SelectedPlayer.class);
-		sel.def = def;
-		player.add(sel);
-		enterWorld(def, false);
+	public void dispose() {
+		world.save();
+		ui.dispose();
+		engine.dispose();
+		assets.dispose();
 	}
 }

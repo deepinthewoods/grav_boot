@@ -353,7 +353,7 @@ public class AAgentBuildMap extends ProgressAction {
 				progress++;
 				break;
 			case 56://place exit door
-                if (z < overworld.worldDef.endRooms.length-1) makeLevelExit(endRoom);
+                if (z < overworld.definition().endRooms.length-1) makeLevelExit(endRoom);
 				progress++;
 				break;
 			case 57://end
@@ -837,8 +837,8 @@ public class AAgentBuildMap extends ProgressAction {
 
 	@Override
 	public void onEnd() {
-		if (overworld.worldDef.isRoomEditor){
-			EntityFactory.spawnRoomDefinition(parent.engine, overworld.worldDef.folder.child(RoomDefinition.FILE_NAME),
+		if (overworld.definition().isRoomEditor){
+			EntityFactory.spawnRoomDefinition(parent.engine, overworld.definition().folder.child(RoomDefinition.FILE_NAME),
 					OverworldSystem.SCROLLING_MAP_WIDTH/2);
 		}
 		//Gdx.app.log(TAG, "end"+map.offset + " " + bit);
@@ -868,12 +868,12 @@ public class AAgentBuildMap extends ProgressAction {
 		sidePathIndex = 0;
 		this.overworld = parent.engine.getSystem(OverworldSystem.class);
 
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(smallRooms, overworld.worldDef.smallRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(bigRooms, overworld.worldDef.bigRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(startRooms, overworld.worldDef.startRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(endRooms, overworld.worldDef.endRooms[z]);
+		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(smallRooms, overworld.definition().smallRooms[z]);
+		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(bigRooms, overworld.definition().bigRooms[z]);
+		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(startRooms, overworld.definition().startRooms[z]);
+		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(endRooms, overworld.definition().endRooms[z]);
 		r = Pools.obtain(Random.class);
-		r.setSeed(overworld.worldDef.seed);
+		r.setSeed(overworld.definition().seed);
 		seed = MathUtils.random(10000);
 		mainPathIndex = 0;
 		mainPathDone = false;

@@ -1,6 +1,6 @@
 package com.niz.ui.edgeUI;
 
-import com.badlogic.ashley.core.EngineNiz;
+import com.niz.GameEngine;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -32,7 +32,7 @@ public class DoingLabel extends Stack{
 	private long playerId;
 	private int slot, hash, doingIndex;
 
-	public DoingLabel(int i, Skin skin, EngineNiz engine) {
+	public DoingLabel(int i, Skin skin, GameEngine engine) {
 		index = i;
 		//typeImage = new Image(Animations.doingTypeImages[0]);
 		limbImage = new Image(Animations.doingLimbImages[0]);

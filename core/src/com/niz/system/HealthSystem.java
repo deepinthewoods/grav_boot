@@ -1,8 +1,8 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
@@ -14,7 +14,7 @@ import com.niz.component.Player;
 public class HealthSystem extends EntitySystem {
     ComponentMapper<Health> healthM = ComponentMapper.getFor(Health.class);
     private ImmutableArray<Entity> entities;
-    private EngineNiz engine;
+    private GameEngine engine;
     private Family playerEntityFamily;
 
     @Override
@@ -22,7 +22,7 @@ public class HealthSystem extends EntitySystem {
         super.addedToEngine(engine);
         playerEntityFamily = Family.all(Player.class).get();
         entities = engine.getEntitiesFor(Family.all(Health.class).get());
-        this.engine = (EngineNiz) engine;
+        this.engine = (GameEngine) engine;
     }
 
     @Override

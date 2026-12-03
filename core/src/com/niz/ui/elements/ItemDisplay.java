@@ -1,9 +1,9 @@
 package com.niz.ui.elements;
 
 
+import com.niz.GameEngine;
 import java.util.Iterator;
 
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -34,13 +34,13 @@ public class ItemDisplay extends UIElement {
 	private Label info;
 	private Table infoTable;
 	private InventoryScreen editor;
-	private EngineNiz engine;
+	private GameEngine engine;
 	public Actor spacer;
 	private boolean touchDisabled = false;
 
 
 	//public InventoryInformationDisplay info;
-	public ItemDisplay(InventoryScreen ed, EngineNiz engine) {
+	public ItemDisplay(InventoryScreen ed, GameEngine engine) {
 		//this.info = invDisplay;
 		editor = ed;
 		this.engine = engine;

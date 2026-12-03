@@ -2,6 +2,7 @@ package com.niz.game.commands;
 
 /** UI-facing commands. Feature migrations add methods with ID or value arguments. */
 public interface GameCommands {
+    void requestPath(long playerId, int x, int y);
     void selectCharacter(long id);
     void populatePaperdoll(long playerId, int[] races);
     void editRoomCorner(boolean patch, boolean maximum);

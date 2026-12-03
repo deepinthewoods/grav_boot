@@ -7,7 +7,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.core.IDisposeable;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -32,7 +32,7 @@ import com.niz.anim.SpriteCacheNiz;
 import com.niz.component.Map;
 
 
-public class MapRenderSystem extends RenderSystem implements EntityListener, IDisposeable {
+public class MapRenderSystem extends FrameSystem implements EntityListener, IDisposeable {
 	
 	public static final int RENDER_SIZE = 	64;
 

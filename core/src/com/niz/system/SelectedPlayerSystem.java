@@ -77,8 +77,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			Control con = e.getComponent(Control.class);
 			con.pressed[Input.JUMP] = false;
 			//e.remove(Physics.class);
-			SelectedPlayer sel = e.getComponent(SelectedPlayer.class);
-			enterSelectedWorld(sel, e);
+			enterSelectedWorld(e);
 			e.remove(SelectedPlayer.class);
 			//e.getComponent(Inventory.class).equipAll(e);
 
@@ -89,19 +88,20 @@ public class SelectedPlayerSystem extends EntitySystem {
 		}
 	}
 
-	private void enterSelectedWorld(SelectedPlayer sel, Entity e) {
-		if (sel.def.isRoomEditor){
+	private void enterSelectedWorld(Entity e) {
+		OverworldSystem world = engine.getSystem(OverworldSystem.class);
+		if (world.definition().isRoomEditor){
 			Inventory inv = e.getComponent(Inventory.class);
 			Values<ItemDef> ie = Inventory.defs.values();
 			while (ie.hasNext){
 				ItemDef item = ie.next();
 				inv.addItem(item, 1000000);
 			}
-			engine.getSystem(OverworldSystem.class).stopNewGameScreen();
-			engine.getSystem(OverworldSystem.class).changeToRoomEditor(sel.def);;
+			world.stopNewGameScreen();
+			world.changeToRoomEditor();
 		} else {
-			engine.getSystem(OverworldSystem.class).stopNewGameScreen();
-			engine.getSystem(OverworldSystem.class).changeZLevel(0);
+			world.stopNewGameScreen();
+			world.changeZLevel(0);
 			engine.getSystem(InventorySystem.class).equipStartItems(e);
 		}
 	}

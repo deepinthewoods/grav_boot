@@ -4,7 +4,8 @@ import com.badlogic.ashley.signals.Signal;
 import com.badlogic.ashley.signals.Listener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.niz.GameInstance;
+import com.niz.GameEngine;
+import com.niz.game.commands.WorldMenu;
 import com.niz.game.view.InventoryView;
 import com.niz.ui.elements.BackgroundDrag;
 import com.niz.ui.elements.ItemDisplay;
@@ -20,7 +21,7 @@ public class MainMenu extends EdgeUI {
     private final ItemDisplay itemDisplay;
     private final MainMenuTable menuTable;
 
-    public MainMenu(GameInstance game, Skin skin){
+    public MainMenu(WorldMenu game, GameEngine engine, Skin skin){
         sides[0] = new UITable();
         sides[0].min = new UIElement[1];
         //sides[0].min[0] = new ControllerPad();
@@ -28,14 +29,14 @@ public class MainMenu extends EdgeUI {
 
         sides[1] = new UITable();
         sides[1].min = new UIElement[1];
-        itemDisplay = new ItemDisplay(null, game.engine);
+        itemDisplay = new ItemDisplay(null, engine);
         itemDisplay.disableTouch();
 
         //sides[1].max = new UIElement[1];
         table.row();
 
-        playerSelection = game.engine.events.selectedCharacterChanged;
-        selectionListener = (signal, id) -> itemDisplay.setFor(new InventoryView(game.engine.getEntity(id)));
+        playerSelection = engine.events.selectedCharacterChanged;
+        selectionListener = (signal, id) -> itemDisplay.setFor(new InventoryView(engine.getEntity(id)));
         playerSelection.add(selectionListener);
 
         sides[2] = new UITable();

@@ -78,7 +78,11 @@ public class Data {
 	}
 	
 	public static void init(){
-		Pixmap pix = new Pixmap(Gdx.files.internal("allpal.png"));
+		init(Gdx.files.internal("allpal.png"));
+	}
+
+	static void init(com.badlogic.gdx.files.FileHandle palette) {
+		Pixmap pix = new Pixmap(palette);
 		Color c = new Color();
 		for (int x = 0; x < 8; x++)
 		for (int y = 0; y < 4; y++){

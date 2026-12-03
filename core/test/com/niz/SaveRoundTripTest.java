@@ -3,7 +3,6 @@ package com.niz;
 import com.niz.entity.EntityRestorer;
 
 import java.io.File;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.EngineNiz.PooledEntity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.ashley.signals.Listener;
@@ -29,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SaveRoundTripTest extends HeadlessTest {
     @TempDir File directory;
-    private final EngineNiz engine = new EngineNiz();
+    private final GameEngine engine = new GameEngine();
+    private final WorldDefinition world = new WorldDefinition();
     private final EntitySerializationSystem saves = new EntitySerializationSystem();
     private PooledEntity player;
     private Item item;
@@ -37,8 +37,7 @@ class SaveRoundTripTest extends HeadlessTest {
     @BeforeEach
     void createWorld() {
         engine.addSystem(saves);
-        saves.worldDef = new WorldDefinition();
-        saves.worldDef.folder = Gdx.files.absolute(directory.getAbsolutePath());
+        world.folder = Gdx.files.absolute(directory.getAbsolutePath());
         player = engine.createEntity();
         player.add(Belt.class);
         player.add(Player.class).index = 3;
@@ -56,7 +55,7 @@ class SaveRoundTripTest extends HeadlessTest {
     @Test
     void playerEntityRoundTripsThroughPlayerFile() {
         item.modifiers.add(ItemModifier.REINFORCED);
-        saves.saveAllNow();
+        saves.saveAllNow(world.folder);
         PooledEntity loaded = load();
 
         assertNotSame(player, loaded);
@@ -106,7 +105,7 @@ class SaveRoundTripTest extends HeadlessTest {
             assertEquals(java.util.Arrays.asList(1, 4, 2, 4), committed);
             assertEquals(0, belt.hashes[1]);
             assertSame(item, inv.getActiveItem(inv.activeLimb));
-            saves.saveAllNow();
+            saves.saveAllNow(world.folder);
             PooledEntity loaded = load();
             Belt restored = loaded.getComponent(Belt.class);
             assertArrayEquals(belt.hashes, restored.hashes);
@@ -123,14 +122,13 @@ class SaveRoundTripTest extends HeadlessTest {
 
     @Test
     void loadsPhaseFourPlayer() {
-        Gdx.files.local("test/fixtures/phase4/player.e").copyTo(saves.worldDef.folder.child("player.e"));
-        EngineNiz destination = new EngineNiz();
+        Gdx.files.local("test/fixtures/phase4/player.e").copyTo(world.folder.child("player.e"));
+        GameEngine destination = new GameEngine();
         // Restore into the engine that owns the detached entity.
         Array<PooledEntity> players = new Array<>();
         EntitySerializationSystem loader = new EntitySerializationSystem();
         destination.addSystem(loader);
-        loader.worldDef = saves.worldDef;
-        loader.loadGame(players);
+        loader.loadGame(world.folder, players);
         assertEquals(1, players.size);
         PooledEntity restored = players.first();
         EntityRestorer.publish(destination, restored);
@@ -145,7 +143,7 @@ class SaveRoundTripTest extends HeadlessTest {
     @Test
     void loadsPlayerSavedByPhaseFourDesktop() {
         if (com.niz.anim.Animations.anim == null) com.niz.anim.Animations.anim = new com.badlogic.gdx.utils.IntMap<>();
-        Gdx.files.local("test/fixtures/phase4/editor-player.e").copyTo(saves.worldDef.folder.child("player.e"));
+        Gdx.files.local("test/fixtures/phase4/editor-player.e").copyTo(world.folder.child("player.e"));
         PooledEntity restored = load();
         assertNotNull(restored.getComponent(com.niz.component.SpriteAnimation.class));
         assertNotNull(restored.getComponent(com.niz.component.Race.class));
@@ -157,9 +155,19 @@ class SaveRoundTripTest extends HeadlessTest {
         assertSame(restored, engine.getEntity(restored.getId()));
     }
 
+    @Test
+    void loadsPlayerSavedBeforeBootstrapSplit() {
+        Gdx.files.local("test/fixtures/phase5a/player.e").copyTo(world.folder.child("player.e"));
+        PooledEntity restored = load();
+        assertEquals(player.getId(), restored.getId());
+        assertEquals(player.getComponent(Position.class).pos, restored.getComponent(Position.class).pos);
+        assertTrue(restored.getComponent(Inventory.class).getItem(73).modifiers.contains(ItemModifier.REINFORCED, true));
+        assertEquals(Action.LANE_PATH, restored.getComponent(ActionList.class).getAction(APlayer.class).lanes);
+    }
+
     private PooledEntity load() {
         Array<PooledEntity> players = new Array<>();
-        saves.loadGame(players);
+        saves.loadGame(world.folder, players);
         assertEquals(1, players.size);
         return players.first();
     }

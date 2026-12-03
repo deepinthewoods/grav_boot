@@ -1,7 +1,7 @@
 package com.niz.system;
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.niz.Main;
 import com.niz.component.Light;
 
-public class BufferEndSystem extends RenderSystem {
+public class BufferEndSystem extends FrameSystem {
 
 	
 	private static final String TAG = "buffer end sys";

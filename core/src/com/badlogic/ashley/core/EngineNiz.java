@@ -16,8 +16,6 @@
 
 package com.badlogic.ashley.core;
 
-import com.niz.game.GameLoopState;
-import com.niz.game.commands.ScreenInput;
 import java.util.Comparator;
 
 import com.badlogic.ashley.core.Component;
@@ -34,32 +32,16 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.LongMap;
 import com.badlogic.gdx.utils.ObjectMap;
+import com.badlogic.gdx.utils.ObjectSet;
 import com.badlogic.gdx.utils.ObjectMap.Entry;
 import com.badlogic.gdx.utils.Pool;
 import com.badlogic.gdx.utils.Pool.Poolable;
 import com.badlogic.gdx.utils.ReflectionPool;
 import com.badlogic.gdx.utils.SnapshotArray;
 import com.badlogic.gdx.utils.reflect.ClassReflection;
-import com.niz.game.commands.CommandQueue;
-import com.niz.game.commands.GameCommands;
-import com.niz.game.events.GameEvents;
 
-/**
- * The heart of the Entity framework. It is responsible for keeping track of {@link Entity} and
- * managing {@link EntitySystem} objects. The Engine should be updated every tick via the {@link #update(float)} method.
- *
- * With the Engine you can:
- *
- * <ul>
- * <li>Add/Remove {@link Entity} objects</li>
- * <li>Add/Remove {@link EntitySystem}s</li>
- * <li>Obtain a list of entities for a specific {@link Family}</li>
- * <li>Update the main loop</li>
- * <li>Register/unregister {@link EntityListener} objects</li>
- * </ul>
- *
- * @author Stefan Bachmann
- */
+/** Ashley 1.6 fork with separate fixed-tick and per-frame systems, entity/component pools,
+ * deferred entity and component operations, and addEntityNoID for restoring saved identities. */
 public class EngineNiz extends Engine{
 	private static final String TAG = "engine";
 
@@ -244,6 +226,21 @@ public class EngineNiz extends Engine{
 		}
 	}
 
+	/** Make the whole group discoverable before any addedToEngine callback resolves peers. */
+	public void addSystems(Array<EntitySystem> group) {
+		ObjectSet<Class<?>> types = new ObjectSet<>();
+		for (EntitySystem system : group) {
+			if (systemsByClass.containsKey(system.getClass()) || !types.add(system.getClass()))
+				throw new IllegalArgumentException("Duplicate system " + system.getClass());
+		}
+		for (EntitySystem system : group) {
+			systemsByClass.put(system.getClass(), system);
+			systems.add(system);
+		}
+		systems.sort(comparator);
+		for (EntitySystem system : group) system.addedToEngine(this);
+	}
+
 	/**
 	 * Removes the {@link EntitySystem} from this Engine.
 	 */
@@ -324,7 +321,7 @@ public class EngineNiz extends Engine{
 				EntitySystem system = systems.get(i);
 				if (system.checkProcessing()) {
 					if (debug)Gdx.app.log(TAG, "updating "+system.getClass());
-					if (system instanceof RenderSystem == render)system.update(deltaTime);
+					if (system instanceof FrameSystem == render)system.update(deltaTime);
 				}
 
 				processComponentOperations();
@@ -768,11 +765,6 @@ public class EngineNiz extends Engine{
 
 	//*/
 	
-    public final ScreenInput screenInput = new ScreenInput(this);
-    public final GameLoopState loop = new GameLoopState();
-    public final GameEvents events = new GameEvents();
-    public final CommandQueue commandQueue = new CommandQueue(this);
-    public final GameCommands commands = commandQueue;
     private boolean render;
 
 	public void render(float deltaTime) {

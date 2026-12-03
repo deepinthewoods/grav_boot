@@ -1,7 +1,7 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.niz.game.GameLoopState;
-import com.badlogic.ashley.core.EngineNiz;
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.ComponentMapper;
@@ -9,7 +9,7 @@ import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.core.RenderSystem;
+import com.badlogic.ashley.core.FrameSystem;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ai.pfa.Connection;
@@ -39,7 +39,7 @@ import com.niz.component.RoomDefinition;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.SpriteStatic;
 
-public class LineBatchSystem extends RenderSystem implements IDisposeable {
+public class LineBatchSystem extends FrameSystem implements IDisposeable {
 private static final String TAG = "linebatch";
 private static final Color PLACE_LINE_COLOR = new Color(1f, 1f, 1f, 1f);
 private static ComponentMapper<DragOption> dragoM = ComponentMapper.getFor(DragOption.class);
@@ -148,7 +148,7 @@ private GameLoopState loop;
 
 @Override
 public void addedToEngine(Engine engine) {
-	loop = ((EngineNiz) engine).loop;
+	loop = ((GameEngine)engine).loop;
 	ShaderSystem shaderSys = engine.getSystem(ShaderSystem.class);
 	shader = shaderSys.shader;
 	batch = new LineBatchNiz(1000, null);

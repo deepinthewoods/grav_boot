@@ -1,7 +1,6 @@
 package com.niz;
 
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EngineNiz;
 import com.niz.component.Body;
 import com.niz.component.Map;
 import com.niz.component.OnMap;
@@ -33,7 +32,7 @@ class CollisionFilterTest extends HeadlessTest {
 
     @Test
     void maskedSolidVetoCarriesIntoTheAdjacentSlopeProbe() {
-        EngineNiz engine = new EngineNiz();
+        GameEngine engine = new GameEngine();
         MapCollisionSystem collisions = new MapCollisionSystem(new BitmaskedCollisionFilter());
         engine.addSystem(collisions);
         BlockDefinition[] previousDefs = MapSystem.defs;

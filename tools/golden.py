@@ -41,6 +41,9 @@ def perform(port, action, args):
             if state["loading"] or state["showingLogo"]:
                 continue
             if args == "menu" and state["mainMenuShowing"]:
+                expected = (BASE / "system-order.txt").read_text().splitlines()
+                if state["systems"] != expected:
+                    raise RuntimeError(f"unexpected Ashley system order: {state['systems']}")
                 return
             if args == "world" and state.get("player") and not state["mainMenuShowing"]:
                 return

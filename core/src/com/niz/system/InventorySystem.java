@@ -1,7 +1,7 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
@@ -14,12 +14,12 @@ import com.niz.game.events.InventoryChanged;
 import com.niz.item.Item;
 
 public class InventorySystem extends EntitySystem {
-    private EngineNiz engine;
+    private GameEngine engine;
     private ImmutableArray<Entity> entities;
 
     @Override
     public void addedToEngine(Engine engine) {
-        this.engine = (EngineNiz) engine;
+        this.engine = (GameEngine) engine;
         entities = engine.getEntitiesFor(Family.all(Inventory.class).get());
     }
 

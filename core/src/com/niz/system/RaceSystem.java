@@ -1,5 +1,6 @@
 package com.niz.system;
 
+import com.niz.GameEngine;
 import com.badlogic.ashley.signals.Listener;
 import com.niz.game.events.InventoryChanged;
 
@@ -7,7 +8,6 @@ import java.util.Random;
 
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
@@ -49,7 +49,7 @@ public class RaceSystem extends EntitySystem implements EntityListener {
 	private static ComponentMapper<MovementData> moveM = ComponentMapper.getFor(MovementData.class);
 	private ImmutableArray<Entity> entities;
 
-	private EngineNiz engine;
+	private GameEngine engine;
 	private final Listener<InventoryChanged> inventoryListener =
 			(signal, event) -> refreshEquipment(event.playerId);
 
@@ -69,17 +69,17 @@ public class RaceSystem extends EntitySystem implements EntityListener {
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		this.engine = (EngineNiz)engine;
+		this.engine = (GameEngine)engine;
 		Family family = Family.all(Race.class, SpriteAnimation.class, Inventory.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
-		((EngineNiz)engine).events.inventoryChanged.add(inventoryListener);
+		((GameEngine)engine).events.inventoryChanged.add(inventoryListener);
 
 	}
 
 	@Override
 	public void removedFromEngine(Engine engine) {
-		((EngineNiz)engine).events.inventoryChanged.remove(inventoryListener);
+		((GameEngine)engine).events.inventoryChanged.remove(inventoryListener);
 		engine.removeEntityListener(this);
 	}
 
