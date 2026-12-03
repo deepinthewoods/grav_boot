@@ -90,7 +90,7 @@ public class Main extends ApplicationAdapter {
 
 	@Override
 	public void render() {
-		float dt = Gdx.graphics.getDeltaTime();
+		float dt = frameDelta();
 		//server.update();
 		//client.update();
 		for (int i = 0; i < games.size; i++){
@@ -135,6 +135,15 @@ public class Main extends ApplicationAdapter {
 
 	
 	public void preProcess(){}
+
+	/** Delta handed to each GameInstance per render. Overridable (debug bridge pause/step). */
+	protected float frameDelta() {
+		return Gdx.graphics.getDeltaTime();
+	}
+
+	public Array<GameInstance> getGames() {
+		return games;
+	}
 
     
 	

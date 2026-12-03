@@ -13,6 +13,11 @@ task run(dependsOn: classes, type: JavaExec) {
     standardInput = System.in
     workingDir = project.assetsDir
     ignoreExitValue = true
+    // Debug bridge: localhost HTTP API for screenshots / UI dump / input injection (see .claude/skills/run-game/SKILL.md)
+    systemProperty 'bridge', 'true'
+    systemProperty 'bridge.outDir', new File(rootProject.projectDir, 'build/bridge').absolutePath
+    def bridgePort = project.findProperty('bridge.port') ?: System.getProperty('bridge.port')
+    if (bridgePort != null) systemProperty 'bridge.port', bridgePort.toString()
 }
 
 task dist(type: Jar) {

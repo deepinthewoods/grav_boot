@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.tools.texturepacker.TexturePacker;
 import com.badlogic.gdx.utils.GdxRuntimeException;
+import com.mygdx.game.desktop.bridge.DebugBridge;
 import com.niz.Main;
 
 public class DesktopLauncher {
@@ -24,7 +25,43 @@ public class DesktopLauncher {
 		config.vSyncEnabled = false;
 		config.useGL30 = true;
 		config.title = "Grav Boot";
+		// Debug bridge (screenshots / UI dump / input injection over localhost HTTP): enabled with -Dbridge=true
+		final boolean bridgeEnabled = Boolean.getBoolean("bridge");
+		if (bridgeEnabled){
+			// keep rendering when the window is unfocused or in the background (this libGDX version has no pauseWhenBackground flag)
+			config.foregroundFPS = 60;
+			config.backgroundFPS = 60;
+		}
 		new LwjglApplication(new Main(){
+			private DebugBridge bridge;
+
+			@Override
+			public void create() {
+				if (bridgeEnabled) bridge = DebugBridge.install(this);
+				super.create();
+			}
+
+			@Override
+			public void render() {
+				if (bridge == null){
+					super.render();
+					return;
+				}
+				bridge.beforeRender();
+				super.render();
+				bridge.afterRender();
+			}
+
+			@Override
+			protected float frameDelta() {
+				return bridge == null ? super.frameDelta() : bridge.frameDelta();
+			}
+
+			@Override
+			public void dispose() {
+				super.dispose();
+				if (bridge != null) bridge.dispose();
+			}
 
 			@Override
 			public void preProcess() {

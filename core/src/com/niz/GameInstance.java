@@ -432,6 +432,11 @@ public class GameInstance implements Screen, Observer {
 		resize();
 	}
 	
+	/** May be null until the loading worker has created it. */
+	public Stage getStage() {
+		return stage;
+	}
+
 	protected void resize() {
 		int min = Math.max(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		int max = min + 1;
