@@ -2,7 +2,7 @@ package com.badlogic.gdx.scenes.scene2d.ui;
 
 
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.Gdx;
+import com.niz.Main;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
@@ -79,7 +79,7 @@ public class InventoryButton extends Button{
 		if (true) return;
 		if (shaking)
 		{
-			shakeDelta += Gdx.graphics.getDeltaTime();
+			shakeDelta += Main.animationDelta();
 			if (shakeDelta > SHAKE_TIME){
 				shaking = false;
 				image.setRotation(0f);
@@ -160,8 +160,8 @@ public class InventoryButton extends Button{
 		float r = 0f;
 		if (shaking)
 		{
-			shakeDelta += Gdx.graphics.getDeltaTime();
-			shakeAccum += Gdx.graphics.getDeltaTime();
+			shakeDelta += Main.animationDelta();
+			shakeAccum += Main.animationDelta();
 			if (shakeDelta > SHAKE_TIME){
 				shaking = false;
 				seed++;

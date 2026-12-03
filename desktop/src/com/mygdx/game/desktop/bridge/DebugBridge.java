@@ -15,9 +15,14 @@ import com.mygdx.game.desktop.bridge.BridgeServer.Conflict;
 import com.mygdx.game.desktop.bridge.BridgeServer.Params;
 import com.niz.GameInstance;
 import com.niz.Main;
+import com.niz.ZoomInput;
+import com.niz.component.Light;
+import com.niz.component.Physics;
 import com.niz.component.Player;
 import com.niz.component.Position;
+import com.niz.component.SpriteAnimation;
 import com.niz.system.WorkerSystem;
+import com.niz.system.ParallaxBackgroundSystem;
 import com.niz.ui.edgeUI.MainMenu;
 
 import java.io.File;
@@ -45,7 +50,9 @@ public final class DebugBridge {
 	// --- frame state (mutated only on the GL thread)
 	private volatile long frame;
 	private volatile long renders;
-	private volatile boolean paused;
+	private final boolean golden = Boolean.getBoolean("golden");
+	private volatile boolean paused = golden;
+	private byte[] steppedPixels;
 	private volatile float fixedDt;
 	private int stepRemaining;
 	private float stepDt = DEFAULT_STEP_DT;
@@ -146,6 +153,9 @@ public final class DebugBridge {
 
 	/** End of every render, after drawing and before the buffer swap: service screenshots, advance the frame counter. */
 	public void afterRender() {
+		// A paused LWJGL loop still swaps buffers. Preserve the final stepped frame before swap.
+		if (golden && stepRemaining == 1)
+			steppedPixels = ScreenUtils.getFrameBufferPixels(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
 		if (!shots.isEmpty()) {
 			List<Shot> pending = new ArrayList<Shot>(shots);
 			shots.clear();
@@ -248,6 +258,12 @@ public final class DebugBridge {
 				ImmutableArray<Entity> players = g.engine.getEntitiesFor(playerFamily);
 				m.put("players", players.size());
 				if (players.size() > 0) {
+					if (golden) {
+						Physics physics = players.get(0).getComponent(Physics.class);
+						m.put("grounded", physics != null && physics.onGround);
+						m.put("zoom", ParallaxBackgroundSystem.zoom);
+						m.put("facing", players.get(0).getComponent(SpriteAnimation.class).left ? "left" : "right");
+					}
 					Position pos = players.get(0).getComponent(Position.class);
 					if (pos != null) m.put("player", BridgeJson.obj("x", pos.pos.x, "y", pos.pos.y, "tileX", (int) Math.floor(pos.pos.x), "tileY", (int) Math.floor(pos.pos.y)));
 				}
@@ -303,7 +319,7 @@ public final class DebugBridge {
 		if (!file.getName().toLowerCase().endsWith(".png")) file = new File(file.getPath() + ".png");
 		file.getParentFile().mkdirs();
 		int w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
-		byte[] px = ScreenUtils.getFrameBufferPixels(0, 0, w, h, true);
+		byte[] px = golden && paused && steppedPixels != null ? steppedPixels : ScreenUtils.getFrameBufferPixels(0, 0, w, h, true);
 		for (int i = 3; i < px.length; i += 4) px[i] = (byte) 0xFF; // framebuffer alpha is not meaningful
 		Pixmap pm = new Pixmap(w, h, Pixmap.Format.RGBA8888);
 		try {
@@ -342,6 +358,32 @@ public final class DebugBridge {
 
 	private void registerEndpoints() {
 		final BridgeServer s = server;
+		if (golden) {
+			s.route("/golden/left-edge", (p, out) -> {
+				GameInstance game = main.getGames().first();
+				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
+				// Fractional even after conversion to pixels, so floor and cast differ.
+				player.getComponent(Position.class).pos.x = -1.4f;
+				out.complete(BridgeJson.obj("ok", true));
+			});
+			s.route("/golden/light", (p, out) -> {
+				GameInstance game = main.getGames().first();
+				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
+				Entity light = game.engine.createEntity();
+				Position pos = game.engine.createComponent(Position.class);
+				pos.pos.set(player.getComponent(Position.class).pos).add(16, 3);
+				light.add(pos);
+				light.add(game.engine.createComponent(Light.class));
+				game.engine.addEntity(light);
+				out.complete(BridgeJson.obj("x", pos.pos.x, "y", pos.pos.y));
+			});
+			s.route("/golden/zoom", (p, out) -> {
+				ZoomInput input = new ZoomInput();
+				input.zoom = p.getFloat("factor", 1f);
+				main.getGames().first().engine.getSubject("zoominput").notify(null, null, input);
+				out.complete(BridgeJson.obj("factor", input.zoom));
+			});
+		}
 
 		s.route("/ping", (p, out) -> out.complete(BridgeJson.obj("ok", true, "frame", frame, "paused", paused, "width", Gdx.graphics.getWidth(), "height", Gdx.graphics.getHeight())));
 

@@ -18,6 +18,8 @@ public class BridgeInput implements Input {
 	private static final int MAX_BUTTONS = 8;
 
 	private final Input real;
+	private final boolean golden = Boolean.getBoolean("golden");
+	private InputProcessor goldenProcessor;
 
 	private final boolean[] keyHeld = new boolean[256];
 	private final boolean[] keyJust = new boolean[256];
@@ -37,12 +39,14 @@ public class BridgeInput implements Input {
 
 	public BridgeInput(Input real) {
 		this.real = real;
+		virtualPointer = golden;
 	}
 
 	// ------------------------------------------------------------------ frame hooks
 
 	/** Called once per advancing frame before game code runs. */
 	void beginFrame() {
+		if (golden) return;
 		int rx = real.getX(), ry = real.getY();
 		if (lastRealX != Integer.MIN_VALUE && (rx != lastRealX || ry != lastRealY)) virtualPointer = false; // real mouse moved: it wins
 		lastRealX = rx;
@@ -82,7 +86,7 @@ public class BridgeInput implements Input {
 	// ------------------------------------------------------------------ injection
 
 	private InputProcessor processor() {
-		return real.getInputProcessor();
+		return golden ? goldenProcessor : real.getInputProcessor();
 	}
 
 	private static int ptr(int pointer) {
@@ -175,7 +179,7 @@ public class BridgeInput implements Input {
 	public int getX(int pointer) {
 		if (pointer == 0) return getX();
 		if (pointer > 0 && pointer < MAX_POINTERS && ptrDown[pointer]) return ptrX[pointer];
-		return real.getX(pointer);
+		return golden ? 0 : real.getX(pointer);
 	}
 
 	@Override
@@ -187,44 +191,44 @@ public class BridgeInput implements Input {
 	public int getY(int pointer) {
 		if (pointer == 0) return getY();
 		if (pointer > 0 && pointer < MAX_POINTERS && ptrDown[pointer]) return ptrY[pointer];
-		return real.getY(pointer);
+		return golden ? 0 : real.getY(pointer);
 	}
 
 	@Override
 	public int getDeltaX() {
-		return real.getDeltaX() + ptrDX[0];
+		return (golden ? 0 : real.getDeltaX()) + ptrDX[0];
 	}
 
 	@Override
 	public int getDeltaX(int pointer) {
-		return real.getDeltaX(pointer) + (pointer >= 0 && pointer < MAX_POINTERS ? ptrDX[pointer] : 0);
+		return (golden ? 0 : real.getDeltaX(pointer)) + (pointer >= 0 && pointer < MAX_POINTERS ? ptrDX[pointer] : 0);
 	}
 
 	@Override
 	public int getDeltaY() {
-		return real.getDeltaY() + ptrDY[0];
+		return (golden ? 0 : real.getDeltaY()) + ptrDY[0];
 	}
 
 	@Override
 	public int getDeltaY(int pointer) {
-		return real.getDeltaY(pointer) + (pointer >= 0 && pointer < MAX_POINTERS ? ptrDY[pointer] : 0);
+		return (golden ? 0 : real.getDeltaY(pointer)) + (pointer >= 0 && pointer < MAX_POINTERS ? ptrDY[pointer] : 0);
 	}
 
 	@Override
 	public boolean isTouched() {
-		if (real.isTouched()) return true;
+		if (!golden && real.isTouched()) return true;
 		for (boolean b : ptrDown) if (b) return true;
 		return false;
 	}
 
 	@Override
 	public boolean justTouched() {
-		return real.justTouched() || justTouched;
+		return (!golden && real.justTouched()) || justTouched;
 	}
 
 	@Override
 	public boolean isTouched(int pointer) {
-		return real.isTouched(pointer) || (pointer >= 0 && pointer < MAX_POINTERS && ptrDown[pointer]);
+		return (!golden && real.isTouched(pointer)) || (pointer >= 0 && pointer < MAX_POINTERS && ptrDown[pointer]);
 	}
 
 	@Override
@@ -234,33 +238,33 @@ public class BridgeInput implements Input {
 
 	@Override
 	public float getPressure(int pointer) {
-		float r = real.getPressure(pointer);
+		float r = golden ? 0 : real.getPressure(pointer);
 		return r > 0 ? r : (pointer >= 0 && pointer < MAX_POINTERS && ptrDown[pointer] ? 1f : 0f);
 	}
 
 	@Override
 	public boolean isButtonPressed(int button) {
-		return real.isButtonPressed(button) || (button >= 0 && button < MAX_BUTTONS && buttonHeld[button]);
+		return (!golden && real.isButtonPressed(button)) || (button >= 0 && button < MAX_BUTTONS && buttonHeld[button]);
 	}
 
 	@Override
 	public boolean isKeyPressed(int key) {
 		if (key == Keys.ANY_KEY) {
-			if (real.isKeyPressed(key)) return true;
+			if (!golden && real.isKeyPressed(key)) return true;
 			for (boolean b : keyHeld) if (b) return true;
 			return false;
 		}
-		return real.isKeyPressed(key) || (key > 0 && key < 256 && keyHeld[key]);
+		return (!golden && real.isKeyPressed(key)) || (key > 0 && key < 256 && keyHeld[key]);
 	}
 
 	@Override
 	public boolean isKeyJustPressed(int key) {
 		if (key == Keys.ANY_KEY) {
-			if (real.isKeyJustPressed(key)) return true;
+			if (!golden && real.isKeyJustPressed(key)) return true;
 			for (boolean b : keyJust) if (b) return true;
 			return false;
 		}
-		return real.isKeyJustPressed(key) || (key > 0 && key < 256 && keyJust[key]);
+		return (!golden && real.isKeyJustPressed(key)) || (key > 0 && key < 256 && keyJust[key]);
 	}
 
 	// ------------------------------------------------------------------ pure delegation
@@ -285,8 +289,11 @@ public class BridgeInput implements Input {
 	@Override public boolean isCatchBackKey() { return real.isCatchBackKey(); }
 	@Override public void setCatchMenuKey(boolean catchMenu) { real.setCatchMenuKey(catchMenu); }
 	@Override public boolean isCatchMenuKey() { return real.isCatchMenuKey(); }
-	@Override public void setInputProcessor(InputProcessor processor) { real.setInputProcessor(processor); }
-	@Override public InputProcessor getInputProcessor() { return real.getInputProcessor(); }
+	@Override public void setInputProcessor(InputProcessor processor) {
+		if (golden) goldenProcessor = processor;
+		else real.setInputProcessor(processor);
+	}
+	@Override public InputProcessor getInputProcessor() { return golden ? goldenProcessor : real.getInputProcessor(); }
 	@Override public boolean isPeripheralAvailable(Peripheral peripheral) { return real.isPeripheralAvailable(peripheral); }
 	@Override public int getRotation() { return real.getRotation(); }
 	@Override public Orientation getNativeOrientation() { return real.getNativeOrientation(); }

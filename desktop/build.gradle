@@ -16,6 +16,25 @@ task run(dependsOn: classes, type: JavaExec) {
     // Debug bridge: localhost HTTP API for screenshots / UI dump / input injection (see .claude/skills/run-game/SKILL.md)
     systemProperty 'bridge', 'true'
     systemProperty 'bridge.outDir', new File(rootProject.projectDir, 'build/bridge').absolutePath
+    if (project.findProperty('golden') == 'true') {
+        systemProperty 'golden', 'true'
+        systemProperty 'golden.width', project.findProperty('golden.width') ?: '1200'
+        systemProperty 'golden.height', project.findProperty('golden.height') ?: '600'
+        ignoreExitValue = false
+        doFirst {
+            // A fresh local-files root for each JVM, including preferences and world saves.
+            def runs = new File(rootProject.buildDir, 'golden/runs')
+            runs.mkdirs()
+            def assets = java.nio.file.Files.createTempDirectory(runs.toPath(), 'assets-').toFile()
+            project.copy {
+                from project.assetsDir
+                exclude 'DungeonPunch/**'
+                into assets
+            }
+            workingDir assets
+            systemProperty 'bridge.outDir', new File(assets.parentFile, assets.name + '-bridge').absolutePath
+        }
+    }
     def bridgePort = project.findProperty('bridge.port') ?: System.getProperty('bridge.port')
     if (bridgePort != null) systemProperty 'bridge.port', bridgePort.toString()
 }

@@ -23,6 +23,11 @@ public class Main extends ApplicationAdapter {
 	//private ServerInstance server;
 	public static Prefs prefs;
 	public static boolean DEV_WIPE_WORLDS_ON_START = false;
+	// Set by the desktop golden runner before each stepped frame.
+	public static float goldenFrameDelta = -1f;
+	public static float animationDelta() {
+		return goldenFrameDelta >= 0f ? goldenFrameDelta : Gdx.graphics.getDeltaTime();
+	}
 	public static boolean isRelease = !false;;
 	@Override
 	public void create() {

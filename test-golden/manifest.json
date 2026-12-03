@@ -1,0 +1,25 @@
+{
+  "runs": [
+    {
+      "window": [1200, 600],
+      "scenes": [
+        {"name": "menu", "actions": [["ready", "menu"]]},
+        {"name": "idle", "grounded": true, "actions": [["click", {"text": "Start"}], ["ready", "world"], ["step", 120]]},
+        {"name": "pan-right-04", "direction": 1, "actions": [["keydown", {"key": "D"}], ["step", 4]]},
+        {"name": "pan-right-08", "direction": 1, "actions": [["step", 4]]},
+        {"name": "facing-right", "facing": "right", "actions": [["step", 8], ["keyup", {"key": "D"}], ["step", 10]]},
+        {"name": "facing-left", "facing": "left", "direction": -1, "actions": [["keydown", {"key": "A"}], ["step", 10], ["keyup", {"key": "A"}], ["step", 10]]},
+        {"name": "light-zoom-1", "zoom": 1, "actions": [["golden/light", {}], ["step", 15]]},
+        {"name": "light-zoom-2", "zoom": 2, "actions": [["golden/zoom", {"factor": 2}], ["step", 160]]},
+        {"name": "light-zoom-3", "zoom": 3, "actions": [["golden/zoom", {"factor": 1.5}], ["step", 160]]}
+      ]
+    },
+    {
+      "window": [1201, 601],
+      "scenes": [
+        {"name": "idle-odd", "grounded": true, "actions": [["ready", "menu"], ["click", {"text": "Start"}], ["ready", "world"], ["step", 120]]},
+        {"name": "negative-x", "negativeX": true, "actions": [["golden/left-edge", {}], ["step", 1]]}
+      ]
+    }
+  ]
+}

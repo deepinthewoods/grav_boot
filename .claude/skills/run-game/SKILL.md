@@ -65,3 +65,22 @@ Key names are case-insensitive `Input.Keys` names: `SPACE`, `A`, `LEFT`, `ESCAPE
 - The bridge is only active when started via `desktop:run` (`-Dbridge=true`); the normal launcher is unchanged.
 - Game code that calls `Gdx.graphics.getDeltaTime()` directly (not via `Main`) keeps real time while paused.
 - Real mouse movement over the window overrides the virtual pointer position; avoid touching the window while driving.
+
+## Golden framebuffer tests
+
+From the repository root, run `python tools/golden.py capture` to record the scenes in
+`test-golden/manifest.json`, then `python tools/golden.py check` for an independent replay.
+Capture replaces the baseline PNGs once every scene has rendered. Review them before committing.
+Both commands need Python 3, the project JDK and a desktop OpenGL display.
+
+Each window size starts a fresh game on a private loopback port, with seeded randomness,
+virtual input, isolated preferences and saves, and fixed 1/60-second steps. Actions in a
+manifest run are cumulative. A failed check prints the changed pixel count, writes a magenta
+difference mask to `build/golden/diff/<scene>.png`, and exits nonzero. The optional per-scene
+`maxDifferingPixels` defaults to zero. A missing baseline or a size change always fails.
+
+The 11 scenes cover character selection, grounded idle at both sizes, two frames of a
+rightward walk, both sprite facings, and an extra light 16 tiles right and three tiles above
+the player at camera zooms 1, 2 and 3. Larger zoom values shrink the world on screen.
+The last odd-size scene places the player just beyond the left map edge and steps once
+to exercise negative fractional coordinates with the normal camera and sprite renderer.

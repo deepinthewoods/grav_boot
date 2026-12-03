@@ -6,6 +6,8 @@ import com.badlogic.gdx.backends.lwjgl.LwjglApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.RandomXS128;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.tools.texturepacker.TexturePacker;
 import com.badlogic.gdx.utils.GdxRuntimeException;
@@ -22,6 +24,12 @@ public class DesktopLauncher {
 		LwjglApplicationConfiguration config = new LwjglApplicationConfiguration();
 		config.width = 1200;
 		config.height = 600;
+		final boolean golden = Boolean.getBoolean("golden");
+		if (golden) {
+			config.width = Integer.getInteger("golden.width", 1200);
+			config.height = Integer.getInteger("golden.height", 600);
+			config.resizable = false;
+		}
 		config.vSyncEnabled = false;
 		config.useGL30 = true;
 		config.title = "Grav Boot";
@@ -37,6 +45,7 @@ public class DesktopLauncher {
 
 			@Override
 			public void create() {
+				if (golden) MathUtils.random = new GoldenRandom();
 				if (bridgeEnabled) bridge = DebugBridge.install(this);
 				super.create();
 			}
@@ -48,7 +57,8 @@ public class DesktopLauncher {
 					return;
 				}
 				bridge.beforeRender();
-				super.render();
+				if (golden) Main.goldenFrameDelta = bridge.frameDelta();
+				if (!golden || bridge.frameDelta() > 0f) super.render();
 				bridge.afterRender();
 			}
 
@@ -73,6 +83,27 @@ public class DesktopLauncher {
 
 			}
 		}, config);
+	}
+
+	// libGDX 1.9.9 cuckoo collections draw random(2) in push(). With identity
+	// keys, the number of evictions varies by JVM. Keep those draws off the game stream.
+	private static class GoldenRandom extends RandomXS128 {
+		private final RandomXS128 evictions = new RandomXS128(1L);
+
+		GoldenRandom() {
+			super(12345L);
+		}
+
+		@Override
+		public int nextInt(int bound) {
+			if (bound == 3) {
+				for (StackTraceElement caller : Thread.currentThread().getStackTrace()) {
+					if ("push".equals(caller.getMethodName()) && caller.getClassName().startsWith("com.badlogic.gdx.utils."))
+						return evictions.nextInt(bound);
+				}
+			}
+			return super.nextInt(bound);
+		}
 	}
 
 	private static void pack(){
