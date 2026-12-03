@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -37,7 +39,7 @@ public class OnMapSystem extends EntitySystem implements Observer, EntityListene
 		posM = ComponentMapper.getFor(Position.class);
 		
 		bucketSystem = engine.getSystem(BucketSystem.class);
-		((EngineNiz)engine).getSubject("changeLargeBuckets").add(this);
+		((EngineNiz)engine).getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS).add(this);
         emptyMap = new Map(1, 1);
 		engine.addEntityListener(this);
 		this.engine = (EngineNiz) engine;

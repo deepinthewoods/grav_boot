@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -28,9 +30,9 @@ public class BeltTable extends UIElement {
 	private Subject toastNotifier;
 	private Subject screenNotifier;
 	public BeltTable(EngineNiz engine) {
-		invNotifier = engine.getSubject("equipitem");
-		toastNotifier = engine.getSubject("toast");
-		screenNotifier = engine.getSubject("screen");
+		invNotifier = engine.getSubject(SubjectKeys.EQUIP_ITEM);
+		toastNotifier = engine.getSubject(SubjectKeys.TOAST);
+		screenNotifier = engine.getSubject(SubjectKeys.SCREEN);
 	}
 	protected ItemInput c = new ItemInput();
 	private TextButton doneButton;

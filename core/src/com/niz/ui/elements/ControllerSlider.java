@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -18,7 +20,7 @@ public class ControllerSlider extends UIElement{
         inp = new VectorInput();
         inp.code = Input.JUMP;
 
-        send = new String[]{"playerControl"};
+        send = new String[]{SubjectKeys.PLAYER_CONTROL};
     }
 
     @Override

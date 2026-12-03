@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -13,16 +15,14 @@ import com.badlogic.gdx.utils.IntMap;
 import com.niz.component.Inventory;
 import com.niz.component.Player;
 import com.niz.item.Item;
-import com.niz.observer.Observer;
 import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
 import com.niz.ui.edgeUI.InventoryScreen;
 
-public class InventorySystem extends EntitySystem implements Observer {
+public class InventorySystem extends EntitySystem {
 	private static final String TAG = "inv sys ";
 	ComponentMapper<Inventory> invM = ComponentMapper.getFor(Inventory.class);
 	private ImmutableArray<Entity> entities;
-	private Subject subject;
 	private ImmutableArray<Entity> playerEntities;
 	private Subject invNotifier;
     private Subject beltRefreshSubject;
@@ -33,10 +33,8 @@ public class InventorySystem extends EntitySystem implements Observer {
 		playerEntities = engine.getEntitiesFor(Family.all(Inventory.class, Player.class).get());
 		
 		super.addedToEngine(engine);
-		subject = ((EngineNiz) engine).getSubject("refreshpaperdoll");
-		subject.add(this);
-		invNotifier = ((EngineNiz) engine).getSubject("inventoryRefresh");
-        beltRefreshSubject = ((EngineNiz) engine).getSubject("inventoryRefresh");
+		invNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.INVENTORY_REFRESH);
+        beltRefreshSubject = ((EngineNiz) engine).getSubject(SubjectKeys.INVENTORY_REFRESH);
 
     }
 
@@ -70,13 +68,6 @@ public class InventorySystem extends EntitySystem implements Observer {
 		}
 	}
 
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		//TODO override layers for items
-		Inventory inv = invM.get(e);
-		//inv.
-		
-	}
 
 	public void equipStartItems(Entity e, InventoryScreen invScr) {
 		Inventory inv = e.getComponent(Inventory.class);

@@ -1,5 +1,7 @@
 package com.niz;
 
+import com.niz.observer.SubjectKeys;
+
 
 
 import com.badlogic.ashley.core.Component;
@@ -223,7 +225,7 @@ public class PlatformerFactory extends Factory {
 	}
 
 	@Override
-	public void makeLevelSelection(EngineNiz engine, WorldDefinition worldDef) {
+	public void makeLevelSelection(EngineNiz engine) {
 		WorkerSystem workSys = engine.getSystem(WorkerSystem.class);
 
 		levelSelectionEntities = new PooledEntity[CHAR_SELECT_CHARACTERS];
@@ -254,7 +256,7 @@ public class PlatformerFactory extends Factory {
 			e.add(inv);
 			e.add(race);
 			//inv.equipAll(e);
-			if (i == 0) engine.getSubject("playerselect").notify(e, Subject.Event.CHANGE_SELECTED_CHARACTER, null);
+			if (i == 0) engine.getSubject(SubjectKeys.PLAYER_SELECT).notify(e, Subject.Event.CHANGE_SELECTED_CHARACTER, null);
 
 			engine.addEntity(e);
 

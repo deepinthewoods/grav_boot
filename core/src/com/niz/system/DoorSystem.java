@@ -12,6 +12,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.LongArray;
+import com.badlogic.gdx.utils.LongMap;
 import com.niz.component.Body;
 import com.niz.component.Door;
 import com.niz.component.OnDoor;
@@ -32,6 +33,7 @@ public class DoorSystem extends EntitySystem {
 	static ComponentMapper<OnDoor>onDoorM = ComponentMapper.getFor(OnDoor.class);
 	static ComponentMapper<Physics>physM = ComponentMapper.getFor(Physics.class);
 	private Family doorCollisionFamily;
+	private final LongMap<OnDoor> contacts = new LongMap<>();
 
 	@Override
 	public void addedToEngine(Engine engine) {
@@ -75,6 +77,15 @@ public class DoorSystem extends EntitySystem {
 			e.remove(OnDoor.class);
 
 		}
+		// Reuse multi-door components, but collect a fresh set of IDs each tick.
+		contacts.clear();
+		for (Entity player : entities) {
+			OnDoor previous = onDoorM.get(player);
+			if (previous != null && previous.doors.size > 1) {
+				previous.doors.clear();
+				contacts.put(player.getId(), previous);
+			}
+		}
 		Body colBody;
 		Vector2 colPos;
 		Entity ce;
@@ -96,13 +107,14 @@ public class DoorSystem extends EntitySystem {
 					if (Math.abs(colPos.x - pos.x) < colBody.width //+ body.width
 							&& Math.abs(colPos.y - pos.y) < colBody.height + body.height
 					){
-						onDoor = onDoorM.get(ce);
+						onDoor = contacts.get(id);
 						if (onDoor == null){
 							onDoor = engine.createComponent(OnDoor.class);
+							contacts.put(id, onDoor);
 							ce.add(onDoor);							
 							//Gdx.app.log(TAG, "NEW DOOR");
 						}
-						onDoor.doors.add(e.getId());
+						if (!onDoor.doors.contains(e.getId())) onDoor.doors.add(e.getId());
 
 						//Gdx.app.log(TAG, "ON DOOR");
 					}
@@ -110,6 +122,9 @@ public class DoorSystem extends EntitySystem {
 				}
 			}
 		}
+		for (Entity player : entities) {
+			OnDoor contact = contacts.get(player.getId());
+			if (contact != null && contact.doors.size == 0) player.remove(OnDoor.class);
+		}
 	}
-	
 }

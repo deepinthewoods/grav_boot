@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -40,7 +42,7 @@ public class ShaderSystem extends RenderSystem implements Observer, IDisposeable
 	@Override
 	public void addedToEngine(Engine engine) {
 		EngineNiz niz = (EngineNiz)engine;
-		niz.getSubject("resize").add(this);
+		niz.getSubject(SubjectKeys.RESIZE).add(this);
 		setupShader();
 	}
 

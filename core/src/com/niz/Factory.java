@@ -42,7 +42,7 @@ public abstract class Factory {
 
 
 
-	public abstract void makeLevelSelection(EngineNiz engine, WorldDefinition worldDef);
+	public abstract void makeLevelSelection(EngineNiz engine);
 
 
 

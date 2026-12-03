@@ -1,5 +1,7 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -32,8 +34,8 @@ public class CharacterScreen extends EdgeUI implements Observer {
 
 	public CharacterScreen(EngineNiz engine, Skin skin){
 		this.engine = engine;
-        engine.getSubject("inventoryToggle").add(this);
-        raceNotifier = engine.getSubject("populatepaperdoll");
+        engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
+        raceNotifier = engine.getSubject(SubjectKeys.POPULATE_PAPERDOLL);
 		 sides[0] = new UITable();
 		 sides[0].min = new UIElement[1];
 		 //sides[0].min[0] = new ControllerPad();
@@ -92,7 +94,7 @@ public class CharacterScreen extends EdgeUI implements Observer {
 		 sides[8].min = new UIElement[1];
 		 //sides[8].min[0] = new ControllerButton("T", 0);
 		 //ButtonPad btnPad = new ButtonPad();
-		 //btnPad.send = new String[]{"screen"};
+		 //btnPad.send = new String[]{SubjectKeys.SCREEN};
 		 //sides[8].min[0] = btnPad; 
 		 
 		 //table.row();

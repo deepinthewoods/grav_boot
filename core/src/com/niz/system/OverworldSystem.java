@@ -37,7 +37,6 @@ import com.niz.component.Map;
 import com.niz.component.PlaceAtStartPoint;
 import com.niz.component.Player;
 import com.niz.component.Position;
-import com.niz.observer.Subject;
 
 public class OverworldSystem extends RenderSystem implements EntityListener {
 	public static final int SCROLLING_MAP_WIDTH = 256, SCROLLING_MAP_HEIGHT = 256;
@@ -104,7 +103,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 	private ImmutableArray<Entity> playerEntities;
 
 	private Factory factory;;
-	private Subject changeLevelNotifier;
 
 	public OverworldSystem(Factory factory){
 		this.factory = factory;
@@ -146,7 +144,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		//saveThread.onResume();
 		workSys = engine.getSystem(WorkerSystem.class);
 		positionEntities = engine.getEntitiesFor(Family.one(Position.class).exclude(Player.class).exclude(CameraControl.class).get());
-		changeLevelNotifier = ((EngineNiz) engine).getSubject("h");
 	}
 
 	@Override
@@ -607,7 +604,6 @@ public class OverworldSystem extends RenderSystem implements EntityListener {
 		
 		workSys.setWaitToAddEntities(true);
 		//workSys.addEntities(arr);;
-		changeLevelNotifier.notify(null, Subject.Event.CHANGE_LEVEL, null);
 	}
 
 	public void changeToRoomEditor(WorldDefinition def) {

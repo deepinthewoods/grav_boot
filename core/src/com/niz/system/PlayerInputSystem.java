@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -36,7 +38,7 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 	private Subject zoomSubject;
 
 	public PlayerInputSystem(EngineNiz engine, InventoryScreen invScreen){
-		engine.getSubject("playerControl").add(this);
+		engine.getSubject(SubjectKeys.PLAYER_CONTROL).add(this);
 		this.invScreen = invScreen;
 	}
 	
@@ -50,7 +52,7 @@ public class PlayerInputSystem extends RenderSystem implements Observer {
 		cameraSys = engine.getSystem(CameraSystem.class);
 		EngineNiz engineNiz = (EngineNiz) engine;
 
-		zoomSubject = engineNiz.getSubject("zoominput");
+		zoomSubject = engineNiz.getSubject(SubjectKeys.ZOOM_INPUT);
 
 	}
 

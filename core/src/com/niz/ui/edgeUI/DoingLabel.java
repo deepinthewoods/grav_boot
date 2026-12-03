@@ -1,5 +1,7 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -47,7 +49,7 @@ public class DoingLabel extends Stack{
 	public DoingLabel(int i, Skin skin, EngineNiz engine) {
 		//super("--"+i, skin, "iteminfo");
 		super();
-		toastNotifier = engine.getSubject("toast");
+		toastNotifier = engine.getSubject(SubjectKeys.TOAST);
 
 		index = i;
 		//typeImage = new Image(Animations.doingTypeImages[0]);

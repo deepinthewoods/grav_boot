@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Touchpad;
 import com.niz.Input;
@@ -15,7 +17,7 @@ public class ControllerPad extends UIElement {
         inp = new VectorInput();
         inp.code = Input.JUMP;
 
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
     }
     @Override
     protected void onInit(Skin skin) {

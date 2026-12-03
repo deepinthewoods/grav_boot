@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -27,7 +29,7 @@ public class HealthSystem extends EntitySystem {
         super.addedToEngine(engine);
         playerEntityFamily = Family.all(Player.class).get();
         entities = engine.getEntitiesFor(Family.all(Health.class).get());
-        healthChangeNotifier = ((EngineNiz)engine).getSubject("health");
+        healthChangeNotifier = ((EngineNiz)engine).getSubject(SubjectKeys.HEALTH);
         healthChangeInfo = new HealthChangeInfo();
     }
 

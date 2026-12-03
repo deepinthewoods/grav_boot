@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import java.util.Iterator;
 
 import com.badlogic.ashley.core.ComponentMapper;
@@ -46,10 +48,10 @@ public class InputSystem  extends EntitySystem implements Observer {
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		playerControl = ((EngineNiz) engine).getSubject("playerControl");
+		playerControl = ((EngineNiz) engine).getSubject(SubjectKeys.PLAYER_CONTROL);
         //playerControl.add(this);
 		entities = engine.getEntitiesFor(Family.all(Player.class).get());
-		((EngineNiz) engine).getSubject("screen").add(this);
+		((EngineNiz) engine).getSubject(SubjectKeys.SCREEN).add(this);
     }
 
 	@Override

@@ -30,7 +30,6 @@ import com.badlogic.ashley.signals.Signal;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.IntMap;
 import com.badlogic.gdx.utils.LongMap;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.ObjectMap.Entry;
@@ -39,7 +38,11 @@ import com.badlogic.gdx.utils.Pool.Poolable;
 import com.badlogic.gdx.utils.ReflectionPool;
 import com.badlogic.gdx.utils.SnapshotArray;
 import com.badlogic.gdx.utils.reflect.ClassReflection;
-import com.niz.Data;
+import com.niz.Main;
+import com.niz.game.commands.CommandQueue;
+import com.niz.game.commands.GameCommands;
+import com.niz.game.events.GameEvents;
+import com.niz.observer.SubjectKeys;
 import com.niz.Factory;
 import com.niz.component.PathfinderPreLog;
 import com.niz.observer.Subject;
@@ -771,19 +774,26 @@ public class EngineNiz extends Engine{
 
 	//*/
 	
-	private IntMap<Subject> subjects = new IntMap<Subject>();
+    public final GameEvents events = new GameEvents();
+    public final CommandQueue commandQueue = new CommandQueue();
+    public final GameCommands commands = commandQueue;
+    private final ObjectMap<String, Subject> subjects = new ObjectMap<String, Subject>();
 
-	private boolean render;
+    private boolean render;
 
-    public Subject getSubject(String string){
-        return getSubject(Data.hash(string));
-    }
-
-    public Subject getSubject(int hash){
-        if (subjects.containsKey(hash)) return subjects.get(hash);
-        Subject sub = new Subject();
-        subjects.put(hash, sub);
-        return sub;
+    public Subject getSubject(String key) {
+        if (!SubjectKeys.isKnown(key)) {
+            String message = "Unknown subject: " + key;
+            if (!Main.isRelease) throw new IllegalArgumentException(message);
+            Gdx.app.error("EngineNiz", message);
+            if (key == null) return new Subject();
+        }
+        Subject subject = subjects.get(key);
+        if (subject == null) {
+            subject = new Subject();
+            subjects.put(key, subject);
+        }
+        return subject;
     }
 
 	public void render(float deltaTime) {

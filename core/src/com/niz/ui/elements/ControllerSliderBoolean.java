@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -28,7 +30,7 @@ public class ControllerSliderBoolean extends UIElement{
         inp = new ButtonInput();
         
 
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -20,7 +22,7 @@ public class BitmaskedCollisionsSystem extends EntitySystem implements Observer 
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		collisionNotifier = ((EngineNiz) engine).getSubject("map collision");
+		collisionNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.MAP_COLLISION);
 		collisionNotifier.add(this);
 		family = Family.all(BitmaskedCollisions.class).get();
 		

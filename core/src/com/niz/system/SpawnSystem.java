@@ -5,21 +5,17 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.niz.Factory;
 import com.niz.PlatformerFactory;
-import com.niz.WorldDefinition;
 import com.niz.component.MonsterSpawn;
 import com.niz.component.Position;
-import com.niz.observer.Observer;
-import com.niz.observer.Subject;
 
 
-public class SpawnSystem extends EntitySystem implements Observer {
+public class SpawnSystem extends EntitySystem {
     public static final String TAG = "Spawn System";
     private final Factory factory;
     private EngineNiz engine;
     private ImmutableArray<Entity> entities;
     private ComponentMapper<MonsterSpawn> spawnM ;
     private ComponentMapper<Position> posM;
-    private WorldDefinition worldDef;
     private boolean markAllValidQ;
 
     public SpawnSystem(Factory factory){
@@ -31,7 +27,6 @@ public class SpawnSystem extends EntitySystem implements Observer {
         entities = engine.getEntitiesFor(Family.all(Position.class, MonsterSpawn.class).get());
         spawnM = ComponentMapper.getFor(MonsterSpawn.class);
         posM = ComponentMapper.getFor(Position.class);
-        ((EngineNiz) engine).getSubject("worlddef").add(this);
     }
 
     @Override
@@ -59,12 +54,6 @@ public class SpawnSystem extends EntitySystem implements Observer {
     }
 
 
-    @Override
-    public void onNotify(Entity e, Subject.Event event, Object c) {
-        if (event == Subject.Event.WORLD_DEFINITION_SET){
-            this.worldDef = (WorldDefinition)c;
-        }
-    }
     public void markAllValid() {
         markAllValidQ = true;
     }

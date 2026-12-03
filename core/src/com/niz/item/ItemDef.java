@@ -1,5 +1,7 @@
 package com.niz.item;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
@@ -104,7 +106,7 @@ public void doThrow(LayerGuide guide, Entity parent,
 	engine.addEntity(e);
     Gdx.app.log(TAG, "doThrow " + e.getId());
 	if (e.getComponent(PickUp.class) != null) throw new GdxRuntimeException("KJFD");
-	engine.getSubject("changeLargeBuckets").notify(e, Event.CHANGE_LARGE_BUCKET, null);
+	engine.getSubject(SubjectKeys.CHANGE_LARGE_BUCKETS).notify(e, Event.CHANGE_LARGE_BUCKET, null);
 }
 
 static Vector2 tmpV = new Vector2();

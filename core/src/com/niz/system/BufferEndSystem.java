@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -39,8 +41,8 @@ public class BufferEndSystem extends RenderSystem implements Observer{
 	public void addedToEngine(Engine engine) {
 		map = engine.getSystem(MapRenderSystem.class);
 		startBuffer = engine.getSystem(BufferStartSystem.class);
-		((EngineNiz) engine).getSubject("resize").add(this);
-//        ((EngineNiz) engine).getSubject("zoom").add(new Observer(){
+		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
+//        ((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
 //
 //			@Override
 //			public void onNotify(Entity e, Event event, Object c) {

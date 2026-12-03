@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -32,9 +34,9 @@ public class RoomSystem extends RenderSystem implements Observer {
 		dragBlockEntities = engine.getEntitiesFor(Family.all(DragBlock.class, Position.class).get());
 
 		this.engine = ((EngineNiz)engine);
-		notifier = this.engine.getSubject("roomeditor");
+		notifier = this.engine.getSubject(SubjectKeys.ROOM_EDITOR);
 		notifier.add(this);
-        invNotifier = this.engine.getSubject("screen");
+        invNotifier = this.engine.getSubject(SubjectKeys.SCREEN);
         invNotifier.add(this);
         //Gdx.app.log(TAG, "djfkljafskljkld);sfja;dksjf;sdlkajfd;lsj;sdakfjsdl;kjsd;ljsfdlk");
 		
@@ -42,10 +44,8 @@ public class RoomSystem extends RenderSystem implements Observer {
 
 	@Override
 	public void removedFromEngine(Engine engine) {
-		// TODO Auto-generated method stub
-		super.removedFromEngine(engine);
-		this.engine = (EngineNiz) engine;
-		//notifier = this.engine.getSubject("inventoryRefresh");
+		notifier.remove(this);
+		invNotifier.remove(this);
 	}
 
 	VectorInput2 c = new VectorInput2();
@@ -53,11 +53,9 @@ public class RoomSystem extends RenderSystem implements Observer {
 	public void update(float deltaTime) {
 		if (entities.size() == 0) return;
 		
-		for (Entity e : entities){
-			notifier.notify(e, Event.ROOM_DEFINITION_CHANGE, e.getComponent(RoomDefinition.class));			
-		}
-
-		RoomDefinition def = entities.get(0).getComponent(RoomDefinition.class);
+		Entity room = entities.get(0); // Editor commands target the first room.
+		RoomDefinition def = room.getComponent(RoomDefinition.class);
+		notifier.notify(room, Event.ROOM_DEFINITION_CHANGE, def);
 		//Gdx.app.log(TAG, "change gridpt active"+dragBlockEntities.size());
 
 		for (Entity be : dragBlockEntities){

@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.scenes.scene2d.ui.MomentaryButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -21,7 +23,7 @@ public class ControllerButton extends UIElement{
         b = new ButtonInput();
         b.code = code;
         c = b;
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
 
     }
 

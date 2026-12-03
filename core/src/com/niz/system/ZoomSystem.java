@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -21,8 +23,8 @@ public class ZoomSystem extends RenderSystem implements Observer {
 	public void addedToEngine(Engine engine) {
 		// TODO Auto-generated method stub
 		super.addedToEngine(engine);
-		((EngineNiz) engine).getSubject("zoominput").add(this);
-        zoomNotifier = ((EngineNiz) engine).getSubject("zoom");
+		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM_INPUT).add(this);
+        zoomNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.ZOOM);
 	}
 
 	@Override

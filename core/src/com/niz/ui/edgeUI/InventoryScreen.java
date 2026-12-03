@@ -1,5 +1,7 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -55,6 +57,7 @@ import com.niz.component.Door;
 import com.niz.component.HealthChangeInfo;
 import com.niz.component.Inventory;
 import com.niz.component.ItemInput;
+import com.badlogic.gdx.utils.LongArray;
 import com.niz.component.OnDoor;
 import com.niz.component.Position;
 import com.niz.component.Race;
@@ -112,7 +115,8 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private float playerHealth = 0f;
 
 	public InventoryScreen(final EngineNiz engine, Skin skin, CharacterScreen charScr, SettingsScreen setScr, ShaderProgram indexedShader){
-		Subject healthChangeNotifier = ((EngineNiz) engine).getSubject("health");
+		this.engine = engine;
+		Subject healthChangeNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.HEALTH);
 		healthChangeNotifier.add(new Observer(){
 
 			@Override
@@ -145,9 +149,11 @@ public class InventoryScreen extends EdgeUI implements Observer{
 				@Override
 				public void clicked(InputEvent event, float x, float y) {
 					((TextButton)event.getListenerActor()).setChecked(true);
-					long id = currentDoor.doors.get(index);
+					if (index >= doorIds.size) return;
+					long id = doorIds.get(index);
 					Entity door = engine.getEntity(id);
-					Entity player = currentDoorE;
+					Entity player = engine.getEntity(doorPlayerId);
+					if (door == null || player == null) return;
 					Position pPos = player.getComponent(Position.class);
 					Door doorC = door.getComponent(Door.class);
 					GridPoint2 dPos = doorC.endPoint;
@@ -170,7 +176,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		sides[0] = new UITable();
 		sides[0].min = new UIElement[1];
 		sides[0].min[0] = belt;
-		sides[0].min[0].send = new String[]{"screen"};
+		sides[0].min[0].send = new String[]{SubjectKeys.SCREEN};
 		//this.expandX[3] = true;
 		//this.expandX[8] = true;
 		//this.
@@ -195,11 +201,11 @@ public class InventoryScreen extends EdgeUI implements Observer{
         //sides[1].max = new UIElement[1];
         //table.row();
         
-        invRefreshSubject = engine.getSubject("inventoryRefresh");
+        invRefreshSubject = engine.getSubject(SubjectKeys.INVENTORY_REFRESH);
         invRefreshSubject.add(this);
-        engine.getSubject("resize").add(this);
-        engine.getSubject("inventoryToggle").add(this);
-        engine.getSubject("screen").add(this);
+        engine.getSubject(SubjectKeys.RESIZE).add(this);
+        engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
+        engine.getSubject(SubjectKeys.SCREEN).add(this);
 
 
 		sides[2] = new UITable();
@@ -265,7 +271,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
         sides[7].min[0] = new ButtonsDisplay();
 
         btnPad = new ControllerButton("j", Input.JUMP);//"J", Input.JUMP);
-        //btnPad.send = new String[]{"screen"};
+        //btnPad.send = new String[]{SubjectKeys.SCREEN};
        // sides[7].min[0] = new ControllerButton("T", 0);
         //table.row();
 
@@ -336,7 +342,7 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		}
 		
 		final Skin skinn = skin;
-		toastSubject = engine.getSubject("toast");
+		toastSubject = engine.getSubject(SubjectKeys.TOAST);
 		toastSubject .add(new Observer(){
 
 
@@ -449,16 +455,21 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		//table.getCell(sides[7].table).left();
 	}
 	BooleanInput invToggleComponent = new BooleanInput();
-	private OnDoor currentDoor;
-	private Entity currentDoorE;
+	private final LongArray doorIds = new LongArray();
+	private long doorPlayerId;
+	private final transient EngineNiz engine;
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		//Gdx.app.log(TAG,  "notify " + event);
 		if (event == Event.ON_DOOR){
 			OnDoor onDoor = (OnDoor) c;
-			currentDoor = onDoor;
-			currentDoorE = e;
-			doorButtonsOn = true;
+			if (onDoor == null || onDoor.doors.size <= 1) {
+				if (e.getId() == doorPlayerId) doorIds.clear();
+			} else {
+				doorPlayerId = e.getId();
+				doorIds.clear();
+				doorIds.addAll(onDoor.doors);
+			}
 		}
 		else
 		if (event == Event.BELT_REMOVE_DUPES){
@@ -661,20 +672,28 @@ public class InventoryScreen extends EdgeUI implements Observer{
 		return Animations.itemSprites[def.id][0];
 	}
 
+	public void dispose() {
+		engine.getSubject(SubjectKeys.SCREEN).remove(this);
+		engine.getSubject(SubjectKeys.RESIZE).remove(this);
+		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).remove(this);
+		invRefreshSubject.remove(this);
+		roomEditor.dispose();
+	}
+
 	public Table getTable() {
 		return table;
 	}
 
 	Vector2 tmpV = new Vector2(), tmpV2 = new Vector2(), tmpV3 = new Vector2(), tmpV4 = new Vector2(), tmpV5 = new Vector2();
 	Matrix4 matrix = new Matrix4();
-	private boolean doorButtonsWasOn;
 
 	public void draw(ShapeRenderer rend, SpriteBatchN batch, BitmapFont font) {
 
-		if (doorButtonsOn){
-			if (!doorButtonsWasOn){
+		if (doorIds.size > 1 && table.getStage() == stage && engine.getEntity(doorPlayerId) != null){
+			int count = Math.min(doorIds.size, doorButtons.length);
+			if (doorTable.getStage() != stage || doorTable.getChildren().size != count){
 				doorTable.clear();
-				for (int i = 0; i < currentDoor.doors.size && currentDoor != null; i++){
+				for (int i = 0; i < count; i++){
 					doorTable.addActor(doorButtons[i]);
 					doorButtons[i].setChecked(true);
 				}
@@ -685,12 +704,10 @@ public class InventoryScreen extends EdgeUI implements Observer{
 			doorTable.setPosition(Gdx.graphics.getWidth()/2
 					, Gdx.graphics.getHeight() - Main.prefs.inventory_button_height - doorButtonFontHeight);
 			//Gdx.app.log(TAG, "onnn");
-		} else if (doorButtonsWasOn){
+		} else if (doorTable.hasParent()){
 			//Gdx.app.log(TAG, "off");
 			doorTable.remove();
 		}
-		doorButtonsWasOn = doorButtonsOn;
-		doorButtonsOn = false;
 		float x, y, w, h;
 		float alpha = 1f;
 		if (!toastOn){
@@ -1018,7 +1035,6 @@ public class InventoryScreen extends EdgeUI implements Observer{
 	private int arrowType;
 	private boolean settingsOn;
 	private float doorButtonFontHeight;
-	private boolean doorButtonsOn;
 	private void queueCheckedButtonDraw(float x, float y, float w, float h) {
 		checkedQueue.add(x);
 		checkedQueue.add(y);

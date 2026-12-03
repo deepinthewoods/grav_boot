@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -79,10 +81,10 @@ public class LightRenderSystem extends RenderSystem implements Observer{
 		lights = engine.getEntitiesFor(Family.all(Light.class, Position.class).get());
 		startBuffer = engine.getSystem(BufferStartSystem.class);
 		playerEntities = engine.getEntitiesFor(Family.all(CameraControl.class, Position.class).get());
-		((EngineNiz) engine).getSubject("resize").add(this);;
+		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
 		camSys = engine.getSystem(CameraSystem.class);
 		
-		((EngineNiz) engine).getSubject("zoom").add(new Observer(){
+		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
 
 
 

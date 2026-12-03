@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import java.util.Random;
 
 import com.badlogic.ashley.core.Component;
@@ -55,12 +57,12 @@ public class RaceSystem extends EntitySystem implements Observer, EntityListener
 
 	@Override
 	public void addedToEngine(Engine engine) {
-		subject = ((EngineNiz) engine).getSubject("populatepaperdoll");
+		subject = ((EngineNiz) engine).getSubject(SubjectKeys.POPULATE_PAPERDOLL);
 		subject.add(this);
 		Family family = Family.all(Race.class, SpriteAnimation.class, Inventory.class).get();
 		entities = engine.getEntitiesFor(family);
 		engine.addEntityListener(family, this);
-		Subject changedSubject = ((EngineNiz) engine).getSubject("equipitem");
+		Subject changedSubject = ((EngineNiz) engine).getSubject(SubjectKeys.EQUIP_ITEM);
 		changedSubject.add(new Observer(){
 
 			@Override

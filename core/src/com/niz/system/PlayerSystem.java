@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
@@ -30,8 +32,8 @@ public class PlayerSystem extends IteratingSystem implements Observer {
 	@Override
 	public void addedToEngine(Engine engine) {
 		EngineNiz en = (EngineNiz) engine;
-		en.getSubject("inventoryToggle").add(this);
-		invSubject = en.getSubject("inventoryRefresh");
+		en.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
+		invSubject = en.getSubject(SubjectKeys.INVENTORY_REFRESH);
 		super.addedToEngine(engine);
 	}
 

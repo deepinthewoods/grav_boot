@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.niz.observer.AutoObserver;
 import com.niz.observer.Subject;
 import com.niz.ui.edgeUI.UITable;
 
@@ -19,7 +18,6 @@ public abstract class UIElement {
     //protected String[] recieve;//Subjects to listen to, and refresh on onNotify
     public String[] send;//Subject to notify
     protected transient Subject[] subjects;
-    protected AutoObserver[] observers;
     public transient Actor actor;
     protected transient UITable parent;
 
@@ -28,14 +26,6 @@ public abstract class UIElement {
     }
     public void init(Skin skin, UITable parent, EngineNiz engine){
         this.parent = parent;
-        if (observers != null)
-            for (int i = 0; i < observers.length; i++){
-                //create Observers
-                AutoObserver o = observers[i];
-                if (o == null) continue;
-                Subject sub = engine.getSubject(o.from);
-                sub.add(o);
-            }
         if (send != null) {
             subjects = new Subject[send.length];
             for (int i = 0; i < send.length; i++) {

@@ -1,8 +1,11 @@
 package com.niz.ui.edgeUI;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -39,12 +42,15 @@ public class RoomEditorTable extends Window implements Observer {
 	private TextButton patchButtonMin;
 	private TextButton patchButtonMax;
 	private Subject saveNotifier;
+	private RoomDefinition displayedRoom;
+	private final GridPoint2 min = new GridPoint2(), max = new GridPoint2();
+	private final GridPoint2 min9 = new GridPoint2(), max9 = new GridPoint2();
 	
 	public RoomEditorTable(EngineNiz engine, Skin skin){
 		super("room details", skin);
 		this.engine = engine;
-		saveNotifier = engine.getSubject("save");
-		notifier = engine.getSubject("roomeditor");
+		saveNotifier = engine.getSubject(SubjectKeys.SAVE);
+		notifier = engine.getSubject(SubjectKeys.ROOM_EDITOR);
 		notifier.add(this);
 		onInit(skin);
 	}
@@ -114,6 +120,10 @@ public class RoomEditorTable extends Window implements Observer {
 		this.setSize(180, 300);
 	}
 	
+	public void dispose() {
+		notifier.remove(this);
+	}
+
 	public void makeMenu(RoomDefinition c){
 		table.clear();
 		table.add(borderButtonMin);
@@ -136,7 +146,16 @@ public class RoomEditorTable extends Window implements Observer {
 	@Override
 	public void onNotify(Entity e, Event event, Object c) {
 		if (event == Event.ROOM_DEFINITION_CHANGE){
-			makeMenu((RoomDefinition) c);
+			RoomDefinition room = (RoomDefinition) c;
+			if (room == displayedRoom && min.equals(room.min)
+					&& max.equals(room.max) && min9.equals(room.min9)
+					&& max9.equals(room.max9)) return;
+			displayedRoom = room;
+			min.set(room.min);
+			max.set(room.max);
+			min9.set(room.min9);
+			max9.set(room.max9);
+			makeMenu(room);
 		}
 	}
 

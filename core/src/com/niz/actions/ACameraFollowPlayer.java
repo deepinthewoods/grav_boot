@@ -1,5 +1,7 @@
 package com.niz.actions;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -132,7 +134,7 @@ public class ACameraFollowPlayer extends Action implements Observer {
 
 	@Override
 	public void onEnd() {
-		parent.engine.getSubject("zoom").remove(this);
+		parent.engine.getSubject(SubjectKeys.ZOOM).remove(this);
 	}
 	private float zoom;
 
@@ -140,7 +142,7 @@ public class ACameraFollowPlayer extends Action implements Observer {
 	@Override
 	public void onStart() {
 		fast = false;
-		parent.engine.getSubject("zoom").add(this);
+		parent.engine.getSubject(SubjectKeys.ZOOM).add(this);
 		range = Gdx.graphics.getHeight() / Main.PPM;
 		range /= 6;
 		

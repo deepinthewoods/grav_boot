@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import java.util.Comparator;
 import java.util.Iterator;
 
@@ -58,11 +60,11 @@ public class ItemDisplay extends UIElement {
 	//public InventoryInformationDisplay info;
 	public ItemDisplay(InventoryScreen ed, EngineNiz engine) {
 		//this.info = invDisplay;
-		invNotifier = engine.getSubject("equipitem");
+		invNotifier = engine.getSubject(SubjectKeys.EQUIP_ITEM);
 		editor = ed;
 		this.engine = engine;
-		beltRefreshSubject = engine.getSubject("inventoryRefresh");
-		toastNotifier = engine.getSubject("toast");
+		beltRefreshSubject = engine.getSubject(SubjectKeys.INVENTORY_REFRESH);
+		toastNotifier = engine.getSubject(SubjectKeys.TOAST);
 	}
 	protected ItemInput c = new ItemInput();
 

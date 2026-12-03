@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -24,7 +26,7 @@ public class BackgroundClickDrag extends UIElement {
     transient VectorInput2 vec2 = new VectorInput2();
     transient VectorInput4 vec4 = new VectorInput4();
     public BackgroundClickDrag(){
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
 
     }
     

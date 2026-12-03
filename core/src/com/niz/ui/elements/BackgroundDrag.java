@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Vector2;
@@ -25,7 +27,7 @@ public class BackgroundDrag extends UIElement {
     transient VectorInput2 vec2 = new VectorInput2();
     transient VectorInput4 vec4 = new VectorInput4();
     public BackgroundDrag(){
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
 
     }
     

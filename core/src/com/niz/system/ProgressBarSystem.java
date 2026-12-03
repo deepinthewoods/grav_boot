@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -56,7 +58,7 @@ public class ProgressBarSystem extends RenderSystem implements Observer, IDispos
 	}
 	@Override
 	public void addedToEngine(Engine engine) {
-        ((EngineNiz) engine).getSubject("resize").add(this);
+        ((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
         engine.getSystem(WorkerSystem.class).progressSys = this;
 		
 	}

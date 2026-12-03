@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -47,8 +49,7 @@ public class EntitySerializationSystem extends EntitySystem {
 		this.engine = (EngineNiz) engine;
 		Family family = Family.one(Player.class).get();
 		entities = engine.getEntitiesFor(family);
-		this.engine.getSubject("savegame");
-		beltRefreshSubject = ((EngineNiz) engine).getSubject("inventoryRefresh");
+		beltRefreshSubject = ((EngineNiz) engine).getSubject(SubjectKeys.INVENTORY_REFRESH);
 
 	}
 
@@ -121,7 +122,7 @@ public class EntitySerializationSystem extends EntitySystem {
 			beltTable.buttons[i].setFrom(item, e);
 			beltRefreshSubject.notify(e, Event.BELT_REFRESH, inv);
 			beltRefreshSubject.notify(e, Event.INVENTORY_REFRESH, inv);
-			//engine.getSubject("equipitem").notify(e, Event.EQUIP_ITEM, inv);
+			//engine.getSubject(SubjectKeys.EQUIP_ITEM).notify(e, Event.EQUIP_ITEM, inv);
 		}
 		//for (int i = 0; i < entities.size(); i++){
 		//}

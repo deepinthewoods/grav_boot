@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -90,8 +92,8 @@ public class ParallaxBackgroundSystem extends RenderSystem implements Observer {
 				//slices[x][z].setHeight(overworld, x, z);
 			}
 		}
-		((EngineNiz) engine).getSubject("resize").add(this);;
-		((EngineNiz) engine).getSubject("zoom").add(new Observer(){
+		((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);;
+		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
 
 
 			@Override

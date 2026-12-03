@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -43,8 +45,8 @@ public class DragControllerSystem extends EntitySystem implements Observer {
 		selectableEntities = engine.getEntitiesFor(Family.all(Position.class, DragOption.class).get());
 		entities = engine.getEntitiesFor(Family.all(Position.class, DragController.class).get());
 		EngineNiz en = (EngineNiz) engine;
-		en.getSubject("screen").add(this);
-		changeNotifier = en.getSubject("playerselect");
+		en.getSubject(SubjectKeys.SCREEN).add(this);
+		changeNotifier = en.getSubject(SubjectKeys.PLAYER_SELECT);
 		this.engine = en;
 	}
 

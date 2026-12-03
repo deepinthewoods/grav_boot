@@ -1,5 +1,7 @@
 package com.niz.ui.elements;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -17,7 +19,7 @@ public class BackgroundTouchNone extends UIElement {
 	private ClickListener listener;
     public BackgroundTouchNone(){
 
-        send = new String[]{"screen"};
+        send = new String[]{SubjectKeys.SCREEN};
         ButtonInput b = new ButtonInput();
         b.code = Input.JUMP;
         c = b;

@@ -1,5 +1,7 @@
 package com.mygdx.game.desktop.bridge;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
@@ -380,7 +382,7 @@ public final class DebugBridge {
 			s.route("/golden/zoom", (p, out) -> {
 				ZoomInput input = new ZoomInput();
 				input.zoom = p.getFloat("factor", 1f);
-				main.getGames().first().engine.getSubject("zoominput").notify(null, null, input);
+				main.getGames().first().engine.getSubject(SubjectKeys.ZOOM_INPUT).notify(null, null, input);
 				out.complete(BridgeJson.obj("factor", input.zoom));
 			});
 		}

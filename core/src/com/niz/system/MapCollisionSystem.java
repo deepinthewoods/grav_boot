@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -40,7 +42,7 @@ public class MapCollisionSystem extends EntitySystem {
 	public void addedToEngine(Engine engine) {
 		this.engine = (EngineNiz)engine;
 		entities = engine.getEntitiesFor(Family.all(Physics.class, Position.class, Body.class, CollidesWithMap.class, OnMap.class).get());
-		collisionNotifier = ((EngineNiz) engine).getSubject("map collision");
+		collisionNotifier = ((EngineNiz) engine).getSubject(SubjectKeys.MAP_COLLISION);
 		onMapM = ComponentMapper.getFor(OnMap.class);
 	}
 

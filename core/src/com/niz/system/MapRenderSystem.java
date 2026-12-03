@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EngineNiz;
@@ -108,7 +110,7 @@ public class MapRenderSystem extends RenderSystem implements EntityListener, IDi
 		mapM = ComponentMapper.getFor(Map.class);
 		entities = engine.getEntitiesFor(family);
 		this.engine = (EngineNiz) engine;
-		((EngineNiz) engine).getSubject("zoom").add(new Observer(){
+		((EngineNiz) engine).getSubject(SubjectKeys.ZOOM).add(new Observer(){
 
 			@Override
 			public void onNotify(Entity e, Event event, Object c) {

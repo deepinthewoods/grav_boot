@@ -1,5 +1,7 @@
 package com.niz.editor;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
@@ -91,7 +93,7 @@ public class EditorScreen extends EdgeUI implements Observer{
 	
 	public EditorScreen(Skin skin, EngineNiz engine){
 		super();
-		engine.getSubject("inventoryToggle").add(this);
+		engine.getSubject(SubjectKeys.INVENTORY_TOGGLE).add(this);
 		
 		final EditorScreen ed = this;
 		
@@ -197,7 +199,7 @@ public class EditorScreen extends EdgeUI implements Observer{
         sides[8] = new UITable();
         sides[8].min = new UIElement[1];
         //ButtonPad btnPad = new ButtonPad();
-        //btnPad.send = new String[]{"screen"};
+        //btnPad.send = new String[]{SubjectKeys.SCREEN};
         //sides[8].min[0] = btnPad;
         table.row();
         back = new BackgroundTouchNone();

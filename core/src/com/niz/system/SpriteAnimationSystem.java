@@ -1,5 +1,7 @@
 package com.niz.system;
 
+import com.niz.observer.SubjectKeys;
+
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.IDisposeable;
 import com.badlogic.ashley.core.Engine;
@@ -160,7 +162,7 @@ public void addedToEngine(Engine engine) {
 	//Family family = new Family();
 	//Gdx.app.log(TAG, "added "+(staticEntities == null));
 	//Family.all;
-	((EngineNiz) engine).getSubject("resize").add(this);
+	((EngineNiz) engine).getSubject(SubjectKeys.RESIZE).add(this);
 	engine.addEntityListener(Family.one(SpriteAnimation.class).get(), this);
 
 	indexTexture = new Texture(Gdx.files.internal("playerindexTexture.png"));

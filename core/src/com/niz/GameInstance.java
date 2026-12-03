@@ -1,5 +1,9 @@
 package com.niz;
 
+import com.niz.observer.SubjectKeys;
+import com.niz.game.commands.CommandSystem;
+import com.niz.render.ViewState;
+
 import com.badlogic.ashley.core.EngineNiz;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -49,7 +53,6 @@ import com.niz.component.Race;
 import com.niz.component.SelectedPlayer;
 import com.niz.component.SpriteAnimation;
 import com.niz.component.VectorInput;
-import com.niz.observer.Observer;
 import com.niz.observer.Subject;
 import com.niz.observer.Subject.Event;
 import com.niz.system.*;
@@ -58,7 +61,7 @@ import com.niz.ui.edgeUI.InventoryScreen;
 import com.niz.ui.edgeUI.MainMenu;
 import com.niz.ui.edgeUI.SettingsScreen;
 
-public class GameInstance implements Screen, Observer {
+public class GameInstance implements Screen {
 
 
 	public static boolean unPause;
@@ -113,6 +116,7 @@ public class GameInstance implements Screen, Observer {
 	private ShaderSystem shaderSys;
     private LightRenderSystem lightRender = null;
 	private ProgressBarSystem progBar;
+	public final ViewState viewState = new ViewState();
 	public static boolean paused;
 
 	public void create (boolean headless, boolean newGame) {
@@ -127,11 +131,12 @@ public class GameInstance implements Screen, Observer {
 		engine = new EngineNiz(factory);
 		logo = new Texture(Gdx.files.internal("logo.png"));
 		final WorkerSystem workSys = new WorkerSystem();
+		// Equal-priority systems run in registration order on every fixed tick.
+		engine.addSystem(new CommandSystem(engine.commandQueue));
 		engine.addSystem(workSys);
 		progBar = new ProgressBarSystem(uiCamera, batch);
 		progBar.priority = 100000;
 		engine.addSystem(progBar);
-		engine.getSubject("worlddef").add(this);
 		playerEntities = engine.getEntitiesFor(Family.all(Player.class, Position.class).get());
 		inputSys = new InputSystem();
 		inputSys.addedToEngine(engine);
@@ -233,9 +238,9 @@ public class GameInstance implements Screen, Observer {
 					mux.addProcessor(stage);
 					defaultCam = new OrthographicCamera(1f, 1f);
 					defaultCam.setToOrtho(true, 1f, 1f);
-					menuKeySubject = engine.getSubject("inventoryToggle");
-					invRefreshSubject = engine.getSubject("inventoryRefresh");
-					zoomSubject = engine.getSubject("zoominput");
+					menuKeySubject = engine.getSubject(SubjectKeys.INVENTORY_TOGGLE);
+					invRefreshSubject = engine.getSubject(SubjectKeys.INVENTORY_REFRESH);
+					zoomSubject = engine.getSubject(SubjectKeys.ZOOM_INPUT);
 					zoomInput = new ZoomInput();
 					zoomInput.zoom = 1f;
 					zoomSubject.notify(null, null, zoomInput);
@@ -378,7 +383,7 @@ public class GameInstance implements Screen, Observer {
 
 							@Override
 							public void update(float dt) {
-								factory.makeLevelSelection(engine, worldDef);
+								factory.makeLevelSelection(engine);
 								isFinished = true;
 							}
 
@@ -477,16 +482,16 @@ public class GameInstance implements Screen, Observer {
 		}
 		resC.v.x = width;
 		resC.v.y = height;
-		engine.getSubject("resize").notify(null, Event.RESIZE, resC);
-		//engine.getSubject("inventoryRefresh").notify(null, Event.INVENTORY_REFRESH, resC);
+		engine.getSubject(SubjectKeys.RESIZE).notify(null, Event.RESIZE, resC);
+		//engine.getSubject(SubjectKeys.INVENTORY_REFRESH).notify(null, Event.INVENTORY_REFRESH, resC);
 	}
 	private VectorInput resC = new VectorInput();
-	private WorldDefinition worldDef;
 	private boolean showingLogo = true
 			;
 	@Override
 	public void dispose() {
 		saveActiveWorld();
+		if (invScreen != null) invScreen.dispose();
 		engine.dispose();
 		Animations.dispose();
 		if (stage != null) stage.dispose();
@@ -683,12 +688,6 @@ public class GameInstance implements Screen, Observer {
 	}
 	
 	Array<PooledEntity> playerArr;// = new Array<PooledEntity>();
-	@Override
-	public void onNotify(Entity e, Event event, Object c) {
-		if (event == Event.WORLD_DEFINITION_SET){
-			this.worldDef = (WorldDefinition)c;
-		}
-	}
 
 	public void startWorld(WorldDefinition def) {
 		// TODO(B9): Restore player.e when available. For now every world uses the selected character.
