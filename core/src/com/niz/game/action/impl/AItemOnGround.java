@@ -53,16 +53,18 @@ public class AItemOnGround extends Action {
 		
 		//Gdx.app.log(TAG, "Stuck on ground"+first);
 		//delay(.2f);
+		// A restored action has already started, so onStart will not set the transient system again.
+		if (map == null) map = parent.engine.getSystem(OverworldSystem.class);
 		if (count++ > limit){
 			Vector2 pos = posM.get(parent.e).pos;
 			int x = MathUtils.round( pos.x);
 			int y = MathUtils.round( pos.y);
 			int dx = pos.x - x < 0?-1:1;
 			int dy = pos.y - y < 0?-1:1;
-			BlockDefinition c = MapSystem.getDef(map.getMapFor(x, y).get(x, y));
-			BlockDefinition cx = MapSystem.getDef(map.getMapFor(x+dx, y).get(x+dx, y));
-			BlockDefinition cy = MapSystem.getDef(map.getMapFor(x, y+dy).get(x, y+dy));
-			BlockDefinition cxy = MapSystem.getDef(map.getMapFor(x+dx, y+dy).get(x+dx, y+dy));
+			BlockDefinition c = MapSystem.getDef(map.getBlock(x, y));
+			BlockDefinition cx = MapSystem.getDef(map.getBlock(x+dx, y));
+			BlockDefinition cy = MapSystem.getDef(map.getBlock(x, y+dy));
+			BlockDefinition cxy = MapSystem.getDef(map.getBlock(x+dx, y+dy));
 			if (c.isSolid && cx.isSolid && cy.isSolid && cxy.isSolid){
 				
 				//stuck
@@ -76,7 +78,7 @@ public class AItemOnGround extends Action {
 					ray.trace(pos.x, pos.y, pos.x + SCAN_RADIUS_DX[i], pos.y + SCAN_RADIUS_DY[i]);
 					while (ray.hasNext){
 						ray.next();
-						BlockDefinition b = MapSystem.getDef(map.getMapFor(ray.x, ray.y).get(ray.x, ray.y));
+						BlockDefinition b = MapSystem.getDef(map.getBlock(ray.x, ray.y));
 						if (!b.isSolid){
 							float dist = pos.dst2(ray.x + .5f, ray.y + .5f);
 							if (dist < shortest){

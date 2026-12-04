@@ -103,7 +103,7 @@ public class SelectedPlayerSystem extends EntitySystem {
 			world.changeToRoomEditor();
 		} else {
 			world.stopNewGameScreen();
-			world.changeZLevel(0);
+			world.enterNewGameSpace();
 			engine.getSystem(InventorySystem.class).equipStartItems(e);
 		}
 	}

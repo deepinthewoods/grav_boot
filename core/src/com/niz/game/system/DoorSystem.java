@@ -1,6 +1,8 @@
 package com.niz.game.system;
 
+import com.niz.world.map.Arrival;
 import com.niz.world.map.OverworldSystem;
+import com.niz.world.map.Space;
 
 import com.niz.game.GameEngine;
 import com.badlogic.ashley.core.ComponentMapper;
@@ -70,13 +72,37 @@ public class DoorSystem extends EntitySystem implements EntityListener {
 		Door destination = door.getComponent(Door.class);
 		if (contact == null || !contact.doors.contains(doorId) || destination == null) return;
 
-		if (destination.nextZLevel != -1) {
-			engine.getSystem(OverworldSystem.class).changeZLevel(destination.nextZLevel);
-		} else {
+		if (destination.kind == Door.Kind.TELEPORT) {
 			posM.get(player).pos.set(destination.endPoint.x + .5f, destination.endPoint.y + 1);
 			player.getComponent(Physics.class).onGround = false;
+		} else {
+			travel(destination, posM.get(door).pos);
 		}
 		player.remove(OnDoor.class);
+	}
+
+	/** Takes the players through a door that leaves the level or the space. */
+	private void travel(Door door, Vector2 doorPos) {
+		// No overworld (headless setups without one): nothing to travel in.
+		OverworldSystem world = engine.getSystem(OverworldSystem.class);
+		if (world == null) return;
+		switch (door.kind) {
+		case ENTER_DUNGEON:
+			world.setSurfaceReturn(doorPos.x, doorPos.y);
+			world.travel(Space.dungeon(door.dungeonId, door.level), Arrival.index(Arrival.TOP));
+			break;
+		case LEVEL_DOWN:
+			world.travel(Space.dungeon(door.dungeonId, door.level), Arrival.index(Arrival.TOP));
+			break;
+		case LEVEL_UP:
+			world.travel(Space.dungeon(door.dungeonId, door.level), Arrival.index(Arrival.BOTTOM));
+			break;
+		case TO_SURFACE:
+			world.travel(Space.surface(), world.surfaceReturnArrival());
+			break;
+		default:
+			break;
+		}
 	}
 
 	@Override

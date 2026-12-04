@@ -18,6 +18,7 @@ import com.niz.ui.screens.CharacterScreen;
 import com.niz.ui.screens.InventoryScreen;
 import com.niz.ui.screens.MainMenu;
 import com.niz.ui.screens.SettingsScreen;
+import com.niz.ui.widgets.LoadingSpinner;
 
 final class UiShell {
 	final OrthographicCamera uiCamera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -29,6 +30,7 @@ final class UiShell {
 	InventoryScreen invScreen;
 	private CharacterScreen charScreen;
 	private SettingsScreen settingsScreen;
+	private LoadingSpinner spinner;
 
 	void createStage(Assets assets) {
 		camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -58,6 +60,8 @@ final class UiShell {
 		mainMenuScreen.init(skin, stage, engine);
 		mainMenuScreen.addTo(stage);
 		screens = new ScreenController(stage, mainMenuScreen, charScreen, settingsScreen, invScreen);
+		spinner = new LoadingSpinner(engine, skin);
+		stage.addActor(spinner);
 	}
 
 	void enterWorld(boolean editor) {
@@ -65,6 +69,7 @@ final class UiShell {
 		invScreen.addTo(stage);
 		invScreen.changeToHUD();
 		invScreen.setRoomEditor(editor);
+		if (spinner != null) stage.addActor(spinner);
 	}
 
 	void resize(int width, int height) {
@@ -102,6 +107,7 @@ final class UiShell {
 	}
 
 	void dispose() {
+		if (spinner != null) spinner.dispose();
 		if (invScreen != null) invScreen.dispose();
 		if (mainMenuScreen != null) mainMenuScreen.dispose();
 		if (stage != null) stage.dispose();

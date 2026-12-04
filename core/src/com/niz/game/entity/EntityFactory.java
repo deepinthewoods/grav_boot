@@ -19,9 +19,6 @@ import com.niz.game.action.impl.AEnemy;
 import com.niz.game.action.impl.AJumpCharSelect;
 import com.niz.game.action.impl.APathfindingJumpAndHold;
 import com.niz.game.action.impl.APathfindingPreRun;
-import com.niz.world.mapgen.AAgentBuildMap;
-import com.niz.world.mapgen.AGenerateEntities;
-import com.niz.world.persistence.ALoadMap;
 import com.niz.game.action.impl.path.AFollowPath;
 import com.niz.render.anim.LayerGuide;
 import com.niz.game.component.Agent;
@@ -82,17 +79,46 @@ public final class EntityFactory {
         return publish(engine, entity);
     }
 
-    public static long spawnLevelExit(EngineNiz engine, float x, float y, int nextLevel) {
+    private static long spawnTravelDoor(EngineNiz engine, float x, float y, int sprite, Door.Kind kind, int dungeonId,
+                                        int level) {
         PooledEntity entity = engine.createEntity();
-        WorldRecipe.doorSprite(entity, x, y, 1);
-        entity.add(Door.class).nextZLevel = nextLevel;
+        WorldRecipe.doorSprite(entity, x, y, sprite);
+        Door door = entity.add(Door.class);
+        door.kind = kind;
+        door.dungeonId = dungeonId;
+        door.level = level;
         return publish(engine, entity);
     }
 
+    /** The way down: leads to {@code nextLevel} of the same dungeon, arriving at its top arrival point. */
+    public static long spawnLevelExit(EngineNiz engine, float x, float y, int dungeonId, int nextLevel) {
+        return spawnTravelDoor(engine, x, y, 1, Door.Kind.LEVEL_DOWN, dungeonId, nextLevel);
+    }
+
+    /** The way up: leads to {@code previousLevel} of the same dungeon, arriving at its bottom arrival point. */
+    public static long spawnLevelUp(EngineNiz engine, float x, float y, int dungeonId, int previousLevel) {
+        return spawnTravelDoor(engine, x, y, 0, Door.Kind.LEVEL_UP, dungeonId, previousLevel);
+    }
+
+    /** A surface door into level 0 of dungeon {@code dungeonId}. */
+    public static long spawnDungeonEntrance(EngineNiz engine, float x, float y, int dungeonId) {
+        return spawnTravelDoor(engine, x, y, 0, Door.Kind.ENTER_DUNGEON, dungeonId, 0);
+    }
+
+    /** The way out of dungeon level 0, back to the surface. */
+    public static long spawnToSurface(EngineNiz engine, float x, float y) {
+        return spawnTravelDoor(engine, x, y, 0, Door.Kind.TO_SURFACE, 0, 0);
+    }
+
     public static long spawnLevelEntrance(EngineNiz engine, float x, float y) {
+        return spawnLevelEntrance(engine, x, y, 0);
+    }
+
+    /** An arrival point: index 0 is the top of a level, index 1 the bottom (next to its way down). */
+    public static long spawnLevelEntrance(EngineNiz engine, float x, float y, int index) {
         PooledEntity entity = engine.createEntity();
         entity.add(Position.class).pos.set(x, y);
-        entity.add(LevelEntrance.class);
+        entity.add(LevelEntrance.class).index = index;
         return publish(engine, entity);
     }
 
@@ -232,38 +258,11 @@ public final class EntityFactory {
         return publish(engine, entity);
     }
 
-    public static PooledEntity mapGenerationWorker(EngineNiz engine, Map map, int bit, int z, WorldDefinition def) {
-        AAgentBuildMap build = new AAgentBuildMap();
-        build.bit = bit;
-        build.map = map;
-        build.z = z;
-        build.after = createEntityGenerationAgent(map, def, z);
-        PooledEntity worker = worker(engine, build);
-        worker.add(Position.class);
-        return worker;
-    }
-
     // Workers execute on WorkerSystem's queue, outside the gameplay engine.
     public static PooledEntity worker(EngineNiz engine, Action action) {
         PooledEntity entity = engine.createEntity();
         entity.add(ActionList.class).addToStart(action);
         return entity;
-    }
-
-    public static PooledEntity mapLoadWorker(EngineNiz engine, ALoadMap load) {
-        PooledEntity worker = worker(engine, load);
-        worker.add(Position.class);
-        worker.add(Agent.class);
-        return worker;
-    }
-
-    private static Action createEntityGenerationAgent(
-            Map map, WorldDefinition worldDef, int z) {
-        AGenerateEntities abuild = new AGenerateEntities();
-        abuild.z = z;
-        abuild.map = map;
-        abuild.def = worldDef;
-        return abuild;
     }
 
     public static long spawnProjectile(EngineNiz engine, LayerGuide guide, Vector2 origin, int frame, Item item, float angle) {

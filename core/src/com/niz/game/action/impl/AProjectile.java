@@ -44,6 +44,12 @@ public class AProjectile extends Action {
 	public void update(float dt) {
 		Item item = itemM.get(parent.e);
 		SpriteAnimation anim = animM.get(parent.e);
+		if (anim.guides.size == 0) {
+			// Restored from a save (a chunk saved while this was in flight). The flight's guide is not saved, so the throw
+			// cannot carry on; the item (it left the thrower's inventory) lands where it was saved instead of being lost.
+			land();
+			return;
+		}
 		int frame = anim.frameIndices[0];
 		LayerGuide guide = anim.getGuide(0);
 		Physics phys = physM.get(parent.e);
@@ -51,6 +57,7 @@ public class AProjectile extends Action {
 		{
 			
 			guide.rotation = (guide.rotation+dt*rotationSpeed)%360;
+			anim.restRotation = guide.rotation;
 //		Gdx.app.log("a projectile", "pos"+parent.e.getComponent(Position.class).pos);
 			//Gdx.app.log("a projectile", "pos"+parent.e.getComponent(Position.class).pos + " rot "+guide.rotation);
 			LineBody line = lineM.get(parent.e);
@@ -69,19 +76,24 @@ public class AProjectile extends Action {
 			}
 			Body body = bodyM.get(parent.e);
 			if (phys.onGround){
-				phys.setLinearVelocity(0, 0);		
-				
-				parent.e.remove(Physics.class);
-				isFinished = true;
-				AItemOnGround act = new AItemOnGround();
-				
-				addBeforeMe(act);
+				land();
 				Gdx.app.log(TAG, "stuck in wall "+parent.e.getId());
 			}
 		}
 		
 		
 		
+	}
+
+	/** Ends the flight: the item becomes an item on the ground, which then settles and can be picked up. */
+	private void land() {
+		Physics phys = physM.get(parent.e);
+		if (phys != null) {
+			phys.setLinearVelocity(0, 0);
+			parent.e.remove(Physics.class);
+		}
+		isFinished = true;
+		addBeforeMe(new AItemOnGround());
 	}
 
 	@Override

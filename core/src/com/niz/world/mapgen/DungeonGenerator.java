@@ -1,32 +1,76 @@
 package com.niz.world.mapgen;
 
-import com.niz.world.map.Map;
-
-
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Random;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.GridPoint2;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntMap;
-import com.badlogic.gdx.utils.Pools;
+import com.niz.world.blocks.BlockDefinition;
 import com.niz.world.blocks.Blocks;
-import com.niz.game.entity.EntityFactory;
-import com.niz.game.action.core.Action;
-import com.niz.game.action.core.ProgressAction;
-import com.niz.game.component.*;
+import com.niz.world.map.Arrival;
+import com.niz.world.map.Map;
 import com.niz.world.room.BlockDistribution;
 import com.niz.world.room.BlockDistributionArray;
 import com.niz.world.room.Dist;
 import com.niz.world.room.Room;
-import com.niz.world.map.OverworldSystem;
-import com.niz.game.system.ProgressBarSystem;
-import com.niz.game.system.RoomCatalogSystem;
 
-public class AAgentBuildMap extends ProgressAction {
+/**
+ * One dungeon level, generated from the world seed, the dungeon id and the level alone: the room-based layout of the old
+ * {@code AAgentBuildMap} plus the monster-spawn markers of the old {@code AGenerateEntities}, as one pure computation.
+ *
+ * <p>It is built to run on the world-job thread. It touches only its own state, the {@link Map} it fills (not attached
+ * to the world yet, so {@code Map.get} and {@code Map.setLocal} never leave it), its own {@link Random}, and the shared
+ * {@link Room}s of the catalog, which it only reads. It uses no engine, no {@code EntityFactory}, no pools, no
+ * {@code MathUtils.random}, no logging, and not libGDX's {@code Array.sort} (its static sorter is not thread-safe).
+ * Entities are not created: every one it wants is a {@link Spawn} record in {@link #spawns()}, in the order the old
+ * generator spawned them, for the job's commit to execute on the main thread. Things it would log are collected in
+ * {@link #messages()}.
+ */
+public final class DungeonGenerator {
+
+	/** Kind of an entity the generated level needs. */
+	public enum SpawnKind {
+		/** Position only: a room-authored marker. */
+		ROOM_MARKER,
+		/** A teleport door to the tile {@code (a, b)}. */
+		DOOR,
+		/** The sprite marking where a {@link #DOOR} arrives. */
+		DOOR_ARRIVAL,
+		/** The way down to level {@code b} of dungeon {@code a}. */
+		LEVEL_EXIT,
+		/** An arrival point with index {@code a} ({@link Arrival#TOP} or {@link Arrival#BOTTOM}). */
+		LEVEL_ENTRANCE,
+		/** The way up to level {@code b} of dungeon {@code a}. */
+		LEVEL_UP,
+		/** The way out of level 0 to the surface. */
+		TO_SURFACE,
+		/** A monster spawn marker of level {@code a}. */
+		SPAWN_MARKER
+	}
+
+	/** A request for an entity, executed on the main thread when the level is attached. */
+	public static final class Spawn {
+		public final SpawnKind kind;
+		public final float x, y;
+		public final int a, b;
+
+		Spawn(SpawnKind kind, float x, float y, int a, int b) {
+			this.kind = kind;
+			this.x = x;
+			this.y = y;
+			this.a = a;
+			this.b = b;
+		}
+
+		@Override
+		public String toString() {
+			return kind + "(" + x + "," + y + "," + a + "," + b + ")";
+		}
+	}
 
 	private static final int TOTAL_ROOMS_TARGET = 20;
 	private static final int MAIN_PATH_COMPARES = 15;
@@ -35,17 +79,11 @@ public class AAgentBuildMap extends ProgressAction {
 	public static final int SECONDARY_ROOM_TRIES = 40;
 
 	private static final int NUMBER_OF_ROOMS_TO_COMPARE = 15;
-    private static final int TOTAL_ITERATIONS = 50;
 	private static final int BIG_ROOM_TRIES = 30;
 	private static final int END_ROOM_TRIES = 60;
 	private static final int MEDIUM_ROOMS_AMOUNT = 8;
-	private long startTime;
-	private RoomEntry baseStartRoom;
-	private int baseStartExitIndex;
-	private RoomEntry endRoom;
-	private int shortestDistance;
-	private RoomEntry oldBaseStartRoom;
-	private int slopeAid, slopeBid;
+	/** Rows at the top of the level that no room may use. */
+	public static final int TOP_FREE_SPACE = 40;
 
 	public enum DistanceType {
 		START_TO_END_DIST
@@ -53,48 +91,182 @@ public class AAgentBuildMap extends ProgressAction {
 		, CLOSEST_TO_END_ROOM
 	}
 
-	//public int seed;
-	int progress;
+	private RoomEntry baseStartRoom;
+	private int baseStartExitIndex;
+	private RoomEntry endRoom;
+	private int shortestDistance;
+	private RoomEntry oldBaseStartRoom;
+	private int slopeAid, slopeBid;
 
-	public Map map;
-	private OverworldSystem overworld;
-	public int bit;//overworld chunk bit
-	public final static int ITERATIONS = 64;
-	private static final String TAG = "build map action";
+	/** The state machine's step, see {@link #step}. */
+	private int phase;
+	private boolean finished;
+	/** 0..1, written while generating (worker thread), read by the progress bar. */
+	private volatile float progress;
 
-	public static final int TOP_FREE_SPACE = 40;
+	private final Map map;
+	private final long worldSeed;
+	private final int dungeonId;
+	private final int z;
+	private final boolean hasNextLevel;
+	private final BlockDefinition[] defs;
+	/** The first row of each column that is sky: above it the generator carves everything away. */
+	private final int[] skyTop;
+	private final List<Spawn> spawns = new ArrayList<Spawn>();
+	private final List<String> messages = new ArrayList<String>();
+
 	private int teleportDiameter = 50;
 	private Array<RoomEntry> main = new Array<RoomEntry>(true, 16), branch = new Array<RoomEntry>(true, 16)
 			, base = new Array<RoomEntry>(true, 16);
 	private boolean expand = true, twoBlocksHigh = true;
-	private int seed;
+	private long seed;
 	private boolean skipResetSeed;
 	private int[] pathDistance = new int[18];
 	private int[] sidePathIndices = new int[18];
 
 	private boolean mainPathDone;
 	private int retries;
-	@Override
-	public void update(float dt) {
+	private Array<Room> rooms, bigRooms, smallRooms, startRooms, endRooms;
+	private Random r;
+	private int mainPathIndex;
+	private int sidePathIndex;
+	private int totalIterations;
+	private int blockAid;
+	private int blockBid;
+
+	/**
+	 * @param map a fresh, unattached map of the whole level
+	 * @param small the catalog's rooms for the level's four tags; copies are fine, the rooms themselves are only read
+	 * @param hasNextLevel whether the level has a way down
+	 * @param defs the block definitions ({@code MapSystem.defs}), read to find solid ground for spawn markers
+	 * @param skyTop per column, the first row that is sky ({@code (int) height(x) + 1})
+	 */
+	public DungeonGenerator(Map map, long worldSeed, int dungeonId, int z, Array<Room> small, Array<Room> big,
+			Array<Room> start, Array<Room> end, boolean hasNextLevel, BlockDefinition[] defs, int[] skyTop) {
+		this.map = map;
+		this.worldSeed = worldSeed;
+		this.dungeonId = dungeonId;
+		this.z = z;
+		this.smallRooms = small;
+		this.bigRooms = big;
+		this.startRooms = start;
+		this.endRooms = end;
+		this.hasNextLevel = hasNextLevel;
+		this.defs = defs;
+		this.skyTop = skyTop;
+	}
+
+	/** The entities the level needs, in the order they are to be created. Complete once {@link #generate} returned. */
+	public List<Spawn> spawns() {
+		return spawns;
+	}
+
+	/** What the generator would have logged. Complete once {@link #generate} returned. */
+	public List<String> messages() {
+		return messages;
+	}
+
+	public float progress() {
+		return progress;
+	}
+
+	/** Builds the whole level into the map, then adds the monster-spawn markers. */
+	public void generate() {
+		begin();
+		while (!finished) step();
+		addSpawnMarkers();
+		progress = 1f;
+	}
+
+	/** Everything below draws from this one Random, seeded from the level alone: no global randomness. */
+	private void begin() {
+		phase = 0;
+		sidePathIndex = 0;
+		long levelSeed = Seeds.levelSeed(worldSeed, dungeonId, z);
+		r = new Random(levelSeed);
+		seed = Seeds.mix(levelSeed, 0x5EEDL);
+		mainPathIndex = 0;
+		mainPathDone = false;
+		endRoom = null;
+		rooms = smallRooms;
+		RoomEntry re = new RoomEntry();
+		int index = r.nextInt(startRooms.size);
+		re.room = startRooms.get(index);
+		totalIterations = 0;
+		re.offset.set(map.width/2, map.height/2);
+		base.add(re);
+		//re.teleportOut[0] = true;
+		int a = r.nextInt(7), b = a;
+		//a = 7;/////////
+		while (b == a)
+			b = r.nextInt(7);
+
+		blockAid = 1024+64 * a;
+		blockBid = 1024+64 * a;
+		slopeAid = Blocks.SLOPE + 64 * a;
+		slopeBid = Blocks.SLOPE + 64 * b;
+	}
+
+	/**
+	 * Monster spawn markers: random spots of open floor, from a Random seeded from the level (and not the layout's), so
+	 * that the same level always gets the same markers.
+	 */
+	private void addSpawnMarkers() {
+		Random random = new Random(Seeds.mix(Seeds.levelSeed(worldSeed, dungeonId, z), 0xE17L));
 		int count = 0;
-		while (count++ < TOTAL_ITERATIONS && !isFinished){
-			update();
+		int targetMobs = 25;//
+		int mobCount = 0;
+		GridPoint2 pt = new GridPoint2();
+		while (count < 10000 && mobCount < targetMobs){
+			pt.set(random.nextInt(map.width), random.nextInt(map.height-TOP_FREE_SPACE-1));
+			if (isValidBlock(pt)){
+				mobCount++;
+				spawns.add(new Spawn(SpawnKind.SPAWN_MARKER, pt.x + .5f, pt.y + .25f, z, 0));
+			}
+			count++;
 		}
 	}
-	public void update() {
-		//int x = progress / map.width;
+
+	/** A tile of the level, 0 (air) outside it: what {@code Map.get} answers for a map that is not attached. */
+	private int tileAt(int x, int y) {
+		if (x < 0 || y < 0 || x >= map.width || y >= map.height) return 0;
+		return map.tiles[y + x * map.width];
+	}
+
+	private boolean isValidBlock(GridPoint2 pt) {
+		boolean valid = false;
+		int block = tileAt(pt.x, pt.y);
+		int blockDown = tileAt(pt.x, pt.y-1);
+		int blockUp = tileAt(pt.x, pt.y+1);
+		block &= Map.ID_MASK;
+		blockDown &= Map.ID_MASK;
+		blockUp &= Map.ID_MASK;
+		block >>= Map.ID_BITS;
+		blockUp >>= Map.ID_BITS;
+		blockDown >>= Map.ID_BITS;
+		BlockDefinition d = defs[blockDown];
+		BlockDefinition u = defs[blockUp];
+		BlockDefinition b = defs[block];
+		if (block == Blocks.AIR && d.isSolid && blockUp == Blocks.AIR) valid = true;
+
+		return valid;
+	}
+
+	/** One step of the generator; see the {@code phase} cases. */
+	private void step() {
+		//int x = phase / map.width;
 		//x += map.offset.x;
-		//if (progress == 5) Gdx.app.log(TAG, "tick "+progress + " " + main.get(0).room.flipped);
+		//if (phase == 5) Gdx.app.log(TAG, "tick "+phase + " " + main.get(0).room.flipped);
 
 		//float height = overworld.getHeight(x, z, 1f);
 		//for (int x = 0; x < map.width; x++)
 
 		RoomEntry re;
-		switch (progress){
+		switch (phase){
 			case 0:
 				retries++;
 				clear();
-				progress++;
+				phase++;
 				//rooms = smallRooms;
 				if (skipResetSeed){
 					skipResetSeed = false;
@@ -110,17 +282,17 @@ public class AAgentBuildMap extends ProgressAction {
 				baseStartExitIndex = baseStartRoom.getNextUnusedUnFilteredExitIndex();
 				if (baseStartRoom == null) throw new GdxRuntimeException("ar null ");
 				main.add(baseStartRoom);
-				progress++;
+				phase++;
 				break;
 			case 2://make small rooms
 				rooms = smallRooms;
 				boolean done = makeRooms(4 * TOTAL_ROOMS_TARGET, TOTAL_ROOMS_TARGET/MEDIUM_ROOMS_AMOUNT+1, false, false);
 				if (done){
-					progress++;
+					phase++;
 				}
 				else {
 					//main.clear();
-					progress = 0;
+					phase = 0;
 					skipResetSeed = true;
 
 				}
@@ -134,16 +306,16 @@ public class AAgentBuildMap extends ProgressAction {
 				done = makeRooms(BIG_ROOM_TRIES, 1, false, false);
 				if (done){
 					retries = 0;
-					progress = 0;
+					phase = 0;
 					rooms = smallRooms;
-					int dist = getDistance(main, AAgentBuildMap.DistanceType.TOTAL_AREA);
+					int dist = getDistance(main, DungeonGenerator.DistanceType.TOTAL_AREA);
 					//dist = numberOfTeleports(main);
 					boolean greater = false;
 					pathDistance [mainPathIndex] = dist;
 					//mainPathIndex++;
 					if (mainPathDone){
-						progress = 4;
-						//Gdx.app.log(TAG, "main path done" + progress);
+						phase = 4;
+						//Gdx.app.log(TAG, "main path done" + phase);
 						break;
 					}
 					if (mainPathIndex++ >= MAIN_PATH_COMPARES-1){
@@ -155,17 +327,17 @@ public class AAgentBuildMap extends ProgressAction {
 								shortestDistance = pathDistance[i];
 							}
 						}
-						progress = 0;
+						phase = 0;
 						mainPathIndex = shortestIndex;
 						mainPathDone = true;
 					}
-					//progress++;
+					//phase++;
 				} else{
 					//Gdx.app.log(TAG, "RETRY BIGROOM" + main.size);
-					progress = 0;
+					phase = 0;
 					skipResetSeed = true;
 				}
-				//progress++;
+				//phase++;
 				break;
 
 			case 4://move current path to base
@@ -174,12 +346,12 @@ public class AAgentBuildMap extends ProgressAction {
 				baseStartRoom.exitsUsed[baseStartExitIndex] = true;
 				main.removeIndex(0);
 				base.addAll(main);
-				progress = 0;
+				phase = 0;
 				mainPathIndex = 0;
 				sidePathIndex++;
 				retries = 0;
 				if (base.size > TOTAL_ROOMS_TARGET) {
-					progress = 5;
+					phase = 5;
 
 				}
 				break;
@@ -197,7 +369,7 @@ public class AAgentBuildMap extends ProgressAction {
 				rooms = endRooms;
 				done = makeRooms(END_ROOM_TRIES, 1, false, false);
 				if (done){
-					progress++;
+					phase++;
 					RoomEntry end = main.peek();
 					//Gdx.app.log(TAG, "end room done "+ end.room.blocks.length);
 
@@ -219,7 +391,7 @@ public class AAgentBuildMap extends ProgressAction {
 				main.removeIndex(0);
 				base.addAll(main);
 				baseStartRoom.exitsUsed[baseStartExitIndex] = true;
-				progress = 7;//55;//
+				phase = 7;//55;//
 				mainPathDone = false;
 				mainPathIndex = 0;
 				sidePathIndex = 0;
@@ -231,7 +403,7 @@ public class AAgentBuildMap extends ProgressAction {
 				baseStartRoom = getNextAvailableRoom();
 
 				if (baseStartRoom == null) {
-					progress = 55;
+					phase = 55;
 					//Gdx.app.log(TAG, "done with secondary rooms");
 					break;
 				}
@@ -247,30 +419,30 @@ public class AAgentBuildMap extends ProgressAction {
 					throw new GdxRuntimeException("should never be skipped");
 				} else
 				{
-					int sed = seed + mainPathIndex*37 + (sidePathIndex * 2323);
+					long sed = seed + mainPathIndex*37 + (sidePathIndex * 2323);
 					r.setSeed(sed);
 					//if (mainPathDone)
 					//Gdx.app.log(TAG, "start room = " + mainPathIndex + "  seed " + sed+baseStartRoom.offset);
 				}
 				teleportDiameter = 10;
-				progress++;
+				phase++;
 				break;
 			case 8://secondary rooms
 				rooms = smallRooms;
 				done = makeRooms(SECONDARY_ROOM_TRIES, SECONDARY_ROOM_SEGMENT_SIZE, mainPathDone, true);
 				//if (!done) Gdx.app.log(TAG, "failed secondary room" + mainPathIndex);
 				//if (done){
-					progress++;
+					phase++;
 
 				//} else {
 				//	sidePathIndex++;
-				//	progress = 7;
+				//	phase = 7;
 				//}
 				retries++;
 				break;
 			case 9://end of secondary room + dist heuristic
 				retries = 0;
-				progress = 7;
+				phase = 7;
 				rooms = smallRooms;
 				int dist = roomDistance(endRoom, main.peek());;//getDistance(main, DistanceType.CLOSEST_TO_END_ROOM);//
 				//dist = numberOfTeleports(main);
@@ -283,7 +455,7 @@ public class AAgentBuildMap extends ProgressAction {
 				if (mainPathDone){
 					baseStartRoom.exitsUsed[baseStartExitIndex] = true;
 					//int currentDistance = roomDistance(endRoom, main.peek());
-					progress = 10;
+					phase = 10;
 					//Gdx.app.log(TAG, "side path done" + currentDistance + "  " + main.size);
 					//if (shortestDistance != currentDistance) throw new GdxRuntimeException("reproduce with seed error" + (shortestDistance - currentDistance));
 					break;
@@ -298,7 +470,7 @@ public class AAgentBuildMap extends ProgressAction {
 							shortestSidePathIndex = sidePathIndices[i];
 						}
 					}
-					progress = 7;
+					phase = 7;
 					mainPathIndex = shortestIndex;
 					sidePathIndex = shortestSidePathIndex;
 					mainPathDone = true;
@@ -313,7 +485,7 @@ public class AAgentBuildMap extends ProgressAction {
 						//Gdx.app.log(TAG, "FINISH SECONDARY PATH" + currentDistance + baseStartRoom.offset + (mainPathIndex == -1?" CUT SHORT":""));
 						main.clear();
 						main.add(baseStartRoom);
-						progress = 10;
+						phase = 10;
 						mainPathDone = false;
 					}
 				}
@@ -327,12 +499,12 @@ public class AAgentBuildMap extends ProgressAction {
 				baseStartRoom.exitsUsed[baseStartExitIndex] = true;
 				baseStartRoom.next[baseStartExitIndex] = endRoom;
 				Gdx.app.log(TAG, "FINISH SECONDARY PATH 0 " + main.size + baseStartRoom.offset);
-				//progress = 10;
+				//phase = 10;
 			}*/
 				mainPathDone = false;
 				sidePathIndex = 0;
 				mainPathIndex = 0;
-				progress = 7;
+				phase = 7;
 				break;
 			case 55://finalize
 				//Gdx.app.log(TAG, "DONEFIFFNIFNIFNFINIFNIFNFINFNIODODODODONDONDONEONDOEOnDONEDOenDONEOEDNEDONEDONENOD");
@@ -347,25 +519,26 @@ public class AAgentBuildMap extends ProgressAction {
 					}
 				for (int x = 0; x < map.width; x++){
 					//Gdx.app.log(TAG, "finalise " + (int) overworld.getHeight((int) (x + map.offset.x)));
-					for (int y = (int) overworld.getHeight((int) (x + map.offset.x) )+1; y < map.height; y++){
+					for (int y = skyTop[x]; y < map.height; y++){
 						map.setLocal(x, y, 0);
 						map.setBGLocal(x, y, 0);
 					}
 				}
-				progress++;
+				phase++;
 				break;
-			case 56://place exit door
-                if (z < overworld.definition().endRooms.length-1) makeLevelExit(endRoom);
-				progress++;
+			case 56://place exit door and the bottom arrival point next to it
+                if (hasNextLevel) makeLevelExit(endRoom);
+				phase++;
 				break;
-			case 57://end
-				isFinished = true;
-				EntityFactory.spawnLevelEntrance(parent.engine, map.width/2+.5f, map.height/2+1.5f);
+			case 57://end: top arrival point, with the door back up or out next to it
+				finished = true;
+				spawns.add(new Spawn(SpawnKind.LEVEL_ENTRANCE, map.width/2+.5f, map.height/2+1.5f, Arrival.TOP, 0));
+				makeTopDoor();
 				break;
 		}
 		totalIterations++;
 		float progressDelta = (float)base.size / (float)TOTAL_ROOMS_TARGET;
-		progressSys.setProgressBar(progressBarIndex, progressDelta);
+		progress = finished ? 1f : Math.min(progressDelta, .99f);
 	}
 
 	private int numberOfTeleports(Array<RoomEntry> main) {
@@ -383,9 +556,59 @@ public class AAgentBuildMap extends ProgressAction {
 				map.setLocal(x, y, 0);
 	}
 
+	/** Columns tried next to a door, nearest first, so that an arrival never stands in contact with a door. */
+	private static final int[] ARRIVAL_OFFSETS = {2, -2, 3, -3, 4, -4, 5, -5, 6, -6};
+
+	/** The level's way down, plus the bottom arrival point (where a LEVEL_UP door of the level below leads). */
 	private void makeLevelExit(RoomEntry entry) {
 		GridPoint2 exit = entry.room.exit.first();
-		EntityFactory.spawnLevelExit(parent.engine, entry.offset.x + exit.x + .5f, entry.offset.y + exit.y + 1, z + 1);
+		int doorX = entry.offset.x + exit.x, doorRow = entry.offset.y + exit.y;
+		spawns.add(new Spawn(SpawnKind.LEVEL_EXIT, doorX + .5f, doorRow + 1, dungeonId, z + 1));
+		int x = doorX + ARRIVAL_OFFSETS[0], row = doorRow;
+		for (int dx : ARRIVAL_OFFSETS) {
+			int standRow = findStandRow(doorX + dx, doorRow + 1, 4);
+			if (standRow >= 0) {
+				x = doorX + dx;
+				row = standRow;
+				break;
+			}
+		}
+		spawns.add(new Spawn(SpawnKind.LEVEL_ENTRANCE, x + .5f, row + 1.5f, Arrival.BOTTOM, 0));
+	}
+
+	/**
+	 * The door out of the level, placed next to the top arrival point: LEVEL_UP below level 0, TO_SURFACE at level 0.
+	 * Both sit a couple of tiles from the arrival so arriving does not trigger them.
+	 */
+	private void makeTopDoor() {
+		int entranceX = map.width/2, entranceRow = map.height/2 + 1;
+		int x = entranceX + ARRIVAL_OFFSETS[0], row = entranceRow;
+		for (int dx : ARRIVAL_OFFSETS) {
+			int standRow = findStandRow(entranceX + dx, entranceRow, 6);
+			if (standRow >= 0) {
+				x = entranceX + dx;
+				row = standRow;
+				break;
+			}
+		}
+		if (z > 0) spawns.add(new Spawn(SpawnKind.LEVEL_UP, x + .5f, row + 1, dungeonId, z - 1));
+		else spawns.add(new Spawn(SpawnKind.TO_SURFACE, x + .5f, row + 1, 0, 0));
+	}
+
+	/**
+	 * The lowest row {@code y <= startRow} (within {@code maxDrop} rows) where a character can stand in column {@code x}:
+	 * a free tile with headroom above a blocked tile. -1 when there is none.
+	 */
+	private int findStandRow(int x, int startRow, int maxDrop) {
+		for (int y = startRow; y >= startRow - maxDrop; y--) {
+			if (!blockedAt(x, y) && !blockedAt(x, y + 1) && blockedAt(x, y - 1)) return y;
+		}
+		return -1;
+	}
+
+	private boolean blockedAt(int x, int y) {
+		if (x < 0 || y < 0 || x >= map.width || y >= map.height) return true;
+		return map.isSolid(map.tiles[y + x * map.width]);
 	}
 
 	private int roomDistance(RoomEntry r1, RoomEntry r2) {
@@ -435,14 +658,14 @@ public class AAgentBuildMap extends ProgressAction {
 			writeToMap(r, i, finalPass);
 		}
 	}
-	private int getDistance(Array<RoomEntry> main, AAgentBuildMap.DistanceType distanceType) {
-		if (distanceType == AAgentBuildMap.DistanceType.START_TO_END_DIST){
+	private int getDistance(Array<RoomEntry> main, DungeonGenerator.DistanceType distanceType) {
+		if (distanceType == DungeonGenerator.DistanceType.START_TO_END_DIST){
 			RoomEntry finalR = main.peek();
 			RoomEntry firstR = main.get(0);
 			int dx = Math.abs(finalR.offset.x - firstR.offset.x);
 			int dy = Math.abs(finalR.offset.y - firstR.offset.y);
 			return dx * dx + dy * dy;
-		} else if (distanceType == AAgentBuildMap.DistanceType.TOTAL_AREA){
+		} else if (distanceType == DungeonGenerator.DistanceType.TOTAL_AREA){
 			RoomEntry firstR = main.get(0);
 			int x0 = firstR.offset.x;
 			int x1 = firstR.offset.x + firstR.room.blocks[0].length;
@@ -456,7 +679,7 @@ public class AAgentBuildMap extends ProgressAction {
 				y1 = Math.max(y1, rm.offset.y + rm.room.blocks.length);
 			}
 			return (x1 - x0) * (y1 - y0);
-		} else if (distanceType == AAgentBuildMap.DistanceType.CLOSEST_TO_END_ROOM){
+		} else if (distanceType == DungeonGenerator.DistanceType.CLOSEST_TO_END_ROOM){
 			RoomEntry finalR = main.peek();
 			//tmp.set(finalR.offset).add(finalR.room.blocks.length * (finalR.room.flipped?-1:1), finalR.room.blocks[0].length);
 			//endRoomPoint.set(endRoom.offset).add(endRoom.room.blocks.length * (endRoom.room.flipped?-1:1), endRoom.room.blocks[0].length);
@@ -475,7 +698,7 @@ public class AAgentBuildMap extends ProgressAction {
 		while (!done && count < tries && iterationsCount < 500) {
 
 			count++;
-			RoomEntry re = Pools.obtain(RoomEntry.class);
+			RoomEntry re = new RoomEntry();
 			RoomEntry pre = null;
 			pre = main.peek();
 			//pre = getNextAvailableRoomMain();
@@ -503,8 +726,10 @@ public class AAgentBuildMap extends ProgressAction {
 					}
 					validRooms.add(rm);
 				}
-				validRooms.sort(roomComparator);
-				room = validRooms.peek();
+				// A stable sort, like libGDX's, so the same room wins. Not Array.sort: its sorter is a shared static.
+				Room[] sorted = validRooms.toArray(Room.class);
+				java.util.Arrays.sort(sorted, roomComparator);
+				room = sorted[sorted.length - 1];
                 //Gdx.app.log(TAG, "room filters " + pre.filters);
 			} else {
 				Room rm = null;
@@ -562,7 +787,7 @@ public class AAgentBuildMap extends ProgressAction {
 				re.offset.x += r.nextInt(teleportDiameter) - teleportDiameter / 2;
 				re.offset.y += r.nextInt(teleportDiameter) - teleportDiameter / 2;
 				if (r.nextBoolean())
-					teleportDiameter = Math.min(OverworldSystem.SCROLLING_MAP_WIDTH, teleportDiameter + 1);
+					teleportDiameter = Math.min(map.width, teleportDiameter + 1);
 				found = mapIsClear(re.offset.x, re.offset.y, w, h);
 				teleported = true;
 				//Gdx.app.log(TAG, "tried to teleport");
@@ -686,7 +911,7 @@ public class AAgentBuildMap extends ProgressAction {
 					} else {
 					}
 					if (entry.getNextUnusedUnFilteredExitIndex() != -1){
-						Gdx.app.log(TAG, "unused exit" + entry.getNextUnusedUnFilteredExitIndex() +"  " + + entry.room.blocks.length + "," + entry.room.blocks[0].length);
+						messages.add("unused exit" + entry.getNextUnusedUnFilteredExitIndex() +"  " + + entry.room.blocks.length + "," + entry.room.blocks[0].length);
 					}
 					if (entry.teleportOut[exitIndex]){
 
@@ -760,7 +985,7 @@ public class AAgentBuildMap extends ProgressAction {
 							case SPAWN_SMALL:
                             case SPAWN_MEDIUM:
                             case SPAWN_MINOR_BOSS:
-                                EntityFactory.spawnRoomMarker(parent.engine, x + entry.offset.x + .5f, y + entry.offset.y);
+                                spawns.add(new Spawn(SpawnKind.ROOM_MARKER, x + entry.offset.x + .5f, y + entry.offset.y, 0, 0));
 								break;
 						}
 					}
@@ -814,95 +1039,18 @@ public class AAgentBuildMap extends ProgressAction {
 		}*/
 
 		GridPoint2 exit = entry.room.exit.get(exitIndex);
-		GridPoint2 entrance = Pools.obtain(GridPoint2.class);
+		GridPoint2 entrance = new GridPoint2();
 		RoomEntry nextRoom = entry.next[exitIndex];
 		for (int i = 0; i < nextRoom.room.entrance.size; i++){
 			GridPoint2 theEntrance = nextRoom.room.entrance.get(i);
 			entrance.set(nextRoom.offset).add(theEntrance);
 		}
 
-		EntityFactory.spawnDoor(parent.engine, entry.offset.x + exit.x + dx + .5f, entry.offset.y + exit.y + dy+1, entrance);
-		EntityFactory.spawnDoorArrival(parent.engine, entrance.x+.5f, entrance.y+1);
-		Pools.free(entrance);
-	}
-	public Action after;
-	public int z;
-	private Array<Room> rooms, bigRooms = new Array<Room>(), smallRooms = new Array<Room>(), startRooms = new Array<Room>(), endRooms = new Array<Room>();;
-	private Random r;
-	private int mainPathIndex;
-	private int sidePathIndex;
-	private int totalIterations;
-	private ProgressBarSystem progressSys;
-	private int blockAid;
-	private int blockBid;
-
-
-	@Override
-	public void onEnd() {
-        if (!isFinished) {
-            super.onEnd();
-            return;
-        }
-		if (overworld.definition().isRoomEditor){
-			EntityFactory.spawnRoomDefinition(parent.engine, overworld.definition().folder.child(RoomDefinition.FILE_NAME),
-					OverworldSystem.SCROLLING_MAP_WIDTH/2);
-		}
-		//Gdx.app.log(TAG, "end"+map.offset + " " + bit);
-		parent.engine.removeEntity(parent.e);
-		overworld.onFinishedMap(bit, map);
-
-		//progressSys.setProgressBar(progressBarIndex, 1f);
-		progressSys.deregisterProgressBar(progressBarIndex);
-
-		map = null;
-		addAfterMe(after);
-		//Gdx.app.log(TAG, " time to gen = " + (System.currentTimeMillis() - startTime)/1000f + "  " + endRooms.size);
-		smallRooms.clear();
-		bigRooms.clear();
-		endRooms.clear();
-		startRooms.clear();
-
+		spawns.add(new Spawn(SpawnKind.DOOR, entry.offset.x + exit.x + dx + .5f, entry.offset.y + exit.y + dy+1, entrance.x, entrance.y));
+		spawns.add(new Spawn(SpawnKind.DOOR_ARRIVAL, entrance.x+.5f, entrance.y+1, 0, 0));
+		
 	}
 
-
-	@Override
-	public void onStart() {
-        //Gdx.app.log(TAG, "start generating map");
-		startTime = System.currentTimeMillis();
-		//Gdx.app.log(TAG, "start"+map.offset + bit);
-		progress = 0;
-		sidePathIndex = 0;
-		this.overworld = parent.engine.getSystem(OverworldSystem.class);
-
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(smallRooms, overworld.definition().smallRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(bigRooms, overworld.definition().bigRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(startRooms, overworld.definition().startRooms[z]);
-		parent.engine.getSystem(RoomCatalogSystem.class).getRoomsForTags(endRooms, overworld.definition().endRooms[z]);
-		r = Pools.obtain(Random.class);
-		r.setSeed(overworld.definition().seed);
-		seed = MathUtils.random(10000);
-		mainPathIndex = 0;
-		mainPathDone = false;
-		endRoom = null;
-		rooms = smallRooms;
-		RoomEntry re = Pools.obtain(RoomEntry.class);
-		int index = r.nextInt(startRooms.size);
-		re.room = startRooms.get(index);
-		totalIterations = 0;
-		re.offset.set(map.width/2, map.height/2);
-		base.add(re);
-		//re.teleportOut[0] = true;
-		progressSys = parent.engine.getSystem(ProgressBarSystem.class);
-		int a = r.nextInt(7), b = a;
-		//a = 7;/////////
-		while (b == a)
-			b = r.nextInt(7);
-
-		blockAid = 1024+64 * a;
-		blockBid = 1024+64 * a;
-		slopeAid = Blocks.SLOPE + 64 * a;
-		slopeBid = Blocks.SLOPE + 64 * b;
-	}
 
 	private class RoomComparator implements Comparator<Room> {
 		private RoomEntry pre;

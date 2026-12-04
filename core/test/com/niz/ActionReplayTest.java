@@ -88,7 +88,7 @@ class ActionReplayTest extends HeadlessTest {
             Map map = new Map(256, 256);
             for (int x = 0; x < map.width; x++) map.set(x, 0, Blocks.STONE);
             for (int y = 1; y < 8; y++) map.set(6, y, Blocks.STONE);
-            engine.getSystem(OverworldSystem.class).onFinishedMap(0, map);
+            engine.getSystem(OverworldSystem.class).onFinishedMap(0, 0, map);
             PooledEntity player = engine.createEntity();
             player.add(Player.class);
             player.add(SpriteAnimation.class);

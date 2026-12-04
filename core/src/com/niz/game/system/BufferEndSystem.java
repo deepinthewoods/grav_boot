@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.niz.app.Main;
 import com.niz.game.component.Light;
+import com.niz.world.map.OverworldSystem;
 
 public class BufferEndSystem extends FrameSystem {
 
@@ -24,6 +25,7 @@ public class BufferEndSystem extends FrameSystem {
 	private ShaderProgram shader;
 	private Texture blankNormalTexture;
 	private SpriteAnimationSystem spriteSys;
+	private OverworldSystem overworld;
 	public BufferEndSystem(SpriteBatchN batch, Texture blankNormalTexture){
 		this.batch = batch;
 		this.blankNormalTexture = blankNormalTexture;
@@ -37,6 +39,7 @@ public class BufferEndSystem extends FrameSystem {
 		lightSys = engine.getSystem(LightRenderSystem.class);
 		shader = engine.getSystem(ShaderSystem.class).shader;
 		spriteSys = engine.getSystem(SpriteAnimationSystem.class);
+		overworld = engine.getSystem(OverworldSystem.class);
 
 	}
 	
@@ -74,7 +77,10 @@ public class BufferEndSystem extends FrameSystem {
 
 			startBuffer.currentBuffer.getColorBufferTexture().setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
 			batch.setShader(null);
-			batch.disableBlending();
+			// On the surface the map buffer is blended: where it is transparent (open sky) the parallax drawn before it
+			// shows through. Elsewhere (dungeons) it replaces the screen, so nothing but the map is ever visible.
+			if (overworld != null && overworld.hasSky()) batch.enableBlending();
+			else batch.disableBlending();
 			batch.begin();
 			float dw = w - max;//Gdx.graphics.getWidth();
 			float dh = h - max;//Gdx.graphics.getHeight();

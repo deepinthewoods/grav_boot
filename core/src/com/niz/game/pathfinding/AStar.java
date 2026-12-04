@@ -60,6 +60,12 @@ public class AStar<N> implements PathFinder<N> {
 	/** The unique ID for each search run. Used to mark nodes. */
 	private int searchId;
 	private int mask;
+	/** Most nodes one search may expand before it gives up (the graph is a streamed window, an unreachable goal must not flood it). */
+	public static final int MAX_EXPANDED_NODES = 20000;
+	/** The cap in force for this finder; {@link #MAX_EXPANDED_NODES} unless a test lowers it. */
+	public int maxExpandedNodes = MAX_EXPANDED_NODES;
+	/** Nodes expanded by the last {@code search}; for diagnostics and tests. */
+	public int lastExpanded;
 
 	private static final int UNVISITED = 0;
 	private static final int OPEN = 1;
@@ -121,6 +127,7 @@ public class AStar<N> implements PathFinder<N> {
 	protected boolean search (N startNode, N endNode, Heuristic<N> heuristic) {
 
 		initSearch(startNode, endNode, heuristic);
+		lastExpanded = 0;
 
 		// Iterate through processing each node
 		do {
@@ -130,6 +137,8 @@ public class AStar<N> implements PathFinder<N> {
 			
 			// Terminate if we reached the goal node
 			if (current.node == endNode) return true;
+
+			if (++lastExpanded > maxExpandedNodes) return false;
 
 			visitChildren(endNode, heuristic);
 

@@ -41,7 +41,8 @@ class EntityRecipesTest extends HeadlessTest {
         Inventory inv = e.getComponent(Inventory.class);
         if (inv != null) snapshot.append(" items=").append(inv.items.size);
         Door door = e.getComponent(Door.class);
-        if (door != null) snapshot.append(" endpoint=").append(door.endPoint).append(" next=").append(door.nextZLevel);
+        if (door != null) snapshot.append(" endpoint=").append(door.endPoint).append(" kind=").append(door.kind)
+                .append(" dungeon=").append(door.dungeonId).append(" level=").append(door.level);
         Physics physics = e.getComponent(Physics.class);
         if (physics != null) snapshot.append(" velocity=").append(physics.vel);
         DragOption option = e.getComponent(DragOption.class);
@@ -63,7 +64,6 @@ class EntityRecipesTest extends HeadlessTest {
         record("body", engine.getEntity(EntityFactory.spawnCharacterBody(engine)));
         record("camera", engine.getEntity(EntityFactory.spawnCamera(engine)));
         record("mob", engine.getEntity(EntityFactory.spawnMob(engine, 250, 4)));
-        record("generator", EntityFactory.mapGenerationWorker(engine, null, 2, 3, null));
         int selectionStart = engine.getEntities().size();
         factory.makeLevelSelection(engine);
         for (int i = selectionStart; i < engine.getEntities().size(); i++) record("selection", engine.getEntities().get(i));
@@ -77,7 +77,7 @@ class EntityRecipesTest extends HeadlessTest {
         destroy.onStart();
         EntityFactory.spawnDoor(engine, 1.5f, 2, new GridPoint2(4, 5));
         EntityFactory.spawnDoorArrival(engine, 4.5f, 6);
-        EntityFactory.spawnLevelExit(engine, 1.5f, 2, 3);
+        EntityFactory.spawnLevelExit(engine, 1.5f, 2, 0, 3);
         EntityFactory.spawnRoomMarker(engine, 3.5f, 8);
         BlockPlaceDef block = new BlockPlaceDef("block");
         block.blockID = 9;

@@ -13,4 +13,6 @@ public final class GameEvents {
     public final Signal<AimArrow> aimArrow = new Signal<>();
     public final Signal<BeltToast> beltToast = new Signal<>();
     public final Signal<DoorsAvailable> doorsAvailable = new Signal<>();
+    /** Dispatched when the simulation stops (true) or resumes (false) for lack of chunks around the players. */
+    public final Signal<Boolean> worldStalled = new Signal<>();
 }

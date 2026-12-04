@@ -32,9 +32,23 @@ public final class WorldSession implements WorldMenu {
 
 	public WorldDefinition definition() { return definition; }
 
-	void save() {
-		if (definition != null && definition.folder != null)
-			engine.getSystem(EntitySerializationSystem.class).saveAllNow(definition.folder);
+	/** For tests and headless setups, which have no main menu to run {@link #startWorld}. */
+	void setDefinition(WorldDefinition definition) { this.definition = definition; }
+
+	/**
+	 * Saves the world synchronously (pausing, disposing): settles the worker jobs, writes every loaded chunk of the
+	 * active space in place (nothing is detached, so the game can simply carry on after a pause), then {@code player.e}
+	 * with the players and their location.
+	 */
+	public void save() {
+		if (definition == null || definition.folder == null) return;
+		WorkerSystem workers = engine.getSystem(WorkerSystem.class);
+		OverworldSystem overworld = engine.getSystem(OverworldSystem.class);
+		if (workers != null && overworld != null) {
+			workers.drainAll();
+			overworld.saveLoadedChunks();
+		}
+		engine.getSystem(EntitySerializationSystem.class).saveAllNow(definition.folder);
 	}
 
 	private void enterWorld(WorldDefinition def, boolean restore) {

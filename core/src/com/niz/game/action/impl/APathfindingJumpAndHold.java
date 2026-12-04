@@ -116,23 +116,34 @@ public class APathfindingJumpAndHold extends Action {
 					||
                 pos.x > AStar.PATHFINDING_X_START + AStar.PATHFINDING_WIDTH-1) {
 				//Gdx.app.log(TAG,  "outside of border" + pos + parent.getAction(APathfindingLogBlocks.class).blocks.size);
-				parent.engine.removeEntity(parent.e);
+				endProbe();
 			}			
 		} else if (typeIndex == WALLJUMP ){
 
 			if (phys.vel.y < 0 && time > .11f){
 			    Gdx.app.log(TAG,  "apex" + pos);
-				parent.engine.removeEntity(parent.e);
+				endProbe();
 			}
 		}//*/
 		else if (typeIndex == WALLJUMP_FORWARD){
 			if (pos.y < startHeight){
-				parent.engine.removeEntity(parent.e);
+				endProbe();
 			}
 		}
 		else {
 			//Gdx.app.log(TAG,  "no cat" + pos);
 		}
+	}
+
+	/**
+	 * Ends this probe run. Its {@link APathfindingLogBlocks} registers the jump it recorded only when it is finished (a
+	 * probe that is cleaned up half way, e.g. when the character screen closes, must not register a partial arc), so mark
+	 * it before the probe entity goes.
+	 */
+	private void endProbe() {
+		APathfindingLogBlocks log = parent.getAction(APathfindingLogBlocks.class);
+		if (log != null) log.isFinished = true;
+		parent.engine.removeEntity(parent.e);
 	}
 
 	@Override

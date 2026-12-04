@@ -1,5 +1,6 @@
 package com.niz.app;
 
+import com.niz.game.FixedStep;
 import com.niz.game.GameEngine;
 import com.niz.game.Input;
 
@@ -19,10 +20,11 @@ final class GameLoop {
 	private final GameEngine engine;
 	private final InputSystem inputSys = new InputSystem();
 	private final ImmutableArray<Entity> playerEntities;
-	private float accum;
+	private final FixedStep fixedStep;
 
 	GameLoop(GameEngine engine) {
 		this.engine = engine;
+		fixedStep = new FixedStep(engine);
 		inputSys.addedToEngine(engine);
 		playerEntities = engine.getEntitiesFor(Family.all(Player.class, Position.class).get());
 	}
@@ -38,14 +40,8 @@ final class GameLoop {
 		}
 		if (deltaTime > .1f) deltaTime = .1f;
 
-		accum += deltaTime;
-		float timeStep = Main.timeStep;
-		while (accum > timeStep){
-			inputSys.applyTouch();
-			engine.tick++;
-			accum -= timeStep;
-			engine.update(timeStep);
-		}
+		// Holds the ticks (not the rendering, the UI or the world jobs) while chunks near the players are missing.
+		fixedStep.advance(deltaTime, Main.timeStep, inputSys::applyTouch);
 		engine.render(deltaTime);
 	}
 

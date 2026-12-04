@@ -329,6 +329,16 @@ public class EngineNiz extends Engine{
 		}
 	}
 
+	/**
+	 * Applies the entity and component operations that were deferred because they were requested during an update.
+	 * Only meaningful outside {@link #update}, for code that drives world loading by hand (saving on pause).
+	 */
+	public void flushOperations() {
+		if (updating || notifying) throw new IllegalStateException("flushOperations inside update");
+		processComponentOperations();
+		processPendingEntityOperations();
+	}
+
 	private void updateFamilyMembership(Entity entity){
 		for (Entry<Family, Array<Entity>> entry : families.entries()) {
 			Family family = entry.key;

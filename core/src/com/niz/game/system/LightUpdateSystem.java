@@ -10,6 +10,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatchN;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BinaryHeap;
@@ -17,6 +18,7 @@ import com.niz.app.Main;
 import com.niz.game.component.CameraControl;
 import com.niz.game.component.Light;
 import com.niz.game.component.Position;
+import com.niz.world.map.OverworldSystem;
 
 public class LightUpdateSystem extends FrameSystem {
 	public static final int NUM_LIGHTS = 4;
@@ -26,6 +28,10 @@ public class LightUpdateSystem extends FrameSystem {
 
 	private static final String TAG = "light update system";
     private static final float LIGHT_DIAMETER_MAX_PIXELS = 400;
+    /** How bright the sky lights the surface (the shader's light scale: 1 is the brightest toon step). */
+    private static final float SKY_LIGHT = .9f;
+    /** Debug override of {@link #SKY_LIGHT} (the bridge's /sky route); negative means none. */
+    public static float skyLightOverride = -1f;
     private final SpriteBatchN batch;
 	private final LightRenderSystem lightRender;
 
@@ -41,6 +47,7 @@ public class LightUpdateSystem extends FrameSystem {
 	private ImmutableArray<Entity> playerEntities;
 
 	private CameraSystem camSys;
+	private OverworldSystem overworld;
 
 
 
@@ -57,7 +64,7 @@ public class LightUpdateSystem extends FrameSystem {
 		lights = engine.getEntitiesFor(Family.all(Light.class, Position.class).get());
 		playerEntities = engine.getEntitiesFor(Family.all(CameraControl.class, Position.class).get());
 		camSys = engine.getSystem(CameraSystem.class);
-
+		overworld = engine.getSystem(OverworldSystem.class);
 
 	}
 
@@ -155,6 +162,17 @@ public class LightUpdateSystem extends FrameSystem {
 		shader.setUniformf("Aspect", width / height);
 		// Scale by camera zoom so a light keeps its world-space radius when zoomed.
 		shader.setUniformf("Zoom", Math.min(width, height) * camSys.mapDrawCamera.zoom / LIGHT_DIAMETER_MAX_PIXELS);
+		// Daylight: only in a space with a sky. Characters get as much of it as the player stands in.
+		float sky = 0f, spriteSky = 0f;
+		if (overworld != null && overworld.hasSky()) {
+			sky = skyLightOverride >= 0f ? skyLightOverride : SKY_LIGHT;
+			if (playerEntities.size() > 0) {
+				Vector2 p = posM.get(playerEntities.first()).pos;
+				spriteSky = sky * overworld.skyLevel(null, MathUtils.floor(p.x), MathUtils.floor(p.y)) / OverworldSystem.SKY_LEVELS;
+			}
+		}
+		shader.setUniformf("SkyLight", sky);
+		shader.setUniformf("SpriteSky", spriteSky);
 		shader.end();
 	}
 }

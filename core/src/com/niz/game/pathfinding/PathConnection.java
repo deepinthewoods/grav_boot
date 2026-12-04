@@ -7,6 +7,14 @@ public class PathConnection<N> implements Connection<N> {
 	public N from, to;
 	public float cost;
 	public int key;
+	/** Copies every field of {@code other}; the nodes are shared, so snapshot them first if the copy must outlive the graph. */
+	public void copyFrom(PathConnection<N> other) {
+		from = other.from;
+		to = other.to;
+		cost = other.cost;
+		key = other.key;
+	}
+
 	@Override
 	public float getCost() {
 		return cost + MathUtils.random(.05f);

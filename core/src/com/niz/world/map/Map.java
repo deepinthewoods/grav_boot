@@ -7,7 +7,6 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Bits;
-import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Pool.Poolable;
 import com.niz.world.blocks.BlockDefinition;
 import com.niz.game.system.MapRenderSystem;
@@ -30,7 +29,16 @@ public class Map implements Component, Poolable {
 	public BlockDefinition[] defs;
 	public Entity mapEntity;
 	public boolean free = true;
-	public Bits dirtyPath = new Bits(OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_HEIGHT), dirtyDestroyed = new Bits(OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_HEIGHT);
+	/** True once this chunk's entities (generated or loaded) are in the engine. Set by the world, cleared on reset. */
+	public boolean entitiesReady;
+	/** True for surface chunks: the sky lights their upper tiles (see {@link com.niz.render.SpriteCacheNiz}). Set when attached. */
+	public boolean skyLit;
+	/**
+	 * True for a map that is its whole space (the menu box, a dungeon level): the renderer repeats it sideways beyond its
+	 * edges. A chunk of a streamed space must not, or every chunk of the row would be drawn over every other.
+	 */
+	public boolean wrapsRender = true;
+	public Bits dirtyPath = new Bits(), dirtyDestroyed = new Bits();
 	public boolean duplicateRenderL;
 	public boolean duplicateRenderR;
 	public Matrix4 renderMatrix = new Matrix4();;
@@ -46,6 +54,8 @@ public class Map implements Component, Poolable {
             this.height = height;
             tiles = new int[width * height];
             backTiles = new int[width * height];
+            dirtyPath = new Bits(width * height);
+            dirtyDestroyed = new Bits(width * height);
             dirty = new boolean[(width/MapRenderSystem.RENDER_SIZE)*(height/MapRenderSystem.RENDER_SIZE)];
             physicsDirty = new boolean[height];
             setDirtyAll();
@@ -57,27 +67,47 @@ public class Map implements Component, Poolable {
     public int get(int x, int y){
 		//x = (x % width + width) % width;
 		//y = (y % height + height) % height;
-		x -= offset.x;
-		y -= offset.y;
-		if (x < 0 || y < 0 || x >= width || y >= height) return 0;
-		return tiles[y+x*width];
+		int lx = x - (int) offset.x;
+		int ly = y - (int) offset.y;
+		if (lx < 0 || ly < 0 || lx >= width || ly >= height) {
+			// Outside this chunk: ask the world. The lookup reads the neighbour's array directly, so it cannot recurse
+			// back into this method. A map that is not attached yet has no world to ask.
+			return mapSystem == null ? 0 : mapSystem.getBlock(x, y);
+		}
+		return tiles[ly+lx*width];
 	}
 	
-	private void setSibling(int x, int y, int val) {
-		if (mapSystem == null) throw new GdxRuntimeException("x " + x + "," + y + "  " + val + offset);
+	/** Writes a tile of the neighbouring chunk. Silently dropped when no chunk is loaded there. */
+	private void setSibling(int x, int y, int val, boolean back) {
+		if (mapSystem == null) return;
 		
 		Map map = mapSystem.getMapFor(x, y);
-		if (map != null && map != this)  map.set(x,  y, val);
-		
+		if (map == null || map == this) return;
+		if (back) map.setBG(x, y, val); else map.set(x, y, val);
 	}
 	
+	/**
+	 * Tells the path graph that a tile of this map is about to change. Paths only read <b>foreground solidity</b> (the
+	 * block id of {@link #tiles}; never {@link #backTiles}, which is why the {@code setBG*} methods do not call this), so
+	 * only a change of the id bits counts: variant and data changes leave every path as it was. A map that is not attached
+	 * (no {@link #mapSystem}) is rebuilt in full when it attaches.
+	 * @param lx local tile column
+	 * @param ly local tile row
+	 */
+	private void markPathDirty(int lx, int ly, int oldValue, int newValue) {
+		if (mapSystem == null || ((oldValue ^ newValue) & ID_MASK) == 0) return;
+		int wx = lx + (int) offset.x, wy = ly + (int) offset.y;
+		mapSystem.markPathDirty(wx, wy, wx, wy);
+	}
+
 	public void setLocal(int x, int y, int val) {
 		if (x < 0 || y < 0 || x >= width || y >= height) {
-			setSibling(x+(int)offset.x,  y+(int)offset.y, val);
+			setSibling(x+(int)offset.x,  y+(int)offset.y, val, false);
 			return;
 		}
 		//x = (x % width + width) % width;
 		//y = (y % height + height) % height;
+		markPathDirty(x, y, tiles[y+x*width], val);
 		tiles[y+x*width] = val;
 		
 		int wx = x / MapRenderSystem.RENDER_SIZE;
@@ -94,11 +124,12 @@ public class Map implements Component, Poolable {
 		x -= offset.x;
 		y -= offset.y;
 		if (x < 0 || y < 0 || x >= width || y >= height) {
-			setSibling(x+(int)offset.x,  y+(int)offset.y, val);
+			setSibling(x+(int)offset.x,  y+(int)offset.y, val, false);
 			return;
 		}
 		//x = (x % width + width) % width;
 		//y = (y % height + height) % height;
+		markPathDirty(x, y, tiles[y+x*width], val);
 		tiles[y+x*width] = val;
 		
 		int wx = x / MapRenderSystem.RENDER_SIZE;
@@ -118,7 +149,7 @@ public class Map implements Component, Poolable {
 		x -= offset.x;
 		y -= offset.y;
 		if (x < 0 || y < 0 || x >= width || y >= height) {
-			setSibling(x+(int)offset.x,  y+(int)offset.y, val);
+			setSibling(x+(int)offset.x,  y+(int)offset.y, val, true);
 			return;
 		}
 		//x = (x % width + width) % width;
@@ -140,7 +171,7 @@ public class Map implements Component, Poolable {
 	
 	public void setBGLocal(int x, int y, int val){
 		if (x < 0 || y < 0 || x >= width || y >= height) {
-			setSibling(x+(int)offset.x,  y+(int)offset.y, val);
+			setSibling(x+(int)offset.x,  y+(int)offset.y, val, true);
 			return;
 		}
 		backTiles[y+x*width] = val;
@@ -177,8 +208,10 @@ public class Map implements Component, Poolable {
 		//x = (x % width + width) % width;
 		//y = (y % height + height) % height;
 		int val = tiles[y+x*width];
+		int old = val;
 		val |= 1<<bit;
 
+		markPathDirty(x, y, old, val);
 		tiles[y+x*width] = val;
 		int wx = x / MapRenderSystem.RENDER_SIZE;
 		int wy = y / MapRenderSystem.RENDER_SIZE;
@@ -282,6 +315,9 @@ public class Map implements Component, Poolable {
         defs = null;
         isScrolling = duplicateRenderL = duplicateRenderR = false;
         free = true;
+        entitiesReady = false;
+        skyLit = false;
+        wrapsRender = true;
         renderMatrix.idt();
         dirtyDestroyed.clear();
         dirtyPath.clear();
@@ -297,5 +333,15 @@ public class Map implements Component, Poolable {
 
 	public void setDirtyAll() {
 		for (int i = 0; i < dirty.length; i++)dirty[i] = true;
+	}
+
+	/**
+	 * Marks the whole chunk for rendering, physics and path rebuilding. For code that fills {@link #tiles} and
+	 * {@link #backTiles} directly (loading), which bypasses the per-tile dirtying of {@link #set}.
+	 */
+	public void markAllDirty() {
+		setDirtyAll();
+		Arrays.fill(physicsDirty, true);
+		for (int i = 0, n = width * height; i < n; i++) dirtyPath.set(i);
 	}
 }

@@ -30,7 +30,7 @@ Part of the game UI (e.g. inventory slots, world) is not scene2d actors, so it i
 | Endpoint | Purpose |
 |---|---|
 | `/ping` | ok, frame, paused, window size (also proves the render loop is alive) |
-| `/state` | frame, paused, fps, window, engine `tick`, `entities`, `player` {x,y,tileX,tileY} (world units), `stageActors`, `mainMenuShowing`, `loading`, `showingLogo`, held virtual input, pending tasks |
+| `/state[?reset=1]` | frame, paused, fps, window, engine `tick`, `entities`, `player` {x,y,tileX,tileY} (world units), `stageActors`, `mainMenuShowing`, `loading`, `showingLogo`, held virtual input, pending tasks. `frameMs` / `maxFrameMs` / `hitchFrames` (frames over 25 ms) / `measuredFrames` are the cost of the game's `render()` on the GL thread; `reset=1` restarts the maxima and counts after answering |
 | `/screenshot[?path=&ui=1]` | PNG of the framebuffer at the end of the next frame; returns absolute `path`, w, h. Default `build/bridge/shots/shot-<frame>.png`. Then `Read` the PNG. `ui=1` embeds the UI dump |
 | `/ui[?all=1]` | Visible scene2d tree: `id` path ("0/3/1"), class, name, text, visible, touchable, listeners, `stage` + `screen` rects, children. `all=1` includes invisible |
 | `/click?x=&y=[&button=0&frames=1]` | touch down, hold `frames` frames, touch up |
@@ -44,6 +44,12 @@ Part of the game UI (e.g. inventory slots, world) is not scene2d actors, so it i
 | `/wait?frames=N` | running mode: respond after N frames |
 | `/fixeddt?on=1&dt=0.016667` | fixed frame delta while running (deterministic); `on=0` to go back to real time |
 | `/clear` | release all virtual keys/pointers and drop pending scheduled input |
+| `/world` | active space (`DUNGEON(id,level)` / `SURFACE`), loaded chunk count, every `Door` (id, x, y, kind, dungeon, level) and `LevelEntrance` (index, x, y) |
+| `/teleport?x=&y=[&surface=1&above=2]` | put the first player at a world position (use a door's x,y from `/world` to walk through it). `surface=1` ignores `y` and stands `above` (default 2) tiles over the natural surface at that x; use `above=6` to hop over doors when simulating running |
+| `/path?x=&y=` | click-to-move for the first player to a world tile (the command `InputRouter` sends on a click, without the click also using the held item); the result is in `/log` (`wait for path action` FOUND / `pathfinding system` no path) |
+| `/block?x=&y=[&set=v][&back=1]` | read a world tile (or set it, e.g. `set=0` to break it; `back=1` reads/sets the back wall); 409 if no chunk is loaded there |
+| `/entities[?list=1]` | engine entities grouped by component set (with counts); `list=1` also lists each id, position and, for sprite animations, `animStarted` / `animGuides` (an item that restored with `animStarted:false` is invisible). For finding strays, e.g. after a restore |
+| `/sky?light=0.9` | debug override of the surface sky light intensity (`light=0` turns it off, no value restores the default) |
 | `/log?since=N[&max=]` | buffered game log lines `{seq,t,level,text}`; pass back `last` as `since`. Includes stdout/stderr and crashes; also in `build/bridge/game.log` |
 | `/quit` | exit the game |
 
@@ -55,6 +61,10 @@ Key names are case-insensitive `Input.Keys` names: `SPACE`, `A`, `LEFT`, `ESCAPE
 - See the game: `curl -s 'http://127.0.0.1:7777/screenshot'` -> Read the returned `path`.
 - Press a menu button: `/ui` (find the text/id) -> `/click?text=Play` -> wait ~30 frames (`/wait?frames=30`) -> `/screenshot`.
 - Hold a key for 2 seconds of frames: `/key?key=D&frames=120` (returns when the key is released).
+- Creating a world: long-press Start (`/down` on it, `/wait?frames=200`, `/up`), click `New World`, then pick the new
+  `world NNNNN` button in that table and click it; the table goes back to Start after the next `New World` click. Worlds
+  are created under `android/assets/DungeonPunch/_worlds/` and must be trashed afterwards (see CLAUDE.md).
+- Dungeon travel: `/world` lists the doors; `/teleport` onto a `LEVEL_DOWN`/`LEVEL_UP`/`TO_SURFACE` door uses it.
 - Deterministic stepping: `/pause`, then input commands (they return `queued:true, stepsNeeded:N` and only fire as frames
   advance), `/step?frames=N`, `/screenshot`, `/state`. All timed input is in frames, so it is exact under pause/step.
   While paused, `/screenshot` and `/ui` still work immediately.
@@ -62,6 +72,10 @@ Key names are case-insensitive `Input.Keys` names: `SPACE`, `A`, `LEFT`, `ESCAPE
 
 ## Notes
 
+- The simulation holds (spinner after 150 ms) while a chunk in the 3x3 around the player is not ready, so a `/teleport` into unloaded terrain pauses the game's tick (`/state` `tick` stops) until it is in. `JAVA_TOOL_OPTIONS=-Dworld.jobDelayMs=300` slows every world job by 300 ms to see this. Hop-walking a surface test: `/teleport?x=<x+1>&surface=1&above=6` every ~0.1 s is about running speed (10 tiles/s); frames over 25 ms show in `/state` `hitchFrames`.
+- World jobs (chunk generation, load, save) compute on a background thread. Golden runs run them inline, one per
+  frame (deterministic); `JAVA_TOOL_OPTIONS=-Dworld.sync=true ./gradlew.bat desktop:run` does the same for a normal run,
+  to compare frame times with `/state`.
 - The bridge is only active when started via `desktop:run` (`-Dbridge=true`); the normal launcher is unchanged.
 - Game code that calls `Gdx.graphics.getDeltaTime()` directly (not via `Main`) keeps real time while paused.
 - Real mouse movement over the window overrides the virtual pointer position; avoid touching the window while driving.
@@ -79,8 +93,12 @@ manifest run are cumulative. A failed check prints the changed pixel count, writ
 difference mask to `build/golden/diff/<scene>.png`, and exits nonzero. The optional per-scene
 `maxDifferingPixels` defaults to zero. A missing baseline or a size change always fails.
 
-The 11 scenes cover character selection, grounded idle at both sizes, two frames of a
-rightward walk, both sprite facings, and an extra light 16 tiles right and three tiles above
-the player at camera zooms 1, 2 and 3. Larger zoom values shrink the world on screen.
-The last odd-size scene places the player just beyond the left map edge and steps once
-to exercise negative fractional coordinates with the normal camera and sprite renderer.
+The 12 scenes cover character selection, grounded idle at both sizes (on the surface), two frames of a
+rightward walk, both sprite facings, an extra light 16 tiles right and three tiles above
+the player at camera zooms 1, 2 and 3, and the first level of the spawn column's dungeon (the golden-only
+`/golden/enter-dungeon` route puts the player on the nearest surface entrance; `ready placed` waits for the arrival).
+Larger zoom values shrink the world on screen. The odd-size run's last scene places the player just beyond the
+world's left edge (`/golden/left-edge`, level with the surface there) and steps 90 frames, to exercise negative
+fractional coordinates with the normal camera and sprite renderer.
+`python tools/golden.py capture --dir build/golden-candidates` writes candidate images without touching `test-golden/`;
+`check --dir DIR` compares against them.

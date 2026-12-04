@@ -1,6 +1,7 @@
 package com.niz.world.persistence;
 
 import com.niz.world.map.OverworldSystem;
+import com.niz.world.map.Space;
 
 import com.niz.game.entity.EntityRestorer;
 
@@ -43,13 +44,36 @@ public class EntitySerializationSystem extends EntitySystem {
 		FileHandle temp = file.sibling("player.e.tmp");
 		try (Output output = new Output(temp.write(false))) {
 			output.writeInt(entities.size());
-			for (Entity e : entities) ASaveEntities.writeEntity((PooledEntity)e, output, kryo);
-			OverworldSystem world = engine.getSystem(OverworldSystem.class);
-			output.writeInt(world == null ? 0 : world.currentZ);
+			for (Entity e : entities) ChunkIO.writeEntity((PooledEntity)e, output, kryo);
+			writeLocation(output, engine.getSystem(OverworldSystem.class));
 		} finally {
 			Data.kryoPool.release(kryo);
 		}
 		temp.moveTo(file);
+	}
+
+	/**
+	 * The location after the players: space kind, dungeon id, level, surface return x and y (NaN when the players never
+	 * entered a dungeon from the surface). The menu space is never a saved location; it saves as dungeon 0, level 0.
+	 */
+	private static void writeLocation(Output output, OverworldSystem world) {
+		Space space = world == null ? Space.dungeon(0, 0) : world.space();
+		if (space.kind == Space.Kind.MENU) space = Space.dungeon(0, 0);
+		boolean hasReturn = world != null && world.hasSurfaceReturn();
+		output.writeInt(space.kind.ordinal());
+		output.writeInt(space.dungeonId);
+		output.writeInt(space.level);
+		output.writeFloat(hasReturn ? world.surfaceReturnX() : Float.NaN);
+		output.writeFloat(hasReturn ? world.surfaceReturnY() : Float.NaN);
+	}
+
+	private static void readLocation(Input input, OverworldSystem world) {
+		int kind = input.readInt(), dungeonId = input.readInt(), level = input.readInt();
+		float returnX = input.readFloat(), returnY = input.readFloat();
+		if (world == null) return;
+		Space.Kind[] kinds = Space.Kind.values();
+		Space space = Space.of(kind >= 0 && kind < kinds.length ? kinds[kind] : Space.Kind.DUNGEON, dungeonId, level);
+		world.restoreSpace(space, !Float.isNaN(returnX), returnX, returnY);
 	}
 
 	public void loadGame(FileHandle folder, Array<PooledEntity> players) {
@@ -63,9 +87,7 @@ public class EntitySerializationSystem extends EntitySystem {
 				Inventory inv = invM.get(player);
 				inv.dirty = inv.dirtyLimbs = true;
 			}
-			int level = input.readInt();
-			OverworldSystem world = engine.getSystem(OverworldSystem.class);
-			if (world != null) world.currentZ = level;
+			readLocation(input, engine.getSystem(OverworldSystem.class));
 		} finally {
 			Data.kryoPool.release(kryo);
 		}

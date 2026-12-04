@@ -51,8 +51,12 @@ public class AEnemy extends Action {
     public void onStart() {
         Vector2 pos = posM.get(parent.e).pos;
         Map map = parent.engine.getSystem(OverworldSystem.class).getMapFor((int) pos.x, (int) pos.y);
-        int x = MathUtils.random(Math.max(0, (int)pos.x - 10), Math.min(map.width-1, (int)pos.x + 10));
-        int y = MathUtils.random(Math.max(0, (int)pos.y - 10), Math.min(map.width-1, (int)pos.y + 10));
+        // Stay inside the chunk the enemy stands on; with no chunk loaded there, only clamp to non-negative coordinates.
+        int minX = map == null ? 0 : (int) map.offset.x, minY = map == null ? 0 : (int) map.offset.y;
+        int maxX = map == null ? Integer.MAX_VALUE : minX + map.width - 1;
+        int maxY = map == null ? Integer.MAX_VALUE : minY + map.height - 1;
+        int x = MathUtils.random(Math.max(minX, (int)pos.x - 10), Math.min(maxX, (int)pos.x + 10));
+        int y = MathUtils.random(Math.max(minY, (int)pos.y - 10), Math.min(maxY, (int)pos.y + 10));
         target.set(x, y);
     }
 }

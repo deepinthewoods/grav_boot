@@ -17,8 +17,12 @@ import com.mygdx.game.desktop.bridge.BridgeServer.Params;
 import com.niz.app.GameInstance;
 import com.niz.app.Main;
 import com.niz.game.system.ZoomSystem;
+import com.niz.world.map.OverworldSystem;
+import com.niz.game.component.Door;
+import com.niz.game.component.LevelEntrance;
 import com.niz.game.component.Light;
 import com.niz.game.component.Physics;
+import com.niz.game.component.PlaceAtStartPoint;
 import com.niz.game.component.Player;
 import com.niz.game.component.Health;
 import com.niz.game.component.Position;
@@ -145,6 +149,27 @@ public final class DebugBridge {
 		}
 	}
 
+	// Main-thread cost of the game's render(), for spotting hitches (chunk streaming, generation). Written on the GL
+	// thread, read by the HTTP thread through /state.
+	private static final float HITCH_MS = 25f;
+	private volatile float lastFrameMs, maxFrameMs;
+	private volatile int measuredFrames, hitchFrames;
+
+	/** Records how long the game's {@code render()} took on the GL thread, in nanoseconds. */
+	public void recordRenderCost(long nanos) {
+		float ms = nanos / 1_000_000f;
+		lastFrameMs = ms;
+		if (ms > maxFrameMs) maxFrameMs = ms;
+		if (ms > HITCH_MS) hitchFrames++;
+		measuredFrames++;
+	}
+
+	private void resetFrameStats() {
+		maxFrameMs = 0f;
+		measuredFrames = 0;
+		hitchFrames = 0;
+	}
+
 	/** Delta to hand to the game this render (0 while paused and not stepping). */
 	public float frameDelta() {
 		return currentDelta;
@@ -230,6 +255,11 @@ public final class DebugBridge {
 		return s;
 	}
 
+	private GameInstance activeGame() {
+		if (main.getGames().size == 0 || main.getGames().get(0).engine == null) throw new Conflict("no game engine yet");
+		return main.getGames().get(0);
+	}
+
 	private Map<String, Object> window() {
 		return BridgeJson.obj("w", Gdx.graphics.getWidth(), "h", Gdx.graphics.getHeight());
 	}
@@ -242,6 +272,10 @@ public final class DebugBridge {
 			"stepRemaining", stepRemaining,
 			"fixedDt", fixedDt,
 			"fps", Gdx.graphics.getFramesPerSecond(),
+			"frameMs", lastFrameMs,
+			"maxFrameMs", maxFrameMs,
+			"hitchFrames", hitchFrames,
+			"measuredFrames", measuredFrames,
 			"window", window(),
 			"pendingTasks", tasks.size());
 		if (!full) return m;
@@ -267,6 +301,10 @@ public final class DebugBridge {
 						m.put("grounded", physics != null && physics.onGround);
 						m.put("zoom", g.viewState.zoom);
 						m.put("facing", players.get(0).getComponent(SpriteAnimation.class).left ? "left" : "right");
+						OverworldSystem world = g.engine.getSystem(OverworldSystem.class);
+						m.put("space", world.space().toString());
+						// Not waiting to be placed in a space, and nothing is holding the simulation for chunks.
+						m.put("placed", players.get(0).getComponent(PlaceAtStartPoint.class) == null && !world.isStalled());
 					}
 					Position pos = players.get(0).getComponent(Position.class);
 					if (pos != null) m.put("player", BridgeJson.obj("x", pos.pos.x, "y", pos.pos.y, "tileX", (int) Math.floor(pos.pos.x), "tileY", (int) Math.floor(pos.pos.y)));
@@ -350,9 +388,33 @@ public final class DebugBridge {
 			s.route("/golden/left-edge", (p, out) -> {
 				GameInstance game = main.getGames().first();
 				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
-				// Fractional even after conversion to pixels, so floor and cast differ.
-				player.getComponent(Position.class).pos.x = -1.4f;
-				out.complete(BridgeJson.obj("ok", true));
+				// Fractional even after conversion to pixels, so floor and cast differ. Just beyond the world's left edge, level
+				// with the terrain there when the world is the surface.
+				Position pos = player.getComponent(Position.class);
+				pos.pos.x = -1.4f;
+				OverworldSystem world = game.engine.getSystem(OverworldSystem.class);
+				if (world.space().kind == com.niz.world.map.Space.Kind.SURFACE)
+					pos.pos.y = com.niz.world.mapgen.SurfaceGenerator.naturalTop(world.simplexNoise, 0) + 2;
+				out.complete(BridgeJson.obj("ok", true, "x", pos.pos.x, "y", pos.pos.y));
+			});
+			// Walks the player into the nearest surface dungeon entrance: the door sends them to the dungeon's first level.
+			s.route("/golden/enter-dungeon", (p, out) -> {
+				GameInstance game = main.getGames().first();
+				Entity player = game.engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
+				Position pos = player.getComponent(Position.class);
+				Entity nearest = null;
+				float best = Float.MAX_VALUE;
+				for (Entity e : game.engine.getEntitiesFor(Family.all(Door.class, Position.class).get())) {
+					if (e.getComponent(Door.class).kind != Door.Kind.ENTER_DUNGEON) continue;
+					float distance = e.getComponent(Position.class).pos.dst2(pos.pos);
+					if (distance < best) {
+						best = distance;
+						nearest = e;
+					}
+				}
+				if (nearest == null) throw new Conflict("no dungeon entrance is loaded");
+				pos.pos.set(nearest.getComponent(Position.class).pos);
+				out.complete(BridgeJson.obj("door", nearest.getId(), "x", pos.pos.x, "y", pos.pos.y));
 			});
 			s.route("/golden/light", (p, out) -> {
 				GameInstance game = main.getGames().first();
@@ -372,9 +434,98 @@ public final class DebugBridge {
 			});
 		}
 
+		// World inspection for development: where the doors are, where the player is, what is loaded, edit a block.
+		s.route("/world", (p, out) -> {
+			GameInstance game = activeGame();
+			OverworldSystem world = game.engine.getSystem(OverworldSystem.class);
+			List<Object> doors = new ArrayList<Object>(), entrances = new ArrayList<Object>();
+			for (Entity e : game.engine.getEntitiesFor(Family.all(Door.class, Position.class).get())) {
+				Door d = e.getComponent(Door.class);
+				Position pos = e.getComponent(Position.class);
+				doors.add(BridgeJson.obj("id", e.getId(), "x", pos.pos.x, "y", pos.pos.y, "kind", d.kind, "dungeon", d.dungeonId, "level", d.level));
+			}
+			for (Entity e : game.engine.getEntitiesFor(Family.all(LevelEntrance.class, Position.class).get())) {
+				Position pos = e.getComponent(Position.class);
+				entrances.add(BridgeJson.obj("index", e.getComponent(LevelEntrance.class).index, "x", pos.pos.x, "y", pos.pos.y));
+			}
+			out.complete(BridgeJson.obj("space", world.space().toString(), "loadedChunks", world.size(),
+					"chunkReady", world.isChunkReady(0, 0), "hasSurfaceReturn", world.hasSurfaceReturn(),
+					"doors", doors, "entrances", entrances));
+		});
+
+		s.route("/teleport", (p, out) -> {
+			Entity player = activeGame().engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
+			Position pos = player.getComponent(Position.class);
+			pos.pos.set(p.getFloat("x", pos.pos.x), p.getFloat("y", pos.pos.y));
+			// surface=1: stand above the natural surface at that column (terrain ignores later edits): above= tiles, default 2.
+			if (p.getBool("surface", false)) {
+				OverworldSystem world = activeGame().engine.getSystem(OverworldSystem.class);
+				pos.pos.y = com.niz.world.mapgen.SurfaceGenerator.naturalTop(world.simplexNoise, (int) pos.pos.x) + p.getFloat("above", 2f);
+			}
+			Physics physics = player.getComponent(Physics.class);
+			if (physics != null) physics.vel.set(0, 0);
+			out.complete(BridgeJson.obj("x", pos.pos.x, "y", pos.pos.y));
+		});
+
+		// Click-to-move without a click (a click also uses the held item): the same command InputRouter sends.
+		s.route("/path", (p, out) -> {
+			Entity player = activeGame().engine.getEntitiesFor(Family.all(Player.class, Position.class).get()).first();
+			int x = p.reqInt("x"), y = p.reqInt("y");
+			activeGame().engine.commands.requestPath(player.getId(), x, y);
+			out.complete(BridgeJson.obj("player", player.getId(), "targetX", x, "targetY", y));
+		});
+
+		s.route("/block", (p, out) -> {
+			OverworldSystem world = activeGame().engine.getSystem(OverworldSystem.class);
+			int x = p.reqInt("x"), y = p.reqInt("y");
+			com.niz.world.map.Map map = world.getMapFor(x, y);
+			if (map == null) throw new Conflict("no chunk loaded at " + x + "," + y);
+			boolean back = p.getBool("back", false);
+			if (p.has("set")) {
+				if (back) map.setBG(x, y, p.getInt("set", 0));
+				else map.set(x, y, p.getInt("set", 0));
+			}
+			out.complete(BridgeJson.obj("x", x, "y", y, "back", back, "value", back ? map.getBackground(x, y) : map.get(x, y)));
+		});
+
+		// Entities grouped by component set (or listed one by one with list=1): for finding strays.
+		s.route("/entities", (p, out) -> {
+			GameInstance game = activeGame();
+			java.util.TreeMap<String, Integer> counts = new java.util.TreeMap<String, Integer>();
+			List<Object> list = new ArrayList<Object>();
+			for (Entity e : game.engine.getEntities()) {
+				List<String> names = new ArrayList<String>();
+				for (com.badlogic.ashley.core.Component c : e.getComponents()) names.add(c.getClass().getSimpleName());
+				java.util.Collections.sort(names);
+				String signature = names.toString();
+				Integer old = counts.get(signature);
+				counts.put(signature, old == null ? 1 : old + 1);
+				if (p.getBool("list", false)) {
+					Position pos = e.getComponent(Position.class);
+					SpriteAnimation anim = e.getComponent(SpriteAnimation.class);
+					list.add(BridgeJson.obj("id", e.getId(), "components", signature, "x", pos == null ? -1f : pos.pos.x,
+							"y", pos == null ? -1f : pos.pos.y, "animStarted", anim == null ? "-" : anim.hasStarted,
+							"animGuides", anim == null ? -1 : anim.guides.size));
+				}
+			}
+			List<Object> groups = new ArrayList<Object>();
+			for (java.util.Map.Entry<String, Integer> entry : counts.entrySet()) groups.add(BridgeJson.obj("components", entry.getKey(), "count", entry.getValue()));
+			out.complete(BridgeJson.obj("total", game.engine.getEntities().size(), "groups", groups, "entities", list));
+		});
+
+		s.route("/sky", (p, out) -> {
+			com.niz.game.system.LightUpdateSystem.skyLightOverride = p.getFloat("light", -1f);
+			out.complete(BridgeJson.obj("override", com.niz.game.system.LightUpdateSystem.skyLightOverride));
+		});
+
 		s.route("/ping", (p, out) -> out.complete(BridgeJson.obj("ok", true, "frame", frame, "paused", paused, "width", Gdx.graphics.getWidth(), "height", Gdx.graphics.getHeight())));
 
-		s.route("/state", (p, out) -> out.complete(state(true)));
+		// frameMs/maxFrameMs/hitchFrames (> 25 ms) measure game render() on the GL thread; /state?reset=1 restarts them.
+		s.route("/state", (p, out) -> {
+			Map<String, Object> m = state(true);
+			if (p.getBool("reset", false)) resetFrameStats();
+			out.complete(m);
+		});
 
 		s.route("/ui", (p, out) -> out.complete(UiDump.dump(stage(), p.getBool("all", false))));
 

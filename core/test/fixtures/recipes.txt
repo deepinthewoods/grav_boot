@@ -1,7 +1,6 @@
 body [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, Health, Inventory, MovementData, OnMap, Physics, Position, SpriteAnimation] pos=(250.0,4.0) body=0.325x0.375 items=0 velocity=(0.0,0.0) actions=ATailControl ANotRun AHold AUseInventory AWaitForPath
 camera [ActionList, CameraControl, Position, TransientComponent] pos=(0.0,0.0) actions=ACameraFollowPlayer
 mob [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, Health, Inventory, MovementData, OnMap, Physics, Position, Race, SpriteAnimation] pos=(250.0,4.0) body=0.325x0.375 race=[0, 0, 0, 0, 0, 0, 0, 0] items=0 velocity=(0.0,0.0) actions=AEnemy AFollowPath ATailControl ANotRun AHold AUseInventory AWaitForPath
-generator [ActionList, Position] pos=(0.0,0.0) actions=AAgentBuildMap
 selection [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, DragOption, Health, Inventory, MovementData, OnMap, Physics, Position, Race, SpriteAnimation] pos=(18.0,2.0) body=0.325x0.375 race=[0, 0, 0, 0, 0, 0, 0, 0] items=12 velocity=(0.0,0.0) selected=true disabled=false actions=AJumpCharSelect ATailControl ANotRun AHold AUseInventory AWaitForPath
 selection [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, DragOption, Health, Inventory, MovementData, OnMap, Physics, Position, Race, SpriteAnimation] pos=(22.0,2.0) body=0.325x0.375 race=[1, 1, 1, 1, 1, 1, 1, 1] items=12 velocity=(0.0,0.0) selected=false disabled=true actions=AJumpCharSelect ATailControl ANotRun AHold AUseInventory AWaitForPath
 selection [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, DragOption, Health, Inventory, MovementData, OnMap, Physics, Position, Race, SpriteAnimation] pos=(26.0,2.0) body=0.325x0.375 race=[5, 5, 5, 5, 5, 5, 5, 5] items=12 velocity=(0.0,0.0) selected=false disabled=true actions=AJumpCharSelect ATailControl ANotRun AHold AUseInventory AWaitForPath
@@ -19,9 +18,9 @@ selection [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Cont
 selection [ActionList, BitmaskedCollisions, Body, Buckets, CollidesWithMap, Control, Health, Inventory, Light, MovementData, OnMap, PathfinderPreLog, Physics, Position, Race, SpriteAnimation] pos=(1.5,9.0) body=0.325x0.01 race=[0, 0, 0, 0, 0, 0, 0, 0] items=1 velocity=(0.0,0.0) actions=APathfindingPreRun ATailControl ANotRun AHold AUseInventory AWaitForPath
 world [BlockOutline, Position] pos=(-1000.0,-1000.0)
 world [BlockLine, Position] pos=(-1000.0,-1000.0)
-world [Body, Door, Position, SpriteIsMapTexture, SpriteStatic] pos=(1.5,2.0) body=0.5x1.0 endpoint=(4, 5) next=-1
+world [Body, Door, Position, SpriteIsMapTexture, SpriteStatic] pos=(1.5,2.0) body=0.5x1.0 endpoint=(4, 5) kind=TELEPORT dungeon=0 level=0
 world [Body, Position, SpriteIsMapTexture, SpriteStatic] pos=(4.5,6.0) body=0.5x1.0
-world [Body, Door, Position, SpriteIsMapTexture, SpriteStatic] pos=(1.5,2.0) body=0.5x1.0 endpoint=(0, 0) next=3
+world [Body, Door, Position, SpriteIsMapTexture, SpriteStatic] pos=(1.5,2.0) body=0.5x1.0 endpoint=(0, 0) kind=LEVEL_DOWN dungeon=0 level=3
 world [Position] pos=(3.5,8.0)
 world [ActionList, Buckets, CollidesWithMap, Item, Light, LineBody, OnMap, Physics, Position, SpriteAnimation] pos=(4.0,5.0) velocity=(21.650635,12.5) actions=AProjectile
 world [ActionList, Position, SpriteAnimation] pos=(4.0,5.0) actions=APlaceAnimation

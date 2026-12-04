@@ -47,6 +47,8 @@ def perform(port, action, args):
                 return
             if args == "world" and state.get("player") and not state["mainMenuShowing"]:
                 return
+            if args == "placed" and state.get("placed"):
+                return
         raise RuntimeError(f"{args} never became ready: {state}")
     else:
         request(port, action, **args)
@@ -100,6 +102,8 @@ def render(run, output):
                     raise RuntimeError(f"{name}: player is not standing on the ground")
                 if "direction" in scene and (x - previous_x) * scene["direction"] <= 0:
                     raise RuntimeError(f"{name}: unexpected player motion {previous_x} -> {x}")
+                if "space" in scene and not state["space"].startswith(scene["space"]):
+                    raise RuntimeError(f"{name}: the player is in {state['space']}")
                 if "zoom" in scene and not math.isclose(state["zoom"], scene["zoom"], abs_tol=0.0001):
                     raise RuntimeError(f"{name}: rendered zoom is {state['zoom']}")
                 previous_x = x
@@ -125,7 +129,12 @@ def render(run, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["capture", "check"])
-    mode = parser.parse_args().mode
+    parser.add_argument("--dir", type=Path, default=BASE,
+                        help="where the baseline images are (check) or are written (capture); default test-golden. "
+                             "Use it to produce candidate images without touching test-golden")
+    args = parser.parse_args()
+    mode, baseline = args.mode, args.dir
+    baseline.mkdir(parents=True, exist_ok=True)
     runs = json.loads((BASE / "manifest.json").read_text())["runs"]
     BUILD.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix="shots-", dir=BUILD))
@@ -138,7 +147,7 @@ def main():
     for run in runs:
         for scene in run["scenes"]:
             filename = scene["name"] + ".png"
-            actual, expected = output / filename, BASE / filename
+            actual, expected = output / filename, baseline / filename
             if mode == "capture":
                 shutil.copyfile(actual, expected)
                 print(f"Captured {expected}")

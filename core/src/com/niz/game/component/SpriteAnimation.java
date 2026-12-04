@@ -50,6 +50,11 @@ public transient boolean hasMoved;
 public transient int lastDrawnHash;
 public transient Vector3 position = new Vector3();;
 public boolean left, wasLeft;
+/**
+ * An item animation's rotation (the spin layer's guide): the guide itself is not saved, so this is what restoring the
+ * item (see {@code EntityRestorer}) turns it back to. Kept up to date while the item flies.
+ */
+public float restRotation;
 public int prevBitmask;
 public transient IntArray layerIDs = new IntArray(), guideIDs = new IntArray();
 
@@ -198,6 +203,7 @@ public String toString(){
         current = lastDrawnHash = prevBitmask = 0;
         hasMoved = left = wasLeft = false;
         position.setZero();
+        restRotation = 0f;
         guideFrameSources = guideSources = layerSources = null;
         front_arm = back_arm = front_leg = back_leg = torso = neck = head = tail = 0;
         back_item = front_item = tail_item = head_item = 0;

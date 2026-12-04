@@ -37,6 +37,8 @@ public class GameInstance implements Screen, WorldMenu {
 		loop = new GameLoop(engine);
 		progress = new ProgressBarSystem(ui.uiCamera, assets.batch);
 		SystemPhases.inputAndLoading(engine, progress);
+		engine.getSystem(WorkerSystem.class).setThreaded(Main.threadedWorldJobs);
+		engine.getSystem(WorkerSystem.class).setJobDelayMs(Main.worldJobDelayMs);
 		engine.getSystem(WorkerSystem.class).addWorker(new Bootstrap(this, assets, ui, world, progress));
 		resize();
 	}

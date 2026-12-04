@@ -38,7 +38,6 @@ import com.niz.game.component.Light;
 import com.niz.world.map.Map;
 import com.niz.game.system.MapRenderSystem;
 import com.niz.world.map.MapSystem;
-import com.niz.world.map.OverworldSystem;
 import com.niz.game.system.SpriteAnimationSystem;
 
 import java.util.Arrays;
@@ -124,9 +123,9 @@ public class SpriteCacheNiz {
 		int wy =  y;//(int) (y -( map.offset.y/MapRenderSystem.RENDER_SIZE));
 		int wx =  x;//(int) (x -( map.offset.x/MapRenderSystem.RENDER_SIZE));
 		wx += xOffset / (MapRenderSystem.RENDER_SIZE * Main.PPM);
-		int v = (OverworldSystem.SCROLLING_MAP_WIDTH * OverworldSystem.SCROLLING_MAP_TOTAL_SIZE )/ MapRenderSystem.RENDER_SIZE;
-		wx = ((wx % v) + v) % v;
-		if (wy < 0 || wy >= map.height / MapRenderSystem.RENDER_SIZE || wx >= map.width / MapRenderSystem.RENDER_SIZE) return -1;
+		int v = map.width / MapRenderSystem.RENDER_SIZE;
+		if (map.wrapsRender) wx = ((wx % v) + v) % v;
+		if (wy < 0 || wy >= map.height / MapRenderSystem.RENDER_SIZE || wx < 0 || wx >= v) return -1;
 		return wy + wx * (map.width / MapRenderSystem.RENDER_SIZE);
 	}
 
@@ -194,33 +193,43 @@ public class SpriteCacheNiz {
 		return true;
 	}
 
+	/**
+	 * The vertex colour of a tile: its light layer in {@code r}, as {@code (layer + .5) / 128}. Sky-lit tiles add
+	 * {@code 8 * sky} (sky is 0..15) to the layer; the shader splits the two again. The offset is .75 there so the
+	 * shader's truncation of the 8-bit result lands on the right integer for every value up to 127.
+	 */
+	private Color layerColor(int layer, int sky) {
+		if (sky == 0) return SpriteAnimationSystem.LAYER_COLORS[layer];
+		return skyTint.set((layer + 8 * sky + .75f) / 128f, 0f, 0f, 1f);
+	}
+	private final Color skyTint = new Color();
+
 	public void add(Sprite s, SpriteBatchN batch) {
-		s.setColor(Color.BLACK);
-		s.setColor(Color.WHITE);
-		//Gdx.app.log(TAG, "REGULAR" + s.getX()/16f + ", " + s.getY()/16f);
-		s.setColor(SpriteAnimationSystem.LAYER_COLORS[Light.MAP_FRONT_LAYER]);
+		add(s, batch, 0);
+	}
+	public void add(Sprite s, SpriteBatchN batch, int sky) {
+		s.setColor(layerColor(Light.MAP_FRONT_LAYER, sky));
 		s.draw(batch);
 	}
 	public void addB(Sprite s, SpriteBatchN batch) {
-		//Gdx.app.log(TAG, "BACK");
-		//batch.end();
-		s.setColor(Color.BLACK);
-		//s.setColor(Color.WHITE);
-		//batch.begin();
-		s.setColor(SpriteAnimationSystem.LAYER_COLORS[Light.MAP_BACK_LAYER]);
+		addB(s, batch, 0);
+	}
+	public void addB(Sprite s, SpriteBatchN batch, int sky) {
+		s.setColor(layerColor(Light.MAP_BACK_LAYER, sky));
 		s.draw(batch);
-		//batch.setColor(Color.WHITE);
 	}
 	public void addFG(Sprite s, SpriteBatchN batch) {
-
-		s.setColor(Color.BLACK);
-		//s.setColor(Color.WHITE);
-		s.setColor(SpriteAnimationSystem.LAYER_COLORS[Light.MAP_FOREGROUND_LAYER]);
+		addFG(s, batch, 0);
+	}
+	public void addFG(Sprite s, SpriteBatchN batch, int sky) {
+		s.setColor(layerColor(Light.MAP_FOREGROUND_LAYER, sky));
 		s.draw(batch);
 	}
 	public void addLit(Sprite s, SpriteBatchN batch){
-		s.setColor(Color.BLACK);
-		s.setColor(SpriteAnimationSystem.LAYER_COLORS[Light.MAP_LIT_LAYER]);
+		addLit(s, batch, 0);
+	}
+	public void addLit(Sprite s, SpriteBatchN batch, int sky){
+		s.setColor(layerColor(Light.MAP_LIT_LAYER, sky));
 		s.draw(batch);
 	}
 
@@ -247,6 +256,10 @@ public class SpriteCacheNiz {
 			for (int ty = 0; ty < MapRenderSystem.RENDER_SIZE; ty++){
 				int id = tiles[ty+y+(tx+x)*map.width];
 				//if (id != 0)Gdx.app.log(TAG,  "update  "+tx+","+ty + "  "+((id & Map.ID_MASK)>>Map.ID_BITS));
+				int sky = 0;
+				if (map.skyLit && map.mapSystem != null && (id != 0 || backTiles[ty+y+(tx+x)*map.width] != 0)) {
+					sky = map.mapSystem.skyLevel(map, (int) map.offset.x + x + tx, (int) map.offset.y + y + ty);
+				}
 				if ((id & Map.ID_MASK) != 0){
 					int tile = id & Map.TILE_MASK;
 					BlockDefinition def = MapSystem.defs[(id&Map.ID_MASK) >> Map.ID_BITS];
@@ -263,13 +276,13 @@ public class SpriteCacheNiz {
 							Sprite s2 = findSprite(tileb);
 							if (s2 == null) throw new GdxRuntimeException("Sprite not found: "+tileb);
 							s2.setPosition( Main.PPM*(tx-.5f) ,  Main.PPM*(ty-.5f));
-							addB(s2, batch);
+							addB(s2, batch, sky);
 						}
-						addFG(s, batch);
+						addFG(s, batch, sky);
 						//Gdx.app.log(TAG, "addingB "+s.getX());
 					}
-					else if (def.isLit)addLit(s, batch);
-					else add(s, batch);
+					else if (def.isLit)addLit(s, batch, sky);
+					else add(s, batch, sky);
 				} else {
 					int bid = backTiles[ty+y+(tx+x)*map.width];
 					int tile = bid & Map.TILE_MASK;
@@ -278,7 +291,7 @@ public class SpriteCacheNiz {
 						if (s == null) throw new GdxRuntimeException("Sprite not found: "+tile);
 						s.setPosition( Main.PPM*(tx-.5f) ,  Main.PPM*(ty-.5f));
 						//Gdx.app.log(TAG, "addingB "+tile + "  " + tx);
-						addB(s, batch);
+						addB(s, batch, sky);
 
 					}
 				}

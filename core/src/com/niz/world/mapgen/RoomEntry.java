@@ -83,27 +83,23 @@ public class RoomEntry implements Poolable{
 //		return offset.x < rx + rw && offset.x  >= rx && offset.y < ry + rh && offset.y >= ry;
 //
 //	}
-static GridPoint2
-		aBL = new GridPoint2(),
-		bBL = new GridPoint2(),
-		aTR = new GridPoint2(),
-		bTR = new GridPoint2();
+
 public boolean overlaps(RoomEntry entry) {//used for inheriting preserveWalls
 	int extra = 1;
 
-	aBL.set(offset).sub(extra, extra);
-	aTR.set(offset).add(room.blocks[0].length, room.blocks.length).add(extra, extra);;
-	bBL.set(entry.offset);
-	bTR.set(entry.offset).add(entry.room.blocks[0].length, entry.room.blocks.length);
+	// Plain ints: this runs on the world-job thread, so no shared scratch points.
+	int aBLx = offset.x - extra, aBLy = offset.y - extra;
+	int aTRx = offset.x + room.blocks[0].length + extra, aTRy = offset.y + room.blocks.length + extra;
+	int bBLx = entry.offset.x, bBLy = entry.offset.y;
+	int bTRx = entry.offset.x + entry.room.blocks[0].length, bTRy = entry.offset.y + entry.room.blocks.length;
 
-
-	if (aTR.x < bBL.x
+	if (aTRx < bBLx
 			||
-			aBL.x > bTR.x
+			aBLx > bTRx
 			||
-			aTR.y < bBL.y
+			aTRy < bBLy
 			||
-			aBL.y > bTR.y
+			aBLy > bTRy
 
 			) return false;
 
@@ -115,19 +111,19 @@ public boolean overlaps(RoomEntry entry) {//used for inheriting preserveWalls
 	public boolean overlaps(int x, int y, int h) {
 		int extra = 1;
 
-		aBL.set(offset).sub(extra, 0);
-		aTR.set(offset).add(room.blocks[0].length, room.blocks.length).add(extra, 0);;
-		bBL.set(x, y);
-		bTR.set(x, y).add(0, h);
+		int aBLx = offset.x - extra, aBLy = offset.y;
+		int aTRx = offset.x + room.blocks[0].length + extra, aTRy = offset.y + room.blocks.length;
+		int bBLx = x, bBLy = y;
+		int bTRx = x, bTRy = y + h;
 
 
-		if (aTR.x < bBL.x
+		if (aTRx < bBLx
 				||
-				aBL.x > bTR.x
+				aBLx > bTRx
 				||
-				aTR.y < bBL.y
+				aTRy < bBLy
 				||
-				aBL.y > bTR.y
+				aBLy > bTRy
 
 				) return false;
 

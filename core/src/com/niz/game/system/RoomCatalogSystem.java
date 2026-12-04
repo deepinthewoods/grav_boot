@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.IntMap;
 import com.badlogic.gdx.utils.Json;
 import com.niz.util.Data;
+import com.niz.world.WorldDefinition;
 import com.niz.app.Main;
 import com.niz.world.room.BlockDistribution;
 import com.niz.world.room.BlockDistributionArray;
@@ -24,6 +25,7 @@ import com.niz.world.room.Room;
 public class RoomCatalogSystem extends EntitySystem {
 	private static final String TAG = "room catalog system";
 	IntMap<Array<Room>> roomsByTag = new IntMap<Array<Room>>();
+	private int dungeonLevels;
 	
 	private final FileHandle assets;
 
@@ -130,6 +132,33 @@ public class RoomCatalogSystem extends EntitySystem {
 		}
 		//child.mkdirs();
 		//child.child("TESTTEST.TEST").writeString("test!", false);
+		dungeonLevels = countDungeonLevels(new WorldDefinition());
+	}
+
+	/**
+	 * Levels 0, 1, ... of a dungeon are generatable while the catalog holds rooms for all four of their sets (small, big,
+	 * start and end). The level count is the first level that is not.
+	 */
+	private int countDungeonLevels(WorldDefinition def) {
+		int levels = Math.min(Math.min(def.smallRooms.length, def.bigRooms.length),
+				Math.min(def.startRooms.length, def.endRooms.length));
+		for (int z = 0; z < levels; z++) {
+			if (hasRooms(def.smallRooms[z]) && hasRooms(def.bigRooms[z])
+					&& hasRooms(def.startRooms[z]) && hasRooms(def.endRooms[z])) continue;
+			Gdx.app.log(TAG, "dungeons have " + z + " levels: no complete room sets for level " + z);
+			return z;
+		}
+		return levels;
+	}
+
+	private boolean hasRooms(String tag) {
+		Array<Room> rooms = roomsByTag.get(Data.hash(tag));
+		return rooms != null && rooms.size > 0;
+	}
+
+	/** How many levels a dungeon has: the levels whose four room sets all exist. Computed once, when the rooms load. */
+	public int dungeonLevels() {
+		return dungeonLevels;
 	}
 	
 	public Array<Room> getRoomsForTag(int tag){

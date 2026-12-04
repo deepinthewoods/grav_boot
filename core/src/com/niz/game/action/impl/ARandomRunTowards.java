@@ -14,6 +14,7 @@ import com.niz.game.component.Control;
 import com.niz.game.component.Physics;
 import com.niz.game.component.Position;
 import com.niz.world.map.OverworldSystem;
+import com.niz.world.map.Space;
 
 public class ARandomRunTowards extends Action {
 	
@@ -105,13 +106,13 @@ public class ARandomRunTowards extends Action {
 		
 		if (pos.x < SIDE_BUFfER){
 			steerLeft = false;
-		} else if (pos.x > OverworldSystem.SCROLLING_MAP_WIDTH - SIDE_BUFfER){
+		} else if (pos.x > boundsWidth - SIDE_BUFfER){
 			steerLeft = true;
 		}
 
 		if (pos.y < SIDE_BUFfER){
 			
-		} else if (pos.y > OverworldSystem.SCROLLING_MAP_HEIGHT - SIDE_BUFfER){
+		} else if (pos.y > boundsHeight - SIDE_BUFfER){
 			
 		}
 		
@@ -149,11 +150,17 @@ public class ARandomRunTowards extends Action {
 		r = null;
 	}
 	public int seed;
+	/** Bounds of the active space in tiles, read when the action starts. */
+	private int boundsWidth = Space.DUNGEON_CHUNK_SIZE, boundsHeight = Space.DUNGEON_CHUNK_SIZE;
 	private SimplexNoise noise = new SimplexNoise();
 	private Random r;
 	@Override
 	public void onStart() {
 		time = 0f;
+		OverworldSystem overworld = parent.engine.getSystem(OverworldSystem.class);
+		Space space = overworld == null ? null : overworld.space();
+		boundsWidth = space == null ? Space.DUNGEON_CHUNK_SIZE : space.widthTiles();
+		boundsHeight = space == null ? Space.DUNGEON_CHUNK_SIZE : space.heightTiles();
 		noise.setSeed(seed);
 		r = Pools.obtain(Random.class);
 		r.setSeed(1234);

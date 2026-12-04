@@ -26,6 +26,16 @@ public class Main extends ApplicationAdapter {
 	//private ServerInstance server;
 	public static Prefs prefs;
 	public static boolean DEV_WIPE_WORLDS_ON_START = false;
+	/**
+	 * Whether world jobs (generation, chunk load and save) compute on a background thread. True for the game; the desktop
+	 * golden runner turns it off, for deterministic frames. Read when a {@link GameInstance} is created.
+	 */
+	public static boolean threadedWorldJobs = true;
+	/**
+	 * Milliseconds every threaded world job waits before it computes. 0 for the game; only a desktop development option
+	 * ({@code -Dworld.jobDelayMs}) sets it, to force chunk stalls. Read when a {@link GameInstance} is created.
+	 */
+	public static long worldJobDelayMs = 0L;
 	// Set by the desktop golden runner before each stepped frame.
 	public static float goldenFrameDelta = -1f;
 	public static float animationDelta() {

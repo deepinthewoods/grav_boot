@@ -27,6 +27,10 @@ uniform LIGHT_PRECISION vec3 LightPos[N_LIGHTS];
 uniform vec4 LayerLight[N_LAYERS * N_LIGHTS]; // falloff.xyz and height offset
 uniform int ActiveLights;
 uniform float Zoom;
+// Sky light on the surface: SkyLight scales the per-tile sky level packed into the layer channel of the map texture,
+// SpriteSky lights characters and items (layers 0, 1 and 6) as much as the sky reaches the player. Both 0 elsewhere.
+uniform float SkyLight;
+uniform float SpriteSky;
 //Flat shading in four steps
 #define STEP_A 0.2
 #define STEP_B 0.55
@@ -53,11 +57,21 @@ void main() {
 	float Sum = 0.0;
    // float layerIndex = float(int(DiffuseColor.b * 128.0));
     float layerIndex = 0.;;
+    float skyLevel = 0.;
+    float skyBits = 0.;
+    float tileOpaque = 0.;
     #ifdef IMMEDIATE
     layerIndex = float(int(vColor.r * 128.0));
     //layerIndex = 2.;
     #else
-    layerIndex = float(int(DiffuseColor.b * 128.0));
+    // Map tiles pack the layer (low 3 bits) and the sky level 0..15 (above them) into this channel.
+    float packedLayer = float(int(DiffuseColor.b * 128.0));
+    layerIndex = mod(packedLayer, 8.0);
+    skyBits = floor(packedLayer / 8.0);
+    skyLevel = skyBits / 15.0;
+    // A tile pixel that the sky does not fully reach is opaque even where its sprite has holes or margins, so the
+    // parallax behind the map only shows through open sky (empty pixels) and holes of tiles bordering the sky.
+    tileOpaque = (packedLayer > 0.5 && skyBits < 14.5) ? 1.0 : 0.0;
 
     #endif
 	for (int layer = 0; layer < N_LAYERS; layer++) {
@@ -78,10 +92,12 @@ void main() {
 			}
 		}
 	}
+    Sum = max(Sum, skyLevel * SkyLight);
+    if (layerIndex < 1.5 || layerIndex > 5.5) Sum = max(Sum, SpriteSky);
     Sum = texture2D(u_index_texture, vec2(Sum , RAMP_PIXEL_HEIGHT)).r;
 
 	//Here is where we apply some toon shading to the light
 	//Sum = 1.0;
 
-	gl_FragColor = vec4(IndexedColor.rgb * Sum, IndexedColor.a);
+	gl_FragColor = vec4(IndexedColor.rgb * Sum, max(IndexedColor.a, tileOpaque));
 }

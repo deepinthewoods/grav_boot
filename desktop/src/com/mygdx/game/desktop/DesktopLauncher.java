@@ -46,6 +46,11 @@ public class DesktopLauncher {
 			@Override
 			public void create() {
 				if (golden) MathUtils.random = new GoldenRandom();
+				// World jobs run inline, one per frame, so that frames are deterministic. -Dworld.sync=true does the same
+				// outside golden runs (to compare frame times).
+				if (golden || Boolean.getBoolean("world.sync")) Main.threadedWorldJobs = false;
+				// Development only: slow every threaded world job down, to provoke chunk stalls.
+				Main.worldJobDelayMs = Long.getLong("world.jobDelayMs", 0L);
 				if (bridgeEnabled) bridge = DebugBridge.install(this);
 				super.create();
 			}
@@ -58,7 +63,9 @@ public class DesktopLauncher {
 				}
 				bridge.beforeRender();
 				if (golden) Main.goldenFrameDelta = bridge.frameDelta();
+				long start = System.nanoTime();
 				if (!golden || bridge.frameDelta() > 0f) super.render();
+				bridge.recordRenderCost(System.nanoTime() - start);
 				bridge.afterRender();
 			}
 
